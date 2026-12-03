@@ -1,0 +1,903 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────────
+// Enums
+// ─────────────────────────────────────────────
+
+enum Role {
+  user
+  moderator
+  specialist
+  super_admin
+}
+
+enum AgeBand {
+  under_13
+  teen_13_15
+  teen_16_17
+  adult
+}
+
+enum AccountStatus {
+  active
+  restricted
+  suspended
+  deactivated
+}
+
+enum SupportPreference {
+  listen
+  suggestions
+  resources
+}
+
+enum ReportCategory {
+  harassment
+  hate_speech
+  self_harm_concern
+  spam
+  misinformation
+  privacy_violation
+  other
+}
+
+enum ReportStatus {
+  pending
+  under_review
+  resolved
+  escalated
+  dismissed
+}
+
+enum ModerationActionType {
+  none
+  content_removed
+  account_restricted
+  account_suspended
+  escalated_safeguarding
+}
+
+enum MembershipTier {
+  free
+  plus
+}
+
+enum SubscriptionStatus {
+  trialing
+  active
+  past_due
+  canceled
+  expired
+}
+
+enum SpecialistStatus {
+  demo
+  pending_review
+  verified
+  rejected
+  suspended
+}
+
+enum AppointmentStatus {
+  requested
+  confirmed
+  completed
+  cancelled_by_user
+  cancelled_by_specialist
+  no_show
+}
+
+enum SessionMode {
+  video
+  audio
+  in_person
+}
+
+enum PaymentStatus {
+  not_required
+  pending
+  paid
+  refunded
+}
+
+enum CheckinKind {
+  daily
+  weekly
+}
+
+enum NotificationType {
+  community_announcement
+  workshop_announcement
+  appointment_reminder
+  membership
+  platform_update
+  moderation
+  system
+}
+
+enum PointReason {
+  kindness_badge
+  constructive_contribution
+  community_appreciation
+  participation_milestone
+}
+
+enum ContentStatus {
+  draft
+  published
+  archived
+}
+
+enum ConsentKind {
+  terms
+  privacy
+  guardian
+  safeguarding
+}
+
+enum TargetType {
+  post
+  comment
+  user
+}
+
+enum ContactTopic {
+  general
+  education_partnership
+  specialist_onboarding
+  business
+}
+
+enum ContactStatus {
+  new
+  in_progress
+  closed
+}
+
+enum ReportTargetType {
+  post
+  comment
+  user
+}
+
+// ─────────────────────────────────────────────
+// Identity & safety
+// ─────────────────────────────────────────────
+
+model User {
+  id                 String        @id @default(uuid()) @db.Uuid
+  email              String        @unique
+  passwordHash       String
+  role               Role          @default(user)
+  accountStatus      AccountStatus @default(active)
+  emailVerifiedAt    DateTime?
+  emailVerifyToken   String?       @unique
+  emailVerifyExpires DateTime?
+  failedLoginCount   Int           @default(0)
+  lockedUntil        DateTime?
+  lastLoginAt        DateTime?
+  lastActiveAt       DateTime?
+  deletedAt          DateTime?
+  deletionRequestedAt DateTime?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  profile            UserProfile?
+  consents           ConsentRecord[]
+  refreshTokens      RefreshToken[]
+  passwordResets     PasswordResetToken[]
+  memberships        Membership[]
+  journalEntries     JournalEntry[]
+  checkIns           WellbeingCheckIn[]
+  points             AuraPointsTransaction[]
+  badges             UserBadge[]
+  communityMemberships CommunityMembership[]
+  posts              Post[]
+  comments           Comment[]
+  reactions          Reaction[]
+  reportsFiled       Report[]        @relation("ReportReporter")
+  moderationCases    ModerationCase[] @relation("ModerationModerator")
+  notifications      Notification[]
+  notificationPref   NotificationPreference?
+  blocksInitiated    UserBlock[]     @relation("Blocker")
+  blocksReceived     UserBlock[]     @relation("Blocked")
+  specialistProfile  Specialist?
+  appointments       Appointment[]   @relation("AppointmentUser")
+  workshopRegistrations WorkshopRegistration[]
+  auditLogs          AuditLog[]
+  contentPages       WebsitePage[]   @relation("ContentAuthor")
+  surveyImports      SurveyImport[]
+  appointmentReminders AppointmentReminder[]
+  pointsAwarded      AuraPointsTransaction[] @relation("PointsAwardedBy")
+
+  @@index([role])
+  @@index([accountStatus])
+  @@index([createdAt])
+  @@index([lastActiveAt])
+}
+
+model UserProfile {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @unique @db.Uuid
+  displayName String
+  dateOfBirth DateTime
+  ageBand     AgeBand
+  bio         String?
+  avatarUrl   String?
+  avatarPublicId String?
+  pronouns    String?
+  interests   String[] @default([])
+  isMinor     Boolean  @default(false)
+  guardianEmail String?
+  guardianConsentGivenAt DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([ageBand])
+  @@index([displayName])
+}
+
+model ConsentRecord {
+  id              String      @id @default(uuid()) @db.Uuid
+  userId          String      @db.Uuid
+  kind            ConsentKind
+  granted         Boolean
+  documentVersion String
+  ipHash          String?
+  createdAt       DateTime    @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, kind])
+}
+
+model RefreshToken {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @db.Uuid
+  tokenHash   String    @unique
+  familyId    String    @db.Uuid
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  replacedByHash String?
+  userAgent   String?
+  ipHash      String?
+  createdAt   DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+  @@index([expiresAt])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model UserBlock {
+  id        String   @id @default(uuid()) @db.Uuid
+  blockerId String   @db.Uuid
+  blockedId String   @db.Uuid
+  createdAt DateTime @default(now())
+
+  blocker User @relation("Blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked User @relation("Blocked", fields: [blockedId], references: [id], onDelete: Cascade)
+
+  @@unique([blockerId, blockedId])
+  @@index([blockedId])
+}
+
+// ─────────────────────────────────────────────
+// Communities
+// ─────────────────────────────────────────────
+
+model Community {
+  id          String    @id @default(uuid()) @db.Uuid
+  slug        String    @unique
+  name        String
+  description String
+  category    String
+  ageBands    AgeBand[] @default([])
+  guidelines  String[]  @default([])
+  isArchived  Boolean   @default(false)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  memberships CommunityMembership[]
+  posts       Post[]
+  moderators  CommunityModerator[]
+
+  @@index([category])
+  @@index([isArchived])
+}
+
+model CommunityMembership {
+  id          String   @id @default(uuid()) @db.Uuid
+  communityId String   @db.Uuid
+  userId      String   @db.Uuid
+  joinedAt    DateTime @default(now())
+
+  community Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([communityId, userId])
+  @@index([userId])
+}
+
+model CommunityModerator {
+  id          String   @id @default(uuid()) @db.Uuid
+  communityId String   @db.Uuid
+  userId      String   @db.Uuid
+  assignedAt  DateTime @default(now())
+
+  community Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+
+  @@unique([communityId, userId])
+}
+
+model Post {
+  id                String            @id @default(uuid()) @db.Uuid
+  communityId       String            @db.Uuid
+  authorId          String            @db.Uuid
+  title             String
+  body              String
+  supportPreference SupportPreference
+  isRemoved         Boolean           @default(false)
+  removedAt         DateTime?
+  removedById       String?           @db.Uuid
+  removalReason     String?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  community Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  author    User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  comments  Comment[]
+  reactions Reaction[]
+  reports   Report[]
+
+  @@index([communityId, createdAt])
+  @@index([authorId])
+  @@index([isRemoved])
+}
+
+model Comment {
+  id          String   @id @default(uuid()) @db.Uuid
+  postId      String   @db.Uuid
+  authorId    String   @db.Uuid
+  body        String
+  isRemoved   Boolean  @default(false)
+  removedAt   DateTime?
+  removedById String?  @db.Uuid
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  post      Post       @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author    User       @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  reactions Reaction[]
+  reports   Report[]
+
+  @@index([postId, createdAt])
+  @@index([authorId])
+}
+
+model Reaction {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  postId    String?  @db.Uuid
+  commentId String?  @db.Uuid
+  kind      String   @default("appreciate")
+  createdAt DateTime @default(now())
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post    Post?    @relation(fields: [postId], references: [id], onDelete: Cascade)
+  comment Comment? @relation(fields: [commentId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, postId, kind])
+  @@unique([userId, commentId, kind])
+  @@index([postId])
+  @@index([commentId])
+}
+
+// ─────────────────────────────────────────────
+// Moderation & reporting
+// ─────────────────────────────────────────────
+
+model Report {
+  id          String         @id @default(uuid()) @db.Uuid
+  reporterId  String         @db.Uuid
+  targetType  ReportTargetType
+  postId      String?        @db.Uuid
+  commentId   String?        @db.Uuid
+  reportedUserId String?     @db.Uuid
+  category    ReportCategory
+  reason      String
+  status      ReportStatus   @default(pending)
+  resolvedAt  DateTime?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  reporter User    @relation("ReportReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  post     Post?   @relation(fields: [postId], references: [id], onDelete: Cascade)
+  comment  Comment? @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  cases    ModerationCase[]
+
+  @@index([status])
+  @@index([category])
+  @@index([createdAt])
+  @@index([postId])
+  @@index([commentId])
+}
+
+model ModerationCase {
+  id            String               @id @default(uuid()) @db.Uuid
+  reportId      String               @db.Uuid
+  moderatorId   String?              @db.Uuid
+  action        ModerationActionType
+  status        ReportStatus
+  notes         String
+  escalation    Boolean              @default(false)
+  // Tamper-evident audit chain
+  prevAuditHash String?
+  auditHash     String               @unique
+  createdAt     DateTime             @default(now())
+
+  report    Report @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  moderator User?  @relation("ModerationModerator", fields: [moderatorId], references: [id], onDelete: SetNull)
+
+  @@index([reportId])
+  @@index([createdAt])
+}
+
+// ─────────────────────────────────────────────
+// Wellbeing (private journals are encrypted)
+// ─────────────────────────────────────────────
+
+model JournalEntry {
+  id               String   @id @default(uuid()) @db.Uuid
+  userId           String   @db.Uuid
+  title            String?
+  // AES-256-GCM encrypted payload: iv:authTag:ciphertext (base64)
+  encryptedBody    String
+  encryptionKeyVersion Int  @default(1)
+  mood             Int?
+  promptId         String?  @db.Uuid
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  deletedAt        DateTime?
+
+  user   User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  prompt ReflectionPrompt? @relation(fields: [promptId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([deletedAt])
+}
+
+model ReflectionPrompt {
+  id       String      @id @default(uuid()) @db.Uuid
+  kind     CheckinKind
+  question String
+  order    Int         @default(0)
+  isActive Boolean     @default(true)
+
+  checkIns WellbeingCheckIn[]
+  journals JournalEntry[]
+
+  @@index([kind, isActive])
+}
+
+model WellbeingCheckIn {
+  id           String      @id @default(uuid()) @db.Uuid
+  userId       String      @db.Uuid
+  kind         CheckinKind
+  // Client-local calendar date (YYYY-MM-DD) used to enforce one check-in per day
+  checkDate    String
+  moodScore    Int
+  energyScore  Int?
+  sleepQuality Int?
+  reflection   String?
+  answers      Json?
+  promptId     String?     @db.Uuid
+  createdAt    DateTime    @default(now())
+
+  user   User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  prompt ReflectionPrompt? @relation(fields: [promptId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, kind, checkDate])
+  @@index([userId, kind, createdAt])
+}
+
+// ─────────────────────────────────────────────
+// AuraPoints
+// ─────────────────────────────────────────────
+
+model AuraPointsTransaction {
+  id        String      @id @default(uuid()) @db.Uuid
+  userId    String      @db.Uuid
+  amount    Int
+  reason    PointReason
+  note      String?
+  awardedById String?   @db.Uuid
+  createdAt DateTime    @default(now())
+
+  user      User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  awardedBy User? @relation("PointsAwardedBy", fields: [awardedById], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([reason])
+}
+
+model Badge {
+  id          String      @id @default(uuid()) @db.Uuid
+  slug        String      @unique
+  name        String
+  description String
+  icon        String
+  reason      PointReason
+  threshold   Int         @default(1)
+  isActive    Boolean     @default(true)
+  createdAt   DateTime    @default(now())
+
+  awards UserBadge[]
+}
+
+model UserBadge {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  badgeId   String   @db.Uuid
+  awardedAt DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  badge Badge @relation(fields: [badgeId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, badgeId])
+  @@index([userId])
+}
+
+// ─────────────────────────────────────────────
+// Membership & payments
+// ─────────────────────────────────────────────
+
+model Membership {
+  id               String             @id @default(uuid()) @db.Uuid
+  userId           String             @unique @db.Uuid
+  tier             MembershipTier     @default(free)
+  status           SubscriptionStatus @default(active)
+  currentPeriodEnd DateTime?
+  cancelAtPeriodEnd Boolean           @default(false)
+  startedAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  payments Payment[]
+
+  @@index([tier, status])
+}
+
+model Payment {
+  id            String        @id @default(uuid()) @db.Uuid
+  membershipId  String        @db.Uuid
+  amountInr     Int
+  currency      String        @default("INR")
+  status        PaymentStatus @default(pending)
+  provider      String?
+  providerRef   String?
+  description   String?
+  refundedAt    DateTime?
+  createdAt     DateTime      @default(now())
+
+  membership Membership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+
+  @@index([membershipId])
+  @@index([status])
+}
+
+// ─────────────────────────────────────────────
+// Specialists & appointments
+// ─────────────────────────────────────────────
+
+model Specialist {
+  id              String           @id @default(uuid()) @db.Uuid
+  userId          String?          @unique @db.Uuid
+  displayName     String
+  headline        String
+  bio             String
+  expertise       String[]         @default([])
+  languages       String[]         @default([])
+  yearsExperience Int?
+  sessionFeeInr   Int?
+  status          SpecialistStatus @default(demo)
+  isDemo          Boolean          @default(true)
+  avatarUrl       String?
+  verifiedAt      DateTime?
+  suspendedAt     DateTime?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  user         User?                  @relation(fields: [userId], references: [id], onDelete: SetNull)
+  credentials  SpecialistCredential[]
+  availability SpecialistAvailability[]
+  appointments Appointment[]
+
+  @@index([status])
+  @@index([isDemo])
+}
+
+model SpecialistCredential {
+  id           String   @id @default(uuid()) @db.Uuid
+  specialistId String   @db.Uuid
+  title        String
+  institution  String
+  year         Int?
+  documentUrl  String?
+  verificationStatus String @default("pending")
+  verifiedAt   DateTime?
+  createdAt    DateTime @default(now())
+
+  specialist Specialist @relation(fields: [specialistId], references: [id], onDelete: Cascade)
+
+  @@index([specialistId])
+}
+
+model SpecialistAvailability {
+  id           String      @id @default(uuid()) @db.Uuid
+  specialistId String      @db.Uuid
+  startsAt     DateTime
+  endsAt       DateTime
+  mode         SessionMode @default(video)
+  isBooked     Boolean     @default(false)
+  createdAt    DateTime    @default(now())
+
+  specialist   Specialist    @relation(fields: [specialistId], references: [id], onDelete: Cascade)
+  appointment  Appointment?
+
+  @@index([specialistId, startsAt])
+  @@index([isBooked])
+}
+
+model Appointment {
+  id             String            @id @default(uuid()) @db.Uuid
+  specialistId   String            @db.Uuid
+  userId         String            @db.Uuid
+  availabilityId String            @unique @db.Uuid
+  status         AppointmentStatus @default(requested)
+  mode           SessionMode       @default(video)
+  feeInr         Int?
+  paymentStatus  PaymentStatus     @default(not_required)
+  notes          String?
+  cancelledAt    DateTime?
+  cancellationReason String?
+  createdAt      DateTime          @default(now())
+  updatedAt      DateTime          @updatedAt
+
+  specialist   Specialist             @relation(fields: [specialistId], references: [id], onDelete: Cascade)
+  user         User                   @relation("AppointmentUser", fields: [userId], references: [id], onDelete: Cascade)
+  availability SpecialistAvailability @relation(fields: [availabilityId], references: [id], onDelete: Cascade)
+  reminders    AppointmentReminder[]
+
+  @@index([userId, createdAt])
+  @@index([specialistId, createdAt])
+  @@index([status])
+}
+
+model AppointmentReminder {
+  id            String    @id @default(uuid()) @db.Uuid
+  appointmentId String    @db.Uuid
+  userId        String    @db.Uuid
+  remindAt      DateTime
+  sentAt        DateTime?
+
+  appointment Appointment @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([remindAt, sentAt])
+}
+
+// ─────────────────────────────────────────────
+// Workshops
+// ─────────────────────────────────────────────
+
+model Workshop {
+  id          String   @id @default(uuid()) @db.Uuid
+  title       String
+  description String
+  hostName    String
+  startsAt    DateTime
+  endsAt      DateTime
+  capacity    Int      @default(50)
+  plusOnly    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+
+  registrations WorkshopRegistration[]
+
+  @@index([startsAt])
+}
+
+model WorkshopRegistration {
+  id         String   @id @default(uuid()) @db.Uuid
+  workshopId String   @db.Uuid
+  userId     String   @db.Uuid
+  createdAt  DateTime @default(now())
+
+  workshop Workshop @relation(fields: [workshopId], references: [id], onDelete: Cascade)
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([workshopId, userId])
+  @@index([userId])
+}
+
+// ─────────────────────────────────────────────
+// Notifications
+// ─────────────────────────────────────────────
+
+model Notification {
+  id        String           @id @default(uuid()) @db.Uuid
+  userId    String           @db.Uuid
+  type      NotificationType
+  title     String
+  body      String
+  isRead    Boolean          @default(false)
+  readAt    DateTime?
+  metadata  Json?
+  createdAt DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead, createdAt])
+}
+
+model NotificationPreference {
+  id                 String  @id @default(uuid()) @db.Uuid
+  userId             String  @unique @db.Uuid
+  communityAnnouncements Boolean @default(true)
+  workshopAnnouncements  Boolean @default(true)
+  appointmentReminders   Boolean @default(true)
+  membershipUpdates      Boolean @default(true)
+  platformUpdates        Boolean @default(true)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+// ─────────────────────────────────────────────
+// Surveys (aggregate-only analytics)
+// ─────────────────────────────────────────────
+
+model SurveyImport {
+  id            String   @id @default(uuid()) @db.Uuid
+  fileName      String
+  importedById  String   @db.Uuid
+  rowCount      Int      @default(0)
+  // Raw rows are stored transiently and purged after aggregation
+  columnMapping Json?
+  importedAt    DateTime @default(now())
+  purgedAt      DateTime?
+
+  importedBy User             @relation(fields: [importedById], references: [id], onDelete: Cascade)
+  responses  SurveyResponse[]
+
+  @@index([importedAt])
+}
+
+model SurveyResponse {
+  id            String   @id @default(uuid()) @db.Uuid
+  importId      String   @db.Uuid
+  ageGroup      String?
+  challenges    String?
+  peerSupportInterest String?
+  preferredFeatures String?
+  specialistInterest String?
+  plusInterest  String?
+  suggestion    String?
+  // No identifying fields are retained
+  createdAt     DateTime @default(now())
+
+  surveyImport SurveyImport @relation(fields: [importId], references: [id], onDelete: Cascade)
+
+  @@index([importId])
+}
+
+// ─────────────────────────────────────────────
+// Website content
+// ─────────────────────────────────────────────
+
+model WebsitePage {
+  id          String        @id @default(uuid()) @db.Uuid
+  slug        String        @unique
+  title       String
+  body        String
+  status      ContentStatus @default(draft)
+  authorId    String?       @db.Uuid
+  publishedAt DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  author User? @relation("ContentAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([status])
+}
+
+model Faq {
+  id        String        @id @default(uuid()) @db.Uuid
+  question  String
+  answer    String
+  order     Int           @default(0)
+  status    ContentStatus @default(draft)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@index([status, order])
+}
+
+model EducationalResource {
+  id          String        @id @default(uuid()) @db.Uuid
+  title       String
+  description String
+  category    String
+  body        String
+  plusOnly    Boolean       @default(false)
+  status      ContentStatus @default(draft)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([status, category])
+}
+
+model ContactMessage {
+  id        String        @id @default(uuid()) @db.Uuid
+  name      String
+  email     String
+  topic     ContactTopic
+  message   String
+  status    ContactStatus @default(new)
+  createdAt DateTime      @default(now())
+
+  @@index([status, createdAt])
+}
+
+model PlatformSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+// ─────────────────────────────────────────────
+// Audit
+// ─────────────────────────────────────────────
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String?  @db.Uuid
+  action     String
+  entityType String
+  entityId   String?
+  metadata   Json?
+  ipHash     String?
+  // Hash chain over prior log entry for tamper evidence
+  prevHash   String?
+  hash       String
+  createdAt  DateTime @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([actorId])
+  @@index([action])
+  @@index([createdAt])
+  @@index([entityType, entityId])
+}

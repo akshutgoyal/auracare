@@ -1,0 +1,130 @@
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/fraunces";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --font-inter: "Inter Variable";
+    --font-fraunces: "Fraunces Variable";
+  }
+
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    @apply bg-white text-ink font-sans antialiased;
+  }
+
+  ::selection {
+    background-color: #e1daf9;
+    color: #2e2640;
+  }
+
+  :focus-visible {
+    outline: 2px solid #8b7bd8;
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+}
+
+@layer components {
+  .aura-card {
+    @apply rounded-3xl border border-lavender-100 bg-white p-6 shadow-soft;
+  }
+
+  .aura-card-muted {
+    @apply rounded-3xl border border-lavender-100 bg-lilac/70 p-6;
+  }
+
+  .aura-btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+
+  .aura-btn-primary {
+    @apply aura-btn bg-lavender-600 text-white shadow-soft hover:bg-lavender-700 hover:shadow-lift active:scale-[0.985];
+  }
+
+  .aura-btn-secondary {
+    @apply aura-btn border border-lavender-200 bg-white text-plum hover:border-lavender-300 hover:bg-lavender-50;
+  }
+
+  .aura-btn-ghost {
+    @apply aura-btn text-plum hover:bg-lavender-50;
+  }
+
+  .aura-input {
+    @apply w-full rounded-2xl border border-lavender-200 bg-white px-4 py-2.5 text-sm text-plum placeholder:text-muted/60 transition-colors focus:border-lavender-400 focus:outline-none focus:ring-4 focus:ring-lavender-100;
+  }
+
+  .aura-label {
+    @apply mb-1.5 block text-sm font-medium text-plum;
+  }
+
+  .aura-chip {
+    @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium;
+  }
+
+  .aura-eyebrow {
+    @apply text-xs font-semibold uppercase tracking-[0.14em] text-lavender-600;
+  }
+
+  .aura-section {
+    @apply mx-auto w-full max-w-6xl px-5 sm:px-8;
+  }
+
+  .aura-prose {
+    @apply text-[15px] leading-7 text-ink/85;
+  }
+
+  .aura-prose h2 {
+    @apply mt-8 mb-3 font-display text-2xl font-semibold text-plum;
+  }
+
+  .aura-prose h3 {
+    @apply mt-6 mb-2 text-lg font-semibold text-plum;
+  }
+
+  .aura-prose p {
+    @apply mb-4;
+  }
+
+  .aura-prose ul {
+    @apply mb-4 list-disc space-y-1.5 pl-5;
+  }
+}
+
+@layer utilities {
+  .aura-grain {
+    background-image: radial-gradient(circle at 20% 20%, rgba(139, 123, 216, 0.08), transparent 45%),
+      radial-gradient(circle at 80% 10%, rgba(203, 190, 244, 0.14), transparent 40%),
+      radial-gradient(circle at 50% 80%, rgba(246, 243, 253, 0.9), transparent 60%);
+  }
+
+  .aura-text-gradient {
+    @apply bg-gradient-to-r from-lavender-700 via-lavender-600 to-lavender-500 bg-clip-text text-transparent;
+  }
+
+  .aura-scroll-hide {
+    scrollbar-width: none;
+  }
+
+  .aura-scroll-hide::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

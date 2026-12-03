@@ -1,0 +1,182 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Badge, Button } from "@auracare/ui";
+import { api } from "@/lib/api";
+import { ArrowLeft, CalendarClock, GraduationCap, Languages, ShieldAlert } from "lucide-react";
+
+export const dynamic = "force-dynamic";
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params;
+  try {
+    const res = await api.specialist(id);
+    return { title: res.data.displayName };
+  } catch {
+    return { title: "Specialist profile" };
+  }
+}
+
+export default async function SpecialistDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+
+  let specialist: Awaited<ReturnType<typeof api.specialist>>["data"];
+  try {
+    const res = await api.specialist(id);
+    specialist = res.data;
+  } catch {
+    notFound();
+  }
+
+  return (
+    <div className="aura-section py-14">
+      <Link href="/specialists" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-plum">
+        <ArrowLeft className="h-4 w-4" />
+        All specialists
+      </Link>
+
+      <div className="mt-6 grid gap-8 lg:grid-cols-[1.4fr_1fr]">
+        <div>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-lavender-100 font-display text-xl font-semibold text-lavender-700">
+              {specialist.displayName.slice(0, 1)}
+            </span>
+            <div>
+              <h1 className="font-display text-3xl font-semibold tracking-tight text-plum">
+                {specialist.displayName}
+              </h1>
+              <p className="text-sm text-muted">{specialist.headline}</p>
+            </div>
+          </div>
+
+          <div className="mt-4 flex flex-wrap gap-2">
+            {specialist.isDemo ? (
+              <Badge tone="warning">Demonstration profile — not bookable</Badge>
+            ) : specialist.status === "verified" ? (
+              <Badge tone="success">Credentials verified</Badge>
+            ) : (
+              <Badge tone="neutral">Verification pending</Badge>
+            )}
+          </div>
+
+          <div className="mt-8 rounded-3xl border border-lavender-100 bg-white p-7 shadow-soft">
+            <h2 className="font-display text-xl font-semibold text-plum">About</h2>
+            <p className="mt-3 text-[15px] leading-7 text-ink/80">{specialist.bio}</p>
+
+            <div className="mt-6 grid gap-5 sm:grid-cols-2">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-lavender-600">Expertise</p>
+                <ul className="mt-2 space-y-1.5 text-sm text-ink/80">
+                  {specialist.expertise.map((e) => (
+                    <li key={e}>{e}</li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-lavender-600">Languages</p>
+                <p className="mt-2 flex items-center gap-1.5 text-sm text-ink/80">
+                  <Languages className="h-3.5 w-3.5 text-lavender-500" />
+                  {specialist.languages.join(", ")}
+                </p>
+                {specialist.yearsExperience !== null && (
+                  <p className="mt-2 text-sm text-ink/80">{specialist.yearsExperience} years of experience</p>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-6 rounded-3xl border border-lavender-100 bg-white p-7 shadow-soft">
+            <h2 className="flex items-center gap-2 font-display text-xl font-semibold text-plum">
+              <GraduationCap className="h-5 w-5 text-lavender-600" />
+              Qualifications
+            </h2>
+            <ul className="mt-4 space-y-3">
+              {specialist.qualifications.map((q) => (
+                <li key={q.id} className="rounded-2xl border border-lavender-100 p-4">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <p className="text-sm font-medium text-plum">{q.title}</p>
+                      <p className="text-xs text-muted">
+                        {q.institution}
+                        {q.year ? ` · ${q.year}` : ""}
+                      </p>
+                    </div>
+                    <Badge
+                      tone={q.verificationStatus === "verified" ? "success" : q.verificationStatus === "rejected" ? "danger" : "neutral"}
+                    >
+                      {q.verificationStatus === "verified"
+                        ? "Verified"
+                        : q.verificationStatus === "rejected"
+                          ? "Rejected"
+                          : "Pending review"}
+                    </Badge>
+                  </div>
+                </li>
+              ))}
+              {specialist.qualifications.length === 0 && (
+                <li className="text-sm text-muted">No qualifications published.</li>
+              )}
+            </ul>
+          </div>
+        </div>
+
+        <aside className="space-y-5">
+          <div className="rounded-3xl border border-warning/25 bg-warning/5 p-5">
+            <ShieldAlert className="h-5 w-5 text-warning" />
+            <p className="mt-3 text-sm font-semibold text-plum">Booking status</p>
+            <p className="mt-1 text-sm leading-6 text-ink/75">{specialist.bookingNotice}</p>
+          </div>
+
+          <div className="rounded-3xl border border-lavender-100 bg-white p-6 shadow-soft">
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-plum">
+              <CalendarClock className="h-4 w-4 text-lavender-600" />
+              Availability
+            </h2>
+            <ul className="mt-4 space-y-2">
+              {specialist.availability.map((slot) => (
+                <li
+                  key={slot.id}
+                  className="flex items-center justify-between rounded-2xl bg-lilac/60 px-4 py-2.5 text-sm"
+                >
+                  <span className="text-ink/80">
+                    {new Date(slot.startsAt).toLocaleString("en-IN", {
+                      weekday: "short",
+                      day: "numeric",
+                      month: "short",
+                      hour: "numeric",
+                      minute: "2-digit",
+                    })}
+                  </span>
+                  <span className="text-xs text-muted">{slot.mode}</span>
+                </li>
+              ))}
+              {specialist.availability.length === 0 && (
+                <li className="text-sm text-muted">No published availability right now.</li>
+              )}
+            </ul>
+
+            <div className="mt-5 border-t border-lavender-100 pt-4">
+              <p className="text-xs text-muted">Session fee</p>
+              <p className="text-lg font-semibold text-plum">
+                {specialist.sessionFeeInr !== null
+                  ? `₹${specialist.sessionFeeInr.toLocaleString("en-IN")}`
+                  : "Not published"}
+              </p>
+            </div>
+
+            <Button className="mt-5 w-full" disabled={!specialist.bookingsEnabled || specialist.isDemo}>
+              {specialist.isDemo
+                ? "Demonstration profile"
+                : specialist.bookingsEnabled
+                  ? "Request a session"
+                  : "Booking not open yet"}
+            </Button>
+            <p className="mt-3 text-center text-xs leading-5 text-muted">
+              Specialist booking access is included with AuraPlus once sessions open.
+            </p>
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}

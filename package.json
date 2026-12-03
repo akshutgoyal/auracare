@@ -1,0 +1,30 @@
+{
+  "name": "auracare",
+  "version": "1.0.0",
+  "private": true,
+  "packageManager": "pnpm@12.11.2",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "pnpm --filter @auracare/api build && pnpm --filter @auracare/website build && pnpm --filter @auracare/admin build",
+    "dev:api": "pnpm --filter @auracare/api dev",
+    "dev:website": "pnpm --filter @auracare/website dev",
+    "dev:admin": "pnpm --filter @auracare/admin dev",
+    "dev:mobile": "pnpm --filter @auracare/mobile start",
+    "db:generate": "pnpm --filter @auracare/database generate",
+    "db:migrate": "pnpm --filter @auracare/database migrate",
+    "db:deploy": "pnpm --filter @auracare/database deploy",
+    "db:seed": "pnpm --filter @auracare/database seed",
+    "db:reset": "pnpm --filter @auracare/database reset",
+    "test": "pnpm --filter @auracare/api test",
+    "test:watch": "pnpm --filter @auracare/api test:watch",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm -r lint",
+    "format": "prettier --write \"**/*.{ts,tsx,md,json}\""
+  },
+  "devDependencies": {
+    "prettier": "^3.6.2",
+    "typescript": "5.9.3"
+  }
+}

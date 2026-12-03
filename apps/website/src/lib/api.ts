@@ -1,0 +1,333 @@
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+
+export class ApiClientError extends Error {
+  code: string;
+  status: number;
+  details?: unknown;
+
+  constructor(message: string, code: string, status: number, details?: unknown) {
+    super(message);
+    this.name = "ApiClientError";
+    this.code = code;
+    this.status = status;
+    this.details = details;
+  }
+}
+
+interface RequestOptions extends Omit<RequestInit, "body"> {
+  body?: unknown;
+  token?: string | null;
+  client?: string;
+}
+
+/**
+ * Single API entry point for the website. The same backend serves the mobile
+ * app and admin panel, so all writes land in the shared database.
+ */
+export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const { body, token, headers, client, ...rest } = options;
+
+  const res = await fetch(`${API_URL}${path}`, {
+    ...rest,
+    credentials: "include",
+    headers: {
+      ...(body ? { "Content-Type": "application/json" } : {}),
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      "X-Client": client ?? "auracare-website",
+      ...headers,
+    },
+    body: body ? JSON.stringify(body) : undefined,
+    cache: "no-store",
+  });
+
+  if (res.status === 204) return undefined as T;
+
+  const json = await res.json().catch(() => null);
+
+  if (!res.ok || !json?.success) {
+    const error = json?.error;
+    throw new ApiClientError(
+      error?.message ?? "Something went wrong. Please try again.",
+      error?.code ?? "INTERNAL_ERROR",
+      res.status,
+      error?.details,
+    );
+  }
+
+  return json as T;
+}
+
+export interface SessionUser {
+  id: string;
+  email: string;
+  displayName: string;
+  role: "user" | "moderator" | "specialist" | "super_admin";
+  accountStatus: string;
+  emailVerified: boolean;
+  ageBand: string;
+  avatarUrl: string | null;
+  createdAt: string;
+}
+
+export interface AuthResponse {
+  success: true;
+  data: {
+    user: SessionUser;
+    tokens: { accessToken: string; refreshToken: string; expiresIn: number };
+  };
+}
+
+export const api = {
+  register: (body: unknown) =>
+    apiRequest<AuthResponse>("/api/auth/register", { method: "POST", body }),
+  login: (body: unknown) => apiRequest<AuthResponse>("/api/auth/login", { method: "POST", body }),
+  logout: (token: string | null) =>
+    apiRequest<void>("/api/auth/logout", { method: "POST", token }),
+  me: (token: string) => apiRequest<{ success: true; data: SessionUser }>("/api/auth/me", { token }),
+  refresh: (refreshToken?: string) =>
+    apiRequest<AuthResponse>("/api/auth/refresh", {
+      method: "POST",
+      body: refreshToken ? { refreshToken } : {},
+    }),
+  forgotPassword: (email: string) =>
+    apiRequest<{ success: true; data: { message: string } }>("/api/auth/forgot-password", {
+      method: "POST",
+      body: { email },
+    }),
+  resetPassword: (token: string, password: string) =>
+    apiRequest<{ success: true; data: { message: string } }>("/api/auth/reset-password", {
+      method: "POST",
+      body: { token, password },
+    }),
+  verifyEmail: (token: string) =>
+    apiRequest<{ success: true; data: { message: string } }>("/api/auth/verify-email", {
+      method: "POST",
+      body: { token },
+    }),
+
+  plans: () =>
+    apiRequest<{
+      success: true;
+      data: {
+        pricingLabel: string;
+        paymentsEnabled: boolean;
+        plans: {
+          tier: string;
+          name: string;
+          priceInr: number | null;
+          description: string;
+          features: string[];
+        }[];
+        comparison: { key: string; label: string; free: boolean; plus: boolean }[];
+      };
+    }>("/api/memberships/plans"),
+
+  page: (slug: string) =>
+    apiRequest<{
+      success: true;
+      data: { slug: string; title: string; body: string; status: string; updatedAt: string };
+    }>(`/api/content/pages/${slug}`),
+
+  faqs: () =>
+    apiRequest<{
+      success: true;
+      data: { id: string; question: string; answer: string; order: number }[];
+    }>("/api/content/faqs"),
+
+  resources: (token?: string | null) =>
+    apiRequest<{
+      success: true;
+      data: {
+        id: string;
+        title: string;
+        description: string;
+        category: string;
+        plusOnly: boolean;
+        locked: boolean;
+        body: string | null;
+      }[];
+    }>("/api/content/resources", { token }),
+
+  specialists: (token?: string | null) =>
+    apiRequest<{
+      success: true;
+      data: {
+        items: {
+          id: string;
+          displayName: string;
+          headline: string;
+          expertise: string[];
+          languages: string[];
+          yearsExperience: number | null;
+          sessionFeeInr: number | null;
+          status: string;
+          isDemo: boolean;
+          avatarUrl: string | null;
+          nextAvailableAt: string | null;
+        }[];
+        meta: { page: number; pageSize: number; total: number; totalPages: number };
+        bookingNotice: string;
+        bookingsEnabled: boolean;
+      };
+    }>("/api/specialists", { token }),
+
+  specialist: (id: string) =>
+    apiRequest<{
+      success: true;
+      data: {
+        id: string;
+        displayName: string;
+        headline: string;
+        bio: string;
+        expertise: string[];
+        languages: string[];
+        yearsExperience: number | null;
+        sessionFeeInr: number | null;
+        status: string;
+        isDemo: boolean;
+        qualifications: {
+          id: string;
+          title: string;
+          institution: string;
+          year: number | null;
+          verificationStatus: string;
+        }[];
+        availability: {
+          id: string;
+          startsAt: string;
+          endsAt: string;
+          isBooked: boolean;
+          mode: string;
+        }[];
+        bookingNotice: string;
+        bookingsEnabled: boolean;
+      };
+    }>(`/api/specialists/${id}`),
+
+  contact: (body: unknown) =>
+    apiRequest<{ success: true; data: { id: string; message: string } }>("/api/content/contact", {
+      method: "POST",
+      body,
+    }),
+
+  dashboard: (token: string) =>
+    apiRequest<{
+      success: true;
+      data: {
+        welcome: { displayName: string };
+        circles: { id: string; name: string; slug: string; category: string }[];
+        circlesJoined: number;
+        auraCheck: { lastCheckInAt: string | null; lastMood: number | null; checkedInToday: boolean };
+        auraPoints: number;
+        membership: { tier: string; status: string; currentPeriodEnd: string | null; pricingLabel: string };
+        appointments: { upcomingCount: number; next: { id: string; specialistName: string; status: string } | null };
+        recentPosts: { id: string; title: string; createdAt: string }[];
+        unreadNotifications: number;
+      };
+    }>("/api/users/me/dashboard", { token }),
+
+  communities: (token: string) =>
+    apiRequest<{
+      success: true;
+      data: {
+        id: string;
+        slug: string;
+        name: string;
+        description: string;
+        category: string;
+        ageBands: string[];
+        memberCount: number;
+        postCount: number;
+        isMember: boolean;
+        guidelines: string[];
+      }[];
+    }>("/api/communities", { token }),
+
+  feed: (token: string, params: { page?: number; pageSize?: number } = {}) => {
+    const qs = new URLSearchParams();
+    if (params.page) qs.set("page", String(params.page));
+    if (params.pageSize) qs.set("pageSize", String(params.pageSize));
+    return apiRequest<{
+      success: true;
+      data: {
+        items: {
+          id: string;
+          communityName: string;
+          communitySlug: string;
+          authorName: string;
+          authorAvatarUrl: string | null;
+          title: string;
+          body: string;
+          supportPreference: string;
+          likeCount: number;
+          commentCount: number;
+          hasLiked: boolean;
+          createdAt: string;
+        }[];
+        meta: { page: number; pageSize: number; total: number; totalPages: number };
+      };
+    }>(`/api/posts?${qs.toString()}`, { token });
+  },
+
+  notifications: (token: string) =>
+    apiRequest<{
+      success: true;
+      data: {
+        items: {
+          id: string;
+          type: string;
+          title: string;
+          body: string;
+          isRead: boolean;
+          createdAt: string;
+        }[];
+        meta: { total: number };
+      };
+    }>("/api/notifications?pageSize=10", { token }),
+
+  profile: (token: string) =>
+    apiRequest<{
+      success: true;
+      data: {
+        userId: string;
+        displayName: string;
+        bio: string | null;
+        ageBand: string;
+        interests: string[];
+        pointsBalance: number;
+        membershipTier: string;
+      };
+    }>("/api/users/me/profile", { token }),
+
+  membership: (token: string) =>
+    apiRequest<{
+      success: true;
+      data: {
+        tier: string;
+        status: string;
+        currentPeriodEnd: string | null;
+        cancelAtPeriodEnd: boolean;
+        pricingLabel: string;
+        features: { tier: string; key: string; label: string; included: boolean }[];
+      };
+    }>("/api/memberships/me", { token }),
+
+  workshops: (token: string) =>
+    apiRequest<{
+      success: true;
+      data: {
+        id: string;
+        title: string;
+        description: string;
+        hostName: string;
+        startsAt: string;
+        endsAt: string;
+        capacity: number;
+        attendeeCount: number;
+        plusOnly: boolean;
+        isRegistered: boolean;
+      }[];
+    }>("/api/workshops", { token }),
+};
+
+export { API_URL };

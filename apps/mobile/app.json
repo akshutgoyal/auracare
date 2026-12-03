@@ -1,0 +1,47 @@
+{
+  "expo": {
+    "name": "AuraCare",
+    "slug": "auracare",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "scheme": "auracare",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": {
+      "backgroundColor": "#FFFFFF",
+      "resizeMode": "contain"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "app.auracare.mobile"
+    },
+    "android": {
+      "package": "app.auracare.mobile",
+      "adaptiveIcon": {
+        "backgroundColor": "#8B7BD8"
+      },
+      "edgeToEdgeEnabled": true
+    },
+    "web": {
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": "Allow AuraCare to protect your private journal."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": ""
+      }
+    }
+  }
+}
