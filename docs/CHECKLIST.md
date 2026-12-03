@@ -30,7 +30,7 @@ done (unsafe or unverifiable)
 ## 3. Brand & UI
 
 - ✅ Lavender/soft-purple palette, white and lilac surfaces
-- ✅ Consistent typography (Fraunces display + Inter body)
+- ✅ Consistent typography (Fraunces display + Manrope body)
 - ✅ Rounded cards, soft shadows, smooth animations, accessible contrast
 - ✅ Shared design system across all three products
 - ✅ Distinctive identity — custom SVG aura mark, not a generic dashboard template

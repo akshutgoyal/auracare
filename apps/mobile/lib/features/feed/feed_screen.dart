@@ -19,7 +19,7 @@ class FeedScreen extends ConsumerWidget {
     final feed = ref.watch(feedProvider);
 
     return Scaffold(
-      backgroundColor: AuraColors.lavenderFaint,
+      backgroundColor: AuraColors.background,
       appBar: AppBar(
         title: const Text('Your feed'),
         actions: [
@@ -33,7 +33,7 @@ class FeedScreen extends ConsumerWidget {
         ],
       ),
       body: RefreshIndicator(
-        color: AuraColors.lavenderDeep,
+        color: AuraColors.accentForeground,
         onRefresh: () async {
           ref.invalidate(feedProvider);
           await ref.read(feedProvider.future);
@@ -97,7 +97,7 @@ class FeedScreen extends ConsumerWidget {
                             child: Text(
                               post.communityName,
                               style: AuraText.tiny.copyWith(
-                                color: AuraColors.lavenderDeep,
+                                color: AuraColors.accentForeground,
                                 fontWeight: FontWeight.w700,
                               ),
                             ),
@@ -144,18 +144,18 @@ class FeedScreen extends ConsumerWidget {
                             child: Text(
                               post.authorName,
                               style: AuraText.tiny.copyWith(
-                                color: AuraColors.ink,
+                                color: AuraColors.mutedForeground,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
                           ),
                           Icon(Icons.chat_bubble_outline,
-                              size: 13, color: AuraColors.muted),
+                              size: 13, color: AuraColors.mutedForeground),
                           const SizedBox(width: 4),
                           Text('${post.commentCount}', style: AuraText.tiny),
                           const SizedBox(width: AuraSpace.md),
                           Icon(Icons.favorite_border,
-                              size: 13, color: AuraColors.muted),
+                              size: 13, color: AuraColors.mutedForeground),
                           const SizedBox(width: 4),
                           Text('${post.likeCount}', style: AuraText.tiny),
                         ],

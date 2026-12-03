@@ -75,7 +75,7 @@ export default function SignupPage() {
       footer={
         <>
           Already have an account?{" "}
-          <Link href="/login" className="font-medium text-lavender-700 hover:underline">
+          <Link href="/login" className="font-medium text-accent-foreground hover:underline">
             Sign in
           </Link>
         </>
@@ -83,7 +83,7 @@ export default function SignupPage() {
     >
       <form onSubmit={onSubmit} className="space-y-4" noValidate>
         {error && (
-          <div role="alert" className="rounded-2xl border border-danger/20 bg-danger/5 px-4 py-3 text-sm text-danger">
+          <div role="alert" className="rounded-md border border-destructive/25 bg-destructive/5 px-4 py-3 text-sm text-destructive">
             {error}
           </div>
         )}
@@ -146,7 +146,7 @@ export default function SignupPage() {
         </Field>
 
         {isMinor && (
-          <div className="rounded-2xl border border-lavender-200 bg-lavender-50/70 p-4">
+          <div className="rounded-md border border-border bg-lavender-soft/70 p-4">
             <Field
               label="Guardian email"
               htmlFor="guardianEmail"
@@ -173,15 +173,15 @@ export default function SignupPage() {
             label={
               <>
                 I agree to the{" "}
-                <Link href="/safety#terms" className="font-medium text-lavender-700 hover:underline">
+                <Link href="/safety#terms" className="font-medium text-accent-foreground hover:underline">
                   terms of use
                 </Link>
-                .<span className="ml-0.5 text-danger">*</span>
+                .<span className="ml-0.5 text-destructive">*</span>
               </>
             }
           />
           {fieldErrors.acceptedTerms && (
-            <p className="text-xs font-medium text-danger">{fieldErrors.acceptedTerms}</p>
+            <p className="text-xs font-medium text-destructive">{fieldErrors.acceptedTerms}</p>
           )}
 
           <Checkbox
@@ -190,16 +190,16 @@ export default function SignupPage() {
             label={
               <>
                 I have read the{" "}
-                <Link href="/safety#privacy" className="font-medium text-lavender-700 hover:underline">
+                <Link href="/safety#privacy" className="font-medium text-accent-foreground hover:underline">
                   privacy notice
                 </Link>{" "}
                 and understand how my data is handled.
-                <span className="ml-0.5 text-danger">*</span>
+                <span className="ml-0.5 text-destructive">*</span>
               </>
             }
           />
           {fieldErrors.acceptedPrivacy && (
-            <p className="text-xs font-medium text-danger">{fieldErrors.acceptedPrivacy}</p>
+            <p className="text-xs font-medium text-destructive">{fieldErrors.acceptedPrivacy}</p>
           )}
         </div>
 
@@ -213,7 +213,7 @@ export default function SignupPage() {
           Create account
         </Button>
 
-        <p className="pt-1 text-center text-xs leading-5 text-muted">
+        <p className="pt-1 text-center text-xs leading-5 text-muted-foreground">
           AuraCare is for people aged 13 and over. We do not currently offer accounts to children
           under 13.
         </p>

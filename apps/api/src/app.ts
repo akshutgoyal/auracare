@@ -40,6 +40,24 @@ export function createApp() {
     }),
   );
 
+  /**
+   * Private Network Access preflight.
+   *
+   * Chromium blocks a page from reaching a more-private address (a browser tab
+   * calling an API on localhost or a LAN IP) unless the response opts in with
+   * this header. Without it, cross-origin browser calls fail as an opaque
+   * "Failed to fetch" even though curl succeeds.
+   *
+   * Registered before `cors` because that middleware answers preflight
+   * requests itself and would never fall through to a later handler.
+   */
+  app.use((req, res, next) => {
+    if (req.headers["access-control-request-private-network"] === "true") {
+      res.setHeader("Access-Control-Allow-Private-Network", "true");
+    }
+    next();
+  });
+
   app.use(
     cors({
       origin: (origin, callback) => {
@@ -54,7 +72,7 @@ export function createApp() {
       },
       credentials: true,
       methods: ["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
-      allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"],
+      allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With", "X-Client"],
     }),
   );
 

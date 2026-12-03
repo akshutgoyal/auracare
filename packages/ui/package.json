@@ -9,7 +9,7 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
-    "./styles": "./src/styles.css"
+    "./styles.css": "./src/styles.css"
   },
   "dependencies": {
     "clsx": "2.1.1",

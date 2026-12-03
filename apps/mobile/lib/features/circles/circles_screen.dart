@@ -57,7 +57,7 @@ class _CirclesScreenState extends ConsumerState<CirclesScreen> {
     final joined = communities.value?.where((c) => c.isMember).toList() ?? [];
 
     return Scaffold(
-      backgroundColor: AuraColors.lavenderFaint,
+      backgroundColor: AuraColors.background,
       appBar: AppBar(
         title: const Text('AuraCircles'),
         actions: [
@@ -76,20 +76,20 @@ class _CirclesScreenState extends ConsumerState<CirclesScreen> {
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(builder: (_) => const ComposeScreen()),
               ),
-              backgroundColor: AuraColors.lavenderDeep,
+              backgroundColor: AuraColors.accentForeground,
               foregroundColor: Colors.white,
               icon: const Icon(Icons.add),
               label: const Text(
                 'Share',
                 style: TextStyle(
-                  fontFamily: 'Inter',
+                  fontFamily: 'Manrope',
                   fontWeight: FontWeight.w600,
                   fontSize: 13,
                 ),
               ),
             ),
       body: RefreshIndicator(
-        color: AuraColors.lavenderDeep,
+        color: AuraColors.accentForeground,
         onRefresh: () async {
           ref.invalidate(communitiesProvider);
           await ref.read(communitiesProvider.future);
@@ -192,7 +192,7 @@ class _CommunityCard extends StatelessWidget {
                     Text(
                       community.category,
                       style: AuraText.tiny.copyWith(
-                        color: AuraColors.lavenderDeep,
+                        color: AuraColors.accentForeground,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
@@ -253,7 +253,7 @@ class _CommunityCard extends StatelessWidget {
             const SizedBox(height: AuraSpace.sm),
             Text(
               'GUIDELINES',
-              style: AuraText.eyebrow.copyWith(color: AuraColors.plum),
+              style: AuraText.eyebrow.copyWith(color: AuraColors.foreground),
             ),
             const SizedBox(height: 4),
             for (final guideline in community.guidelines.take(2))

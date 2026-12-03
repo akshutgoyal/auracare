@@ -82,16 +82,16 @@ export default function UsersPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-plum">Users</h1>
-        <p className="mt-1 text-sm text-muted">
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-[1.7rem]">Users</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
           Search, filter and manage accounts. Private journals are never exposed here.
         </p>
       </div>
 
-      <Card className="!p-4">
+      <Card className="p-4">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <div className="relative">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               placeholder="Search email or name"
               value={q}
@@ -128,7 +128,7 @@ export default function UsersPage() {
         <Card className="!p-0">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] text-left text-sm">
-              <thead className="border-b border-lavender-100 bg-lilac/40 text-[11px] uppercase tracking-wide text-muted">
+              <thead className="border-b border-border bg-aura-soft/40 text-[11px] uppercase tracking-wide text-muted-foreground">
                 <tr>
                   <th className="px-4 py-3 font-medium">Member</th>
                   <th className="px-4 py-3 font-medium">Role</th>
@@ -137,7 +137,7 @@ export default function UsersPage() {
                   <th className="px-4 py-3 font-medium">Joined</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-lavender-100">
+              <tbody className="divide-y divide-border">
                 {users.isLoading &&
                   Array.from({ length: 6 }).map((_, i) => (
                     <tr key={i}>
@@ -151,15 +151,15 @@ export default function UsersPage() {
                     key={u.id}
                     onClick={() => { setSelected(u.id); setNewStatus(u.accountStatus); setError(null); }}
                     className={`cursor-pointer transition-colors ${
-                      selected === u.id ? "bg-lavender-50" : "hover:bg-lilac/40"
+                      selected === u.id ? "bg-lavender-soft" : "hover:bg-aura-soft/40"
                     }`}
                   >
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2.5">
                         <Avatar name={u.displayName} size="sm" />
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-medium text-plum">{u.displayName}</p>
-                          <p className="truncate text-[11px] text-muted">{u.email}</p>
+                          <p className="truncate text-sm font-medium text-foreground">{u.displayName}</p>
+                          <p className="truncate text-[11px] text-muted-foreground">{u.email}</p>
                         </div>
                       </div>
                     </td>
@@ -167,19 +167,19 @@ export default function UsersPage() {
                       <Badge tone={ROLE_TONE[u.role] ?? "neutral"}>{u.role.replace("_", " ")}</Badge>
                     </td>
                     <td className="px-4 py-3">
-                      <span className="text-xs text-ink/75">{u.membershipTier === "plus" ? "AuraPlus" : "Free"}</span>
+                      <span className="text-xs text-muted-foreground">{u.membershipTier === "plus" ? "AuraPlus" : "Free"}</span>
                     </td>
                     <td className="px-4 py-3">
                       <Badge tone={STATUS_TONE[u.accountStatus] ?? "neutral"}>
                         {STATUS_LABEL[u.accountStatus] ?? u.accountStatus}
                       </Badge>
                     </td>
-                    <td className="px-4 py-3 text-xs text-muted">{formatDate(u.createdAt)}</td>
+                    <td className="px-4 py-3 text-xs text-muted-foreground">{formatDate(u.createdAt)}</td>
                   </tr>
                 ))}
                 {users.data?.data.items.length === 0 && (
                   <tr>
-                    <td className="px-4 py-12 text-center text-sm text-muted" colSpan={5}>
+                    <td className="px-4 py-12 text-center text-sm text-muted-foreground" colSpan={5}>
                       No users match these filters.
                     </td>
                   </tr>
@@ -188,8 +188,8 @@ export default function UsersPage() {
             </table>
           </div>
 
-          <div className="flex items-center justify-between border-t border-lavender-100 px-4 py-3">
-            <p className="text-xs text-muted">
+          <div className="flex items-center justify-between border-t border-border px-4 py-3">
+            <p className="text-xs text-muted-foreground">
               {users.data?.data.meta.total ?? 0} users · page {users.data?.data.meta.page ?? 1} of{" "}
               {users.data?.data.meta.totalPages ?? 1}
             </p>
@@ -213,8 +213,8 @@ export default function UsersPage() {
           {!selectedUser && (
             <>
               <UserCog className="h-6 w-6 text-lavender-400" />
-              <p className="mt-3 text-sm font-medium text-plum">Select a member</p>
-              <p className="mt-1 text-xs leading-5 text-muted">
+              <p className="mt-3 text-sm font-medium text-foreground">Select a member</p>
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                 You can review account details and apply restrictions within your role&apos;s limits.
                 Journals are not accessible from this panel under any circumstances.
               </p>
@@ -226,41 +226,41 @@ export default function UsersPage() {
               <div className="flex items-center gap-3">
                 <Avatar name={selectedUser.displayName} size="md" />
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-plum">{selectedUser.displayName}</p>
-                  <p className="truncate text-xs text-muted">{selectedUser.email}</p>
+                  <p className="truncate text-sm font-semibold text-foreground">{selectedUser.displayName}</p>
+                  <p className="truncate text-xs text-muted-foreground">{selectedUser.email}</p>
                 </div>
               </div>
 
-              <dl className="grid grid-cols-2 gap-3 rounded-2xl bg-lilac/60 p-4 text-xs">
+              <dl className="grid grid-cols-2 gap-3 rounded-md bg-lavender-soft/60 p-4 text-xs">
                 <div>
-                  <dt className="text-muted">Age band</dt>
-                  <dd className="mt-0.5 font-medium text-plum">{selectedUser.ageBand}</dd>
+                  <dt className="text-muted-foreground">Age band</dt>
+                  <dd className="mt-0.5 font-medium text-foreground">{selectedUser.ageBand}</dd>
                 </div>
                 <div>
-                  <dt className="text-muted">Email verified</dt>
-                  <dd className="mt-0.5 font-medium text-plum">{selectedUser.emailVerified ? "Yes" : "No"}</dd>
+                  <dt className="text-muted-foreground">Email verified</dt>
+                  <dd className="mt-0.5 font-medium text-foreground">{selectedUser.emailVerified ? "Yes" : "No"}</dd>
                 </div>
                 <div>
-                  <dt className="text-muted">Plan</dt>
-                  <dd className="mt-0.5 font-medium text-plum">
+                  <dt className="text-muted-foreground">Plan</dt>
+                  <dd className="mt-0.5 font-medium text-foreground">
                     {selectedUser.membershipTier === "plus" ? "AuraPlus" : "Free"}
                   </dd>
                 </div>
                 <div>
-                  <dt className="text-muted">Last active</dt>
-                  <dd className="mt-0.5 font-medium text-plum">
+                  <dt className="text-muted-foreground">Last active</dt>
+                  <dd className="mt-0.5 font-medium text-foreground">
                     {selectedUser.lastActiveAt ? formatDate(selectedUser.lastActiveAt) : "—"}
                   </dd>
                 </div>
               </dl>
 
               {error && (
-                <div role="alert" className="rounded-xl border border-danger/20 bg-danger/5 px-3 py-2 text-xs text-danger">
+                <div role="alert" className="rounded-xl border border-destructive/25 bg-destructive/5 px-3 py-2 text-xs text-destructive">
                   {error}
                 </div>
               )}
 
-              <div className="space-y-3 border-t border-lavender-100 pt-4">
+              <div className="space-y-3 border-t border-border pt-4">
                 <Field label="Account status" htmlFor="status">
                   <Select id="status" value={newStatus} onChange={(e) => setNewStatus(e.target.value)}>
                     <option value="active">Active</option>
@@ -292,7 +292,7 @@ export default function UsersPage() {
               </div>
 
               {isSuperAdmin && (
-                <div className="space-y-3 border-t border-lavender-100 pt-4">
+                <div className="space-y-3 border-t border-border pt-4">
                   <Field label="Assign role" htmlFor="role" hint="Super Admin only. Cannot change your own role.">
                     <Select id="role" value={newRole} onChange={(e) => setNewRole(e.target.value)}>
                       <option value="">Select a role…</option>
@@ -316,7 +316,7 @@ export default function UsersPage() {
               )}
 
               {selectedUser.deletionRequestedAt && (
-                <div className="rounded-2xl border border-warning/25 bg-warning/5 p-3 text-xs leading-5 text-ink/80">
+                <div className="rounded-md border border-border bg-secondary/500 p-3 text-xs leading-relaxed text-muted-foreground/80">
                   Deletion was requested on {formatDate(selectedUser.deletionRequestedAt)}. Journals
                   will be purged by the retention job.
                 </div>

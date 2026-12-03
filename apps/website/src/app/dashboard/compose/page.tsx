@@ -73,22 +73,22 @@ export default function ComposePostPage() {
     Boolean(communityId) && title.trim().length >= 3 && body.trim().length >= 10 && Boolean(support);
 
   return (
-    <div className="bg-lilac/30">
+    <div className="bg-aura-soft/30">
       <div className="aura-section max-w-3xl py-12">
-        <Link href="/dashboard/circles" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-plum">
+        <Link href="/dashboard/circles" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft className="h-4 w-4" />
           Back to circles
         </Link>
 
-        <h1 className="mt-5 font-display text-3xl font-semibold tracking-tight text-plum">
+        <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground">
           Share something
         </h1>
-        <p className="mt-1 text-sm text-muted">
+        <p className="mt-1 text-sm text-muted-foreground">
           You don&apos;t need to make it neat. Just start.
         </p>
 
         {error && (
-          <div role="alert" className="mt-5 rounded-2xl border border-danger/20 bg-danger/5 px-4 py-3 text-sm text-danger">
+          <div role="alert" className="mt-5 rounded-md border border-destructive/25 bg-destructive/5 px-4 py-3 text-sm text-destructive">
             {error}
           </div>
         )}
@@ -97,8 +97,8 @@ export default function ComposePostPage() {
           <Skeleton className="mt-6 h-64" />
         ) : joined.length === 0 ? (
           <Card className="mt-6 text-center">
-            <p className="text-sm font-medium text-plum">You haven&apos;t joined a circle yet</p>
-            <p className="mt-1 text-sm text-muted">Join a circle first, then you can post there.</p>
+            <p className="text-sm font-medium text-foreground">You haven&apos;t joined a circle yet</p>
+            <p className="mt-1 text-sm text-muted-foreground">Join a circle first, then you can post there.</p>
             <Link href="/dashboard/circles" className="mt-5 inline-block">
               <Button variant="secondary">Browse circles</Button>
             </Link>
@@ -106,25 +106,25 @@ export default function ComposePostPage() {
         ) : (
           <div className="mt-6 space-y-5">
             <Card>
-              <h2 className="text-sm font-semibold text-plum">Where are you sharing?</h2>
+              <h2 className="text-sm font-semibold text-foreground">Where are you sharing?</h2>
               <div className="mt-3 space-y-2">
                 {joined.map((c) => (
                   <label
                     key={c.id}
-                    className={`flex cursor-pointer items-center justify-between rounded-2xl border px-4 py-3 text-sm transition-colors ${
+                    className={`flex cursor-pointer items-center justify-between rounded-md border px-4 py-3 text-sm transition-colors ${
                       communityId === c.id
-                        ? "border-lavender-400 bg-lavender-50"
-                        : "border-lavender-100 hover:bg-lilac/50"
+                        ? "border-lavender-400 bg-lavender-soft"
+                        : "border-border hover:bg-aura-soft/50"
                     }`}
                   >
-                    <span className="font-medium text-plum">{c.name}</span>
+                    <span className="font-medium text-foreground">{c.name}</span>
                     <input
                       type="radio"
                       name="community"
                       value={c.id}
                       checked={communityId === c.id}
                       onChange={() => setCommunityId(c.id)}
-                      className="h-4 w-4 text-lavender-600 focus:ring-lavender-300"
+                      className="h-4 w-4 text-primary focus:ring-ring"
                     />
                   </label>
                 ))}
@@ -154,18 +154,18 @@ export default function ComposePostPage() {
             </Card>
 
             <Card>
-              <h2 className="text-sm font-semibold text-plum">What kind of support do you want?</h2>
-              <p className="mt-1 text-xs text-muted">
+              <h2 className="text-sm font-semibold text-foreground">What kind of support do you want?</h2>
+              <p className="mt-1 text-xs text-muted-foreground">
                 Required. Everyone who replies will see your choice.
               </p>
               <div className="mt-4 space-y-2">
                 {SUPPORT_OPTIONS.map((option) => (
                   <label
                     key={option.value}
-                    className={`flex cursor-pointer items-start gap-3 rounded-2xl border px-4 py-3 transition-colors ${
+                    className={`flex cursor-pointer items-start gap-3 rounded-md border px-4 py-3 transition-colors ${
                       support === option.value
-                        ? "border-lavender-400 bg-lavender-50"
-                        : "border-lavender-100 hover:bg-lilac/50"
+                        ? "border-lavender-400 bg-lavender-soft"
+                        : "border-border hover:bg-aura-soft/50"
                     }`}
                   >
                     <input
@@ -174,11 +174,11 @@ export default function ComposePostPage() {
                       value={option.value}
                       checked={support === option.value}
                       onChange={() => setSupport(option.value)}
-                      className="mt-1 h-4 w-4 text-lavender-600 focus:ring-lavender-300"
+                      className="mt-1 h-4 w-4 text-primary focus:ring-ring"
                     />
                     <span>
-                      <span className="block text-sm font-medium text-plum">{option.label}</span>
-                      <span className="mt-0.5 block text-xs text-muted">{option.hint}</span>
+                      <span className="block text-sm font-medium text-foreground">{option.label}</span>
+                      <span className="mt-0.5 block text-xs text-muted-foreground">{option.hint}</span>
                     </span>
                   </label>
                 ))}
@@ -193,7 +193,7 @@ export default function ComposePostPage() {
               >
                 Publish
               </Button>
-              <p className="text-xs text-muted">
+              <p className="text-xs text-muted-foreground">
                 Please don&apos;t include identifying details about yourself or others.
               </p>
             </div>

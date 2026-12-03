@@ -31,18 +31,18 @@ export default function ForgotPasswordPage() {
       title="Reset your password"
       subtitle="Enter the email on your account and we'll send a reset link."
       footer={
-        <Link href="/login" className="font-medium text-lavender-700 hover:underline">
+        <Link href="/login" className="font-medium text-accent-foreground hover:underline">
           Back to sign in
         </Link>
       }
     >
       {sent ? (
         <div className="space-y-4">
-          <div className="rounded-2xl border border-success/20 bg-success/5 px-4 py-4 text-sm leading-6 text-ink">
+          <div className="rounded-md border border-sky-strong/25 bg-sky-soft/60 px-4 py-4 text-sm leading-6 text-muted-foreground">
             If that email is registered with AuraCare, a reset link is on its way. It expires in 60
             minutes.
           </div>
-          <p className="text-xs leading-5 text-muted">
+          <p className="text-xs leading-5 text-muted-foreground">
             In development, the link is printed to the API console because email delivery is not
             configured.
           </p>
@@ -50,7 +50,7 @@ export default function ForgotPasswordPage() {
       ) : (
         <form onSubmit={onSubmit} className="space-y-4" noValidate>
           {error && (
-            <div role="alert" className="rounded-2xl border border-danger/20 bg-danger/5 px-4 py-3 text-sm text-danger">
+            <div role="alert" className="rounded-md border border-destructive/25 bg-destructive/5 px-4 py-3 text-sm text-destructive">
               {error}
             </div>
           )}

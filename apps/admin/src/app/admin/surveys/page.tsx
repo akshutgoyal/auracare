@@ -30,8 +30,8 @@ function ChartCard({
 }) {
   return (
     <Card>
-      <h2 className="text-sm font-semibold text-plum">{title}</h2>
-      <p className="mt-1 text-xs text-muted">{description}</p>
+      <h2 className="font-display text-base font-semibold text-foreground">{title}</h2>
+      <p className="mt-1 text-xs text-muted-foreground">{description}</p>
       <div className="mt-4 h-56">
         {data.length > 0 ? (
           <ResponsiveContainer width="100%" height="100%">
@@ -55,7 +55,7 @@ function ChartCard({
             </BarChart>
           </ResponsiveContainer>
         ) : (
-          <p className="flex h-full items-center justify-center text-xs text-muted">
+          <p className="flex h-full items-center justify-center text-xs text-muted-foreground">
             No data for this dimension.
           </p>
         )}
@@ -115,8 +115,8 @@ export default function SurveysPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-plum">Survey analytics</h1>
-        <p className="mt-1 text-sm text-muted">
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-[1.7rem]">Survey analytics</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
           Import Google Form responses as CSV. Identifying columns are dropped before storage.
         </p>
       </div>
@@ -124,8 +124,8 @@ export default function SurveysPage() {
       <Card>
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <div>
-            <h2 className="text-sm font-semibold text-plum">Import responses</h2>
-            <p className="mt-1 text-xs text-muted">
+            <h2 className="font-display text-base font-semibold text-foreground">Import responses</h2>
+            <p className="mt-1 text-xs text-muted-foreground">
               CSV only, up to 5,000 rows. Email, phone and name columns are discarded automatically.
             </p>
           </div>
@@ -149,13 +149,13 @@ export default function SurveysPage() {
         </div>
 
         {importResult && (
-          <div className="mt-4 flex items-start gap-2 rounded-2xl border border-success/20 bg-success/5 px-4 py-3 text-xs leading-5 text-ink/80">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-success" />
+          <div className="mt-4 flex items-start gap-2 rounded-md border border-sky-strong/25 bg-sky-soft/60 px-4 py-3 text-xs leading-relaxed text-muted-foreground/80">
+            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-sky-strong" />
             {importResult}
           </div>
         )}
         {error && (
-          <div role="alert" className="mt-4 rounded-2xl border border-danger/20 bg-danger/5 px-4 py-3 text-xs text-danger">
+          <div role="alert" className="mt-4 rounded-md border border-destructive/25 bg-destructive/5 px-4 py-3 text-xs text-destructive">
             {error}
           </div>
         )}
@@ -163,10 +163,10 @@ export default function SurveysPage() {
 
       <div className="grid gap-5 xl:grid-cols-[280px_1fr]">
         <Card className="!p-0">
-          <div className="border-b border-lavender-100 px-4 py-3">
-            <h2 className="text-sm font-semibold text-plum">Imports</h2>
+          <div className="border-b border-border px-4 py-3">
+            <h2 className="font-display text-base font-semibold text-foreground">Imports</h2>
           </div>
-          <div className="max-h-[500px] divide-y divide-lavender-100 overflow-y-auto">
+          <div className="max-h-[500px] divide-y divide-border overflow-y-auto">
             {imports.isLoading && <div className="p-4"><Skeleton className="h-12" /></div>}
             {imports.data?.data.map((i) => (
               <button
@@ -174,17 +174,17 @@ export default function SurveysPage() {
                 type="button"
                 onClick={() => setSelectedId(i.importId)}
                 className={`w-full px-4 py-3 text-left transition-colors ${
-                  selectedId === i.importId ? "bg-lavender-50" : "hover:bg-lilac/40"
+                  selectedId === i.importId ? "bg-lavender-soft" : "hover:bg-aura-soft/40"
                 }`}
               >
-                <p className="truncate text-xs font-medium text-plum">{i.fileName}</p>
-                <p className="mt-0.5 text-[11px] text-muted">
+                <p className="truncate text-xs font-medium text-foreground">{i.fileName}</p>
+                <p className="mt-0.5 text-[11px] text-muted-foreground">
                   {i.respondentCount} responses · {formatDateTime(i.importedAt)}
                 </p>
               </button>
             ))}
             {imports.data?.data.length === 0 && (
-              <p className="px-4 py-8 text-center text-xs text-muted">No imports yet.</p>
+              <p className="px-4 py-8 text-center text-xs text-muted-foreground">No imports yet.</p>
             )}
           </div>
         </Card>
@@ -193,7 +193,7 @@ export default function SurveysPage() {
           {!agg && (
             <Card className="py-16 text-center">
               <Info className="mx-auto h-6 w-6 text-lavender-400" />
-              <p className="mt-2 text-sm text-muted">Import a CSV to see aggregate charts.</p>
+              <p className="mt-2 text-sm text-muted-foreground">Import a CSV to see aggregate charts.</p>
             </Card>
           )}
 
@@ -201,8 +201,8 @@ export default function SurveysPage() {
             <>
               <div className="flex flex-wrap items-center gap-3">
                 <Badge tone="lavender">{agg.respondentCount} respondents</Badge>
-                <span className="text-xs text-muted">{agg.fileName}</span>
-                <span className="text-xs text-muted">· aggregated {formatDateTime(agg.importedAt)}</span>
+                <span className="text-xs text-muted-foreground">{agg.fileName}</span>
+                <span className="text-xs text-muted-foreground">· aggregated {formatDateTime(agg.importedAt)}</span>
               </div>
 
               <div className="grid gap-5 lg:grid-cols-2">
@@ -215,20 +215,20 @@ export default function SurveysPage() {
               </div>
 
               <Card>
-                <h2 className="text-sm font-semibold text-plum">Suggestions</h2>
-                <p className="mt-1 text-xs text-muted">
+                <h2 className="font-display text-base font-semibold text-foreground">Suggestions</h2>
+                <p className="mt-1 text-xs text-muted-foreground">
                   Free-text suggestions, stored without any identifying information.
                 </p>
                 {agg.suggestions.length > 0 ? (
                   <ul className="mt-4 space-y-2">
                     {agg.suggestions.map((s, i) => (
-                      <li key={i} className="rounded-xl bg-lilac/60 px-3 py-2 text-xs leading-5 text-ink/80">
+                      <li key={i} className="rounded-xl bg-lavender-soft/60 px-3 py-2 text-xs leading-relaxed text-muted-foreground/80">
                         “{s}”
                       </li>
                     ))}
                   </ul>
                 ) : (
-                  <p className="mt-4 text-xs text-muted">No suggestions captured in this import.</p>
+                  <p className="mt-4 text-xs text-muted-foreground">No suggestions captured in this import.</p>
                 )}
               </Card>
             </>

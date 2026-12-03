@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
-import "@auracare/ui/styles";
+import "@fontsource-variable/fraunces";
+import "@fontsource-variable/manrope";
+import "@auracare/ui/styles.css";
+import "./globals.css";
 import { Providers } from "./providers";
 import { AdminShell } from "@/components/admin-shell";
 
@@ -12,7 +15,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className="min-h-screen bg-[#F7F5FB]">
+      <body className="min-h-dvh">
         <Providers>
           <AdminShell>{children}</AdminShell>
         </Providers>

@@ -170,15 +170,21 @@ void main() {
   });
 
   group('Theme', () {
-    test('uses the AuraCare lavender palette', () {
+    test('uses the AuraCare brand palette', () {
       final theme = buildAuraTheme();
-      expect(theme.colorScheme.primary, AuraColors.lavenderDeep);
-      expect(theme.scaffoldBackgroundColor, AuraColors.lavenderFaint);
+      expect(theme.colorScheme.primary, AuraColors.primary);
+      expect(theme.scaffoldBackgroundColor, AuraColors.background);
     });
 
-    test('applies Inter to body text', () {
+    test('applies Manrope to body text', () {
       final theme = buildAuraTheme();
-      expect(theme.textTheme.bodyMedium?.fontFamily, 'Inter');
+      expect(theme.textTheme.bodyMedium?.fontFamily, 'Manrope');
+    });
+
+    test('exposes the brand gradient system', () {
+      expect(AuraColors.auraGradient.colors, hasLength(2));
+      expect(AuraColors.primaryGradient.colors.first, const Color(0xFF8264C8));
+      expect(AuraColors.primaryGradient.colors.last, const Color(0xFF4284C5));
     });
   });
 }

@@ -55,7 +55,7 @@ export default function LoginPage() {
       footer={
         <>
           New to AuraCare?{" "}
-          <Link href="/signup" className="font-medium text-lavender-700 hover:underline">
+          <Link href="/signup" className="font-medium text-accent-foreground hover:underline">
             Create an account
           </Link>
         </>
@@ -63,7 +63,7 @@ export default function LoginPage() {
     >
       <form onSubmit={onSubmit} className="space-y-4" noValidate>
         {error && (
-          <div role="alert" className="rounded-2xl border border-danger/20 bg-danger/5 px-4 py-3 text-sm text-danger">
+          <div role="alert" className="rounded-md border border-destructive/25 bg-destructive/5 px-4 py-3 text-sm text-destructive">
             {error}
           </div>
         )}
@@ -93,7 +93,7 @@ export default function LoginPage() {
         </Field>
 
         <div className="flex justify-end">
-          <Link href="/forgot-password" className="text-xs font-medium text-lavender-700 hover:underline">
+          <Link href="/forgot-password" className="text-xs font-medium text-accent-foreground hover:underline">
             Forgot your password?
           </Link>
         </div>
@@ -102,7 +102,7 @@ export default function LoginPage() {
           Sign in
         </Button>
 
-        <p className="pt-2 text-center text-xs leading-5 text-muted">
+        <p className="pt-2 text-center text-xs leading-5 text-muted-foreground">
           If you&apos;re in immediate danger, please contact local emergency services. AuraCare is not
           an emergency service.
         </p>

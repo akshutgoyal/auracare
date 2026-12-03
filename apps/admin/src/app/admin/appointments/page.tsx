@@ -73,8 +73,8 @@ export default function AppointmentsPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-plum">Appointments</h1>
-        <p className="mt-1 text-sm text-muted">
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-[1.7rem]">Appointments</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
           {isSpecialist
             ? "Your own schedule only. You cannot view other specialists' appointments."
             : "Specialist session records across the platform."}
@@ -82,15 +82,15 @@ export default function AppointmentsPage() {
       </div>
 
       {error && (
-        <div role="alert" className="rounded-2xl border border-danger/20 bg-danger/5 px-4 py-3 text-sm text-danger">
+        <div role="alert" className="rounded-md border border-destructive/25 bg-destructive/5 px-4 py-3 text-sm text-destructive">
           {error}
         </div>
       )}
 
       {isSpecialist && (
         <Card>
-          <h2 className="text-sm font-semibold text-plum">Publish availability</h2>
-          <p className="mt-1 text-xs text-muted">
+          <h2 className="font-display text-base font-semibold text-foreground">Publish availability</h2>
+          <p className="mt-1 text-xs text-muted-foreground">
             New slots appear in the public specialist directory immediately.
           </p>
           <div className="mt-4 flex flex-wrap items-end gap-3">
@@ -128,14 +128,14 @@ export default function AppointmentsPage() {
           </div>
 
           {profile.data && (
-            <div className="mt-5 border-t border-lavender-100 pt-4">
-              <p className="text-xs font-medium text-plum">Current availability</p>
+            <div className="mt-5 border-t border-border pt-4">
+              <p className="text-xs font-medium text-foreground">Current availability</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 {profile.data.data.availability.slice(0, 12).map((a) => (
                   <span
                     key={a.id}
                     className={`rounded-full px-3 py-1 text-[11px] ${
-                      a.isBooked ? "bg-lavender-100 text-lavender-800" : "bg-lilac text-muted"
+                      a.isBooked ? "bg-lavender-soft text-lavender-800" : "bg-aura-soft text-muted-foreground"
                     }`}
                   >
                     {formatDateTime(a.startsAt)}
@@ -143,7 +143,7 @@ export default function AppointmentsPage() {
                   </span>
                 ))}
                 {profile.data.data.availability.length === 0 && (
-                  <p className="text-xs text-muted">No slots published yet.</p>
+                  <p className="text-xs text-muted-foreground">No slots published yet.</p>
                 )}
               </div>
             </div>
@@ -152,10 +152,10 @@ export default function AppointmentsPage() {
       )}
 
       <Card className="!p-0">
-        <div className="border-b border-lavender-100 px-5 py-4">
-          <h2 className="text-sm font-semibold text-plum">Upcoming</h2>
+        <div className="border-b border-border px-5 py-4">
+          <h2 className="font-display text-base font-semibold text-foreground">Upcoming</h2>
         </div>
-        <div className="divide-y divide-lavender-100">
+        <div className="divide-y divide-border">
           {appointments.isLoading &&
             Array.from({ length: 3 }).map((_, i) => (
               <div key={i} className="p-4">
@@ -168,16 +168,16 @@ export default function AppointmentsPage() {
               <div>
                 <div className="flex items-center gap-2">
                   <Badge tone={STATUS_TONE[a.status] ?? "neutral"}>{STATUS_LABEL[a.status] ?? a.status}</Badge>
-                  <span className="text-[11px] text-muted">{a.mode}</span>
+                  <span className="text-[11px] text-muted-foreground">{a.mode}</span>
                 </div>
-                <p className="mt-1.5 text-sm font-medium text-plum">
+                <p className="mt-1.5 text-sm font-medium text-foreground">
                   {isSpecialist ? a.userName : a.specialistName}
                 </p>
-                <p className="text-xs text-muted">
+                <p className="text-xs text-muted-foreground">
                   {formatDateTime(a.startsAt)} · {a.feeInr !== null ? `₹${a.feeInr}` : "Fee not set"} · payment{" "}
                   {a.paymentStatus}
                 </p>
-                {a.notes && <p className="mt-1 text-xs italic text-muted">“{a.notes}”</p>}
+                {a.notes && <p className="mt-1 text-xs italic text-muted-foreground">“{a.notes}”</p>}
               </div>
 
               {isSpecialist && a.status === "requested" && (
@@ -197,8 +197,8 @@ export default function AppointmentsPage() {
           {upcoming.length === 0 && !appointments.isLoading && (
             <div className="px-5 py-12 text-center">
               <CalendarClock className="mx-auto h-7 w-7 text-lavender-400" />
-              <p className="mt-2 text-sm font-medium text-plum">No upcoming appointments</p>
-              <p className="mt-1 text-xs text-muted">
+              <p className="mt-2 text-sm font-medium text-foreground">No upcoming appointments</p>
+              <p className="mt-1 text-xs text-muted-foreground">
                 Specialists see bookings here once members request sessions.
               </p>
             </div>
@@ -208,15 +208,15 @@ export default function AppointmentsPage() {
 
       {past.length > 0 && (
         <Card className="!p-0">
-          <div className="border-b border-lavender-100 px-5 py-4">
-            <h2 className="text-sm font-semibold text-plum">History</h2>
+          <div className="border-b border-border px-5 py-4">
+            <h2 className="font-display text-base font-semibold text-foreground">History</h2>
           </div>
-          <div className="divide-y divide-lavender-100">
+          <div className="divide-y divide-border">
             {past.map((a) => (
               <div key={a.id} className="flex items-center justify-between px-5 py-3">
                 <div>
-                  <p className="text-sm text-plum">{isSpecialist ? a.userName : a.specialistName}</p>
-                  <p className="text-[11px] text-muted">{formatDateTime(a.startsAt)}</p>
+                  <p className="text-sm text-foreground">{isSpecialist ? a.userName : a.specialistName}</p>
+                  <p className="text-[11px] text-muted-foreground">{formatDateTime(a.startsAt)}</p>
                 </div>
                 <Badge tone={STATUS_TONE[a.status] ?? "neutral"}>{STATUS_LABEL[a.status] ?? a.status}</Badge>
               </div>

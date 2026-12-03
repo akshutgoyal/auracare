@@ -14,7 +14,7 @@ panel, so identity, content and moderation state are shared.
 | State | Riverpod 3 (server-state caching, invalidation, session state) |
 | HTTP | `http` with typed models per endpoint |
 | Tokens | `flutter_secure_storage` → Android Keystore / iOS Keychain |
-| Fonts | Fraunces (display) + Inter (interface), bundled |
+| Fonts | Fraunces (display) + Manrope (interface), bundled |
 
 ## Structure
 

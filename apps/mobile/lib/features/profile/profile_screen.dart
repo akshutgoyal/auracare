@@ -15,17 +15,17 @@ class ProfileScreen extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: AuraColors.white,
+        backgroundColor: AuraColors.card,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AuraRadius.lg),
         ),
         title: const Text(
           'Sign out?',
-          style: TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w600),
+          style: TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w600),
         ),
         content: const Text(
           'You can sign back in anytime — your account is the same on the website.',
-          style: TextStyle(fontFamily: 'Inter', fontSize: 13, height: 1.5),
+          style: TextStyle(fontFamily: 'Manrope', fontSize: 13, height: 1.5),
         ),
         actions: [
           TextButton(
@@ -36,7 +36,7 @@ class ProfileScreen extends ConsumerWidget {
             onPressed: () => Navigator.of(context).pop(true),
             child: const Text(
               'Sign out',
-              style: TextStyle(color: AuraColors.danger),
+              style: TextStyle(color: AuraColors.destructive),
             ),
           ),
         ],
@@ -64,10 +64,10 @@ class ProfileScreen extends ConsumerWidget {
         membership.value?.tier == 'plus';
 
     return Scaffold(
-      backgroundColor: AuraColors.lavenderFaint,
+      backgroundColor: AuraColors.background,
       appBar: AppBar(title: const Text('You')),
       body: RefreshIndicator(
-        color: AuraColors.lavenderDeep,
+        color: AuraColors.accentForeground,
         onRefresh: () async {
           ref.invalidate(profileProvider);
           ref.invalidate(pointsProvider);
@@ -245,7 +245,7 @@ class ProfileScreen extends ConsumerWidget {
                                   Text(
                                     specialist.displayName,
                                     style: AuraText.small.copyWith(
-                                      color: AuraColors.plum,
+                                      color: AuraColors.foreground,
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
@@ -295,7 +295,7 @@ class ProfileScreen extends ConsumerWidget {
                                   Text(
                                     appointment.specialistName,
                                     style: AuraText.small.copyWith(
-                                      color: AuraColors.plum,
+                                      color: AuraColors.foreground,
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
@@ -339,7 +339,7 @@ class ProfileScreen extends ConsumerWidget {
                             Text(
                               notification.title,
                               style: AuraText.small.copyWith(
-                                color: AuraColors.plum,
+                                color: AuraColors.foreground,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -357,7 +357,7 @@ class ProfileScreen extends ConsumerWidget {
 
             // Safety
             AuraCard(
-              color: AuraColors.lilac,
+              color: AuraColors.lavenderSoft,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [

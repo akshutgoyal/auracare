@@ -33,7 +33,7 @@ class _BootSplash extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AuraColors.lavenderFaint,
+      backgroundColor: AuraColors.background,
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
@@ -42,7 +42,7 @@ class _BootSplash extends StatelessWidget {
               width: 56,
               height: 56,
               decoration: BoxDecoration(
-                gradient: AuraColors.heroGradient,
+                gradient: AuraColors.primaryGradient,
                 borderRadius: BorderRadius.circular(AuraRadius.md),
               ),
               alignment: Alignment.center,

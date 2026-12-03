@@ -29,7 +29,7 @@ class HomeScreen extends ConsumerWidget {
     return SafeArea(
       bottom: false,
       child: RefreshIndicator(
-        color: AuraColors.lavenderDeep,
+        color: AuraColors.accentForeground,
         onRefresh: () async {
           ref.invalidate(dashboardProvider);
           ref.invalidate(feedProvider);
@@ -50,9 +50,10 @@ class HomeScreen extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(_greeting().toUpperCase(), style: AuraText.eyebrow),
-                      const SizedBox(height: 2),
-                      Text(
-                        user?.displayName.split(' ').first ?? 'there',
+                      const SizedBox(height: 4),
+                      AuraGradientHeading(
+                        solid: 'Hello,',
+                        emphasis: user?.displayName.split(' ').first ?? 'there',
                         style: AuraText.h1,
                       ),
                     ],
@@ -67,44 +68,67 @@ class HomeScreen extends ConsumerWidget {
             const SizedBox(height: AuraSpace.lg),
 
             // AuraCheck hero
-            AuraCard(
-              color: AuraColors.lavenderDeep,
-              borderColor: AuraColors.lavenderDeep,
-              child: Row(
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(AuraSpace.lg),
+              decoration: BoxDecoration(
+                gradient: AuraColors.primaryGradient,
+                borderRadius: BorderRadius.circular(AuraRadius.card),
+                boxShadow: AuraShadow.glow,
+              ),
+              child: Stack(
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'AURACHECK',
-                          style: AuraText.eyebrow.copyWith(
-                            color: Colors.white.withValues(alpha: 0.65),
-                          ),
+                  Positioned(
+                    right: -30,
+                    top: -40,
+                    child: IgnorePointer(
+                      child: Container(
+                        width: 140,
+                        height: 140,
+                        decoration: BoxDecoration(
+                          color: AuraColors.sky.withValues(alpha: 0.28),
+                          shape: BoxShape.circle,
                         ),
-                        const SizedBox(height: AuraSpace.xs),
-                        Text(
-                          dashboard.value?.checkedInToday == true
-                              ? 'You checked in today.'
-                              : 'How are you, really?',
-                          style: AuraText.h2.copyWith(color: Colors.white),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          dashboard.value?.checkedInToday == true
-                              ? 'No streaks to keep. Come back when it is useful.'
-                              : 'A quiet two-minute reflection. Just for you.',
-                          style: AuraText.small.copyWith(
-                            color: Colors.white.withValues(alpha: 0.82),
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
                   ),
-                  Icon(
-                    Icons.wb_sunny_rounded,
-                    size: 42,
-                    color: Colors.white.withValues(alpha: 0.5),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'AURACHECK',
+                              style: AuraText.eyebrow.copyWith(
+                                color: Colors.white.withValues(alpha: 0.65),
+                              ),
+                            ),
+                            const SizedBox(height: AuraSpace.xs),
+                            Text(
+                              dashboard.value?.checkedInToday == true
+                                  ? 'You checked in today.'
+                                  : 'How are you, really?',
+                              style: AuraText.h2.copyWith(color: Colors.white),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              dashboard.value?.checkedInToday == true
+                                  ? 'No streaks to keep. Come back when it is useful.'
+                                  : 'A quiet two-minute reflection. Just for you.',
+                              style: AuraText.small.copyWith(
+                                color: Colors.white.withValues(alpha: 0.82),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        Icons.wb_sunny_rounded,
+                        size: 42,
+                        color: Colors.white.withValues(alpha: 0.5),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -178,7 +202,9 @@ class HomeScreen extends ConsumerWidget {
                       ),
                       AuraBadge(
                         isPlus ? 'Plus' : 'Free',
-                        tone: isPlus ? AuraBadgeTone.lavender : AuraBadgeTone.neutral,
+                        tone: isPlus
+                            ? AuraBadgeTone.lavender
+                            : AuraBadgeTone.neutral,
                       ),
                     ],
                   ),
@@ -190,7 +216,9 @@ class HomeScreen extends ConsumerWidget {
 
             Row(
               children: [
-                Expanded(child: Text('Recent in your circles', style: AuraText.h3)),
+                Expanded(
+                  child: Text('Recent in your circles', style: AuraText.h3),
+                ),
                 TextButton(
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(builder: (_) => const FeedScreen()),
@@ -198,10 +226,10 @@ class HomeScreen extends ConsumerWidget {
                   child: const Text(
                     'See all',
                     style: TextStyle(
-                      fontFamily: 'Inter',
+                      fontFamily: 'Manrope',
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
-                      color: AuraColors.lavenderDeep,
+                      color: AuraColors.accentForeground,
                     ),
                   ),
                 ),
@@ -217,9 +245,8 @@ class HomeScreen extends ConsumerWidget {
                   AuraSkeleton(height: 110),
                 ],
               ),
-              error: (_, _) => const AuraErrorBanner(
-                'Your feed is unavailable right now.',
-              ),
+              error: (_, _) =>
+                  const AuraErrorBanner('Your feed is unavailable right now.'),
               data: (page) {
                 if (page.items.isEmpty) {
                   return const AuraEmptyState(
@@ -246,14 +273,15 @@ class HomeScreen extends ConsumerWidget {
                                   child: Text(
                                     post.communityName,
                                     style: AuraText.tiny.copyWith(
-                                      color: AuraColors.lavenderDeep,
+                                      color: AuraColors.accentForeground,
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
                                 ),
                                 AuraBadge(
-                                  SupportPreference.fromValue(post.supportPreference)
-                                      .shortLabel,
+                                  SupportPreference.fromValue(
+                                    post.supportPreference,
+                                  ).shortLabel,
                                   tone: AuraBadgeTone.neutral,
                                 ),
                               ],
@@ -278,7 +306,7 @@ class HomeScreen extends ConsumerWidget {
                                 Icon(
                                   Icons.chat_bubble_outline,
                                   size: 13,
-                                  color: AuraColors.muted,
+                                  color: AuraColors.mutedForeground,
                                 ),
                                 const SizedBox(width: 4),
                                 Text(
@@ -289,7 +317,7 @@ class HomeScreen extends ConsumerWidget {
                                 Icon(
                                   Icons.favorite_border,
                                   size: 13,
-                                  color: AuraColors.muted,
+                                  color: AuraColors.mutedForeground,
                                 ),
                                 const SizedBox(width: 4),
                                 Text(
@@ -345,7 +373,7 @@ class _StatTile extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, size: 18, color: AuraColors.lavenderDeep),
+            Icon(icon, size: 18, color: AuraColors.accentForeground),
             const SizedBox(height: AuraSpace.sm),
             Text(value, style: AuraText.h2),
             Text(label, style: AuraText.tiny),
@@ -371,14 +399,18 @@ class _NotificationBell extends StatelessWidget {
         width: 44,
         height: 44,
         decoration: BoxDecoration(
-          color: AuraColors.white,
+          color: AuraColors.card,
           shape: BoxShape.circle,
-          border: Border.all(color: AuraColors.lavenderBorder),
+          border: Border.all(color: AuraColors.border),
         ),
         child: Stack(
           alignment: Alignment.center,
           children: [
-            const Icon(Icons.notifications_outlined, size: 20, color: AuraColors.plum),
+            const Icon(
+              Icons.notifications_outlined,
+              size: 20,
+              color: AuraColors.foreground,
+            ),
             if (count > 0)
               Positioned(
                 top: 8,
@@ -388,14 +420,14 @@ class _NotificationBell extends StatelessWidget {
                   constraints: const BoxConstraints(minWidth: 15),
                   height: 15,
                   decoration: const BoxDecoration(
-                    color: AuraColors.danger,
+                    color: AuraColors.destructive,
                     borderRadius: BorderRadius.all(Radius.circular(8)),
                   ),
                   alignment: Alignment.center,
                   child: Text(
                     '$count',
                     style: const TextStyle(
-                      fontFamily: 'Inter',
+                      fontFamily: 'Manrope',
                       fontSize: 8.5,
                       fontWeight: FontWeight.w700,
                       color: Colors.white,
@@ -419,7 +451,7 @@ class NotificationsScreen extends ConsumerWidget {
     final notifications = ref.watch(notificationsProvider);
 
     return Scaffold(
-      backgroundColor: AuraColors.lavenderFaint,
+      backgroundColor: AuraColors.background,
       appBar: AppBar(title: const Text('Notifications')),
       body: notifications.when(
         loading: () => const Padding(
@@ -443,8 +475,7 @@ class NotificationsScreen extends ConsumerWidget {
               child: AuraEmptyState(
                 icon: Icons.notifications_none_rounded,
                 title: 'Nothing new',
-                description:
-                    'Announcements, appointment reminders and membership updates appear here.',
+                description: 'Announcements, appointment reminders and membership updates appear here.',
               ),
             );
           }
@@ -455,8 +486,8 @@ class NotificationsScreen extends ConsumerWidget {
             itemBuilder: (context, i) {
               final n = items[i];
               return AuraCard(
-                borderColor: n.isRead ? null : AuraColors.lavenderMist,
-                color: n.isRead ? AuraColors.white : AuraColors.lavenderFaint,
+                borderColor: n.isRead ? null : AuraColors.lavender,
+                color: n.isRead ? AuraColors.card : AuraColors.background,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -467,7 +498,7 @@ class NotificationsScreen extends ConsumerWidget {
                             width: 6,
                             height: 6,
                             decoration: const BoxDecoration(
-                              color: AuraColors.lavenderDeep,
+                              color: AuraColors.accentForeground,
                               shape: BoxShape.circle,
                             ),
                           ),

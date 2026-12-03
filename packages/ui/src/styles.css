@@ -1,92 +1,125 @@
-@import "@fontsource-variable/inter";
-@import "@fontsource-variable/fraunces";
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * AuraCare design system.
+ *
+ * Mirrors packages/config/src/design-tokens.ts so the website, admin panel and
+ * Flutter app share one visual language: purple→sky gradients, soft glass
+ * surfaces floating over blurred blobs, and Fraunces headings.
+ */
+
 @layer base {
   :root {
-    --font-inter: "Inter Variable";
-    --font-fraunces: "Fraunces Variable";
+    --aura-background: #fcfcff;
+    --aura-foreground: #242240;
+    --aura-card: #ffffff;
+    --aura-primary: #755dc0;
+    --aura-primary-foreground: #fcfbff;
+    --aura-secondary: #d6efff;
+    --aura-secondary-foreground: #183356;
+    --aura-muted: #f4f2fc;
+    --aura-muted-foreground: #60607a;
+    --aura-accent: #efe8ff;
+    --aura-accent-foreground: #3f316c;
+    --aura-destructive: #de3a46;
+    --aura-border: #e5e2f2;
+    --aura-input: #dfdbed;
+    --aura-ring: #a090e3;
+    --aura-lavender: #bbaceb;
+    --aura-lavender-soft: #f0ebff;
+    --aura-sky: #add7f4;
+    --aura-sky-soft: #e1f3ff;
+    --aura-sky-strong: #3080bc;
+    --aura-ink: #242142;
+    --aura-ink-foreground: #f5f4fd;
+
+    --aura-gradient-aura: linear-gradient(135deg, #bbaceb 0%, #add7f4 100%);
+    --aura-gradient-primary: linear-gradient(135deg, #8264c8 0%, #4284c5 100%);
+    --aura-gradient-soft: linear-gradient(160deg, #f0ebff 0%, #e1f3ff 100%);
+    --aura-gradient-ink: linear-gradient(150deg, #2e2553 0%, #13335a 100%);
+
+    --aura-shadow-soft: 0 12px 40px -18px rgba(117, 93, 192, 0.35);
+    --aura-shadow-card: 0 1px 2px rgba(36, 34, 64, 0.06), 0 20px 50px -30px rgba(117, 93, 192, 0.4);
+    --aura-shadow-glow: 0 18px 50px -12px rgba(117, 93, 192, 0.55);
+
+    --aura-radius: 1rem;
   }
 
   html {
-    -webkit-font-smoothing: antialiased;
-    text-rendering: optimizeLegibility;
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+    -webkit-text-size-adjust: 100%;
   }
 
   body {
-    @apply bg-white text-ink font-sans antialiased;
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+
+  /* Fraunces reads warmer with the SOFT axis engaged. */
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display tracking-tight;
+    font-variation-settings: "SOFT" 100, "WONK" 0;
   }
 
   ::selection {
-    background-color: #e1daf9;
-    color: #2e2640;
+    background: var(--aura-lavender-soft);
+    color: var(--aura-accent-foreground);
   }
 
   :focus-visible {
-    outline: 2px solid #8b7bd8;
+    outline: 2px solid var(--aura-ring);
     outline-offset: 3px;
-    border-radius: 4px;
+    border-radius: 6px;
   }
 }
 
 @layer components {
+  /* ── Surfaces ───────────────────────────────────────────── */
+
   .aura-card {
-    @apply rounded-3xl border border-lavender-100 bg-white p-6 shadow-soft;
+    @apply rounded-card border border-border bg-card p-6 shadow-card;
   }
 
   .aura-card-muted {
-    @apply rounded-3xl border border-lavender-100 bg-lilac/70 p-6;
+    @apply rounded-card border border-border bg-aura-soft p-6;
   }
 
-  .aura-btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-50;
+  .aura-glass {
+    @apply rounded-card border border-border shadow-card;
+    background: rgba(255, 255, 255, 0.72);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
   }
 
-  .aura-btn-primary {
-    @apply aura-btn bg-lavender-600 text-white shadow-soft hover:bg-lavender-700 hover:shadow-lift active:scale-[0.985];
-  }
-
-  .aura-btn-secondary {
-    @apply aura-btn border border-lavender-200 bg-white text-plum hover:border-lavender-300 hover:bg-lavender-50;
-  }
-
-  .aura-btn-ghost {
-    @apply aura-btn text-plum hover:bg-lavender-50;
-  }
-
-  .aura-input {
-    @apply w-full rounded-2xl border border-lavender-200 bg-white px-4 py-2.5 text-sm text-plum placeholder:text-muted/60 transition-colors focus:border-lavender-400 focus:outline-none focus:ring-4 focus:ring-lavender-100;
-  }
-
-  .aura-label {
-    @apply mb-1.5 block text-sm font-medium text-plum;
-  }
-
-  .aura-chip {
-    @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium;
-  }
+  /* ── Type ───────────────────────────────────────────────── */
 
   .aura-eyebrow {
-    @apply text-xs font-semibold uppercase tracking-[0.14em] text-lavender-600;
+    @apply inline-flex items-center gap-2 rounded-full border border-border bg-card/70 px-3.5 py-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-accent-foreground;
   }
 
-  .aura-section {
-    @apply mx-auto w-full max-w-6xl px-5 sm:px-8;
+  .aura-eyebrow-dot {
+    @apply inline-block size-1.5 rounded-full bg-primary;
+  }
+
+  .aura-heading {
+    @apply font-display font-semibold leading-[1.15] tracking-tight text-foreground;
   }
 
   .aura-prose {
-    @apply text-[15px] leading-7 text-ink/85;
+    @apply text-[15px] leading-relaxed text-muted-foreground;
   }
 
   .aura-prose h2 {
-    @apply mt-8 mb-3 font-display text-2xl font-semibold text-plum;
+    @apply mb-3 mt-8 font-display text-2xl font-semibold text-foreground;
   }
 
   .aura-prose h3 {
-    @apply mt-6 mb-2 text-lg font-semibold text-plum;
+    @apply mb-2 mt-6 text-lg font-semibold text-foreground;
   }
 
   .aura-prose p {
@@ -96,17 +129,84 @@
   .aura-prose ul {
     @apply mb-4 list-disc space-y-1.5 pl-5;
   }
+
+  /* ── Actions ────────────────────────────────────────────── */
+
+  .aura-btn {
+    @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full font-medium transition-all duration-300 disabled:pointer-events-none disabled:opacity-50;
+  }
+
+  .aura-btn-primary {
+    @apply aura-btn bg-aura-primary text-primary-foreground shadow-glow hover:-translate-y-0.5 hover:brightness-105;
+  }
+
+  .aura-btn-secondary {
+    @apply aura-btn border border-border bg-card text-accent-foreground shadow-card hover:-translate-y-0.5 hover:bg-lavender-soft;
+  }
+
+  .aura-btn-ghost {
+    @apply aura-btn text-foreground hover:bg-accent hover:text-accent-foreground;
+  }
+
+  .aura-btn-danger {
+    @apply aura-btn bg-destructive text-destructive-foreground hover:brightness-95;
+  }
+
+  /* ── Forms ──────────────────────────────────────────────── */
+
+  .aura-input {
+    @apply w-full rounded-md border border-input bg-card px-4 py-2.5 text-sm text-foreground transition-colors placeholder:text-muted-foreground focus:border-ring focus:outline-none focus:ring-2 focus:ring-ring/40;
+  }
+
+  .aura-label {
+    @apply mb-1.5 block text-[13px] font-semibold text-foreground;
+  }
+
+  .aura-chip {
+    @apply inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold;
+  }
+
+  .aura-section {
+    @apply mx-auto w-full max-w-6xl px-4 sm:px-5;
+  }
 }
 
 @layer utilities {
-  .aura-grain {
-    background-image: radial-gradient(circle at 20% 20%, rgba(139, 123, 216, 0.08), transparent 45%),
-      radial-gradient(circle at 80% 10%, rgba(203, 190, 244, 0.14), transparent 40%),
-      radial-gradient(circle at 50% 80%, rgba(246, 243, 253, 0.9), transparent 60%);
+  /* ── Signature decorative layer ─────────────────────────── */
+
+  .aura-blob {
+    position: absolute;
+    border-radius: 9999px;
+    filter: blur(60px);
+    opacity: 0.7;
+    pointer-events: none;
   }
 
-  .aura-text-gradient {
-    @apply bg-gradient-to-r from-lavender-700 via-lavender-600 to-lavender-500 bg-clip-text text-transparent;
+  .text-aura {
+    background-image: var(--aura-gradient-primary);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+    margin-inline-end: -0.06em;
+    padding-inline-end: 0.12em;
+  }
+
+  .bg-aura {
+    background-image: var(--aura-gradient-aura);
+  }
+
+  .bg-aura-primary {
+    background-image: var(--aura-gradient-primary);
+  }
+
+  .bg-aura-soft {
+    background-image: var(--aura-gradient-soft);
+  }
+
+  .bg-aura-ink {
+    background-image: var(--aura-gradient-ink);
   }
 
   .aura-scroll-hide {
@@ -118,13 +218,36 @@
   }
 }
 
+/* Scroll-reveal helper used by marketing sections. */
+.reveal {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity 0.8s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reveal.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
   }
 }

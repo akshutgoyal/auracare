@@ -30,7 +30,7 @@ export default async function SpecialistDetailPage({ params }: { params: Promise
 
   return (
     <div className="aura-section py-14">
-      <Link href="/specialists" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-plum">
+      <Link href="/specialists" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
         <ArrowLeft className="h-4 w-4" />
         All specialists
       </Link>
@@ -38,14 +38,14 @@ export default async function SpecialistDetailPage({ params }: { params: Promise
       <div className="mt-6 grid gap-8 lg:grid-cols-[1.4fr_1fr]">
         <div>
           <div className="flex flex-wrap items-center gap-3">
-            <span className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-lavender-100 font-display text-xl font-semibold text-lavender-700">
+            <span className="inline-flex h-14 w-14 items-center justify-center rounded-full bg-lavender-soft font-display text-xl font-semibold text-accent-foreground">
               {specialist.displayName.slice(0, 1)}
             </span>
             <div>
-              <h1 className="font-display text-3xl font-semibold tracking-tight text-plum">
+              <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground">
                 {specialist.displayName}
               </h1>
-              <p className="text-sm text-muted">{specialist.headline}</p>
+              <p className="text-sm text-muted-foreground">{specialist.headline}</p>
             </div>
           </div>
 
@@ -59,44 +59,44 @@ export default async function SpecialistDetailPage({ params }: { params: Promise
             )}
           </div>
 
-          <div className="mt-8 rounded-3xl border border-lavender-100 bg-white p-7 shadow-soft">
-            <h2 className="font-display text-xl font-semibold text-plum">About</h2>
-            <p className="mt-3 text-[15px] leading-7 text-ink/80">{specialist.bio}</p>
+          <div className="mt-8 rounded-card border border-border bg-card p-7 shadow-soft">
+            <h2 className="font-display text-xl font-semibold text-foreground">About</h2>
+            <p className="mt-3 text-[15px] leading-7 text-muted-foreground/80">{specialist.bio}</p>
 
             <div className="mt-6 grid gap-5 sm:grid-cols-2">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-lavender-600">Expertise</p>
-                <ul className="mt-2 space-y-1.5 text-sm text-ink/80">
+                <p className="text-xs font-semibold uppercase tracking-wide text-primary">Expertise</p>
+                <ul className="mt-2 space-y-1.5 text-sm text-muted-foreground/80">
                   {specialist.expertise.map((e) => (
                     <li key={e}>{e}</li>
                   ))}
                 </ul>
               </div>
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wide text-lavender-600">Languages</p>
-                <p className="mt-2 flex items-center gap-1.5 text-sm text-ink/80">
-                  <Languages className="h-3.5 w-3.5 text-lavender-500" />
+                <p className="text-xs font-semibold uppercase tracking-wide text-primary">Languages</p>
+                <p className="mt-2 flex items-center gap-1.5 text-sm text-muted-foreground/80">
+                  <Languages className="h-3.5 w-3.5 text-primary" />
                   {specialist.languages.join(", ")}
                 </p>
                 {specialist.yearsExperience !== null && (
-                  <p className="mt-2 text-sm text-ink/80">{specialist.yearsExperience} years of experience</p>
+                  <p className="mt-2 text-sm text-muted-foreground/80">{specialist.yearsExperience} years of experience</p>
                 )}
               </div>
             </div>
           </div>
 
-          <div className="mt-6 rounded-3xl border border-lavender-100 bg-white p-7 shadow-soft">
-            <h2 className="flex items-center gap-2 font-display text-xl font-semibold text-plum">
-              <GraduationCap className="h-5 w-5 text-lavender-600" />
+          <div className="mt-6 rounded-card border border-border bg-card p-7 shadow-soft">
+            <h2 className="flex items-center gap-2 font-display text-xl font-semibold text-foreground">
+              <GraduationCap className="h-5 w-5 text-primary" />
               Qualifications
             </h2>
             <ul className="mt-4 space-y-3">
               {specialist.qualifications.map((q) => (
-                <li key={q.id} className="rounded-2xl border border-lavender-100 p-4">
+                <li key={q.id} className="rounded-md border border-border p-4">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
-                      <p className="text-sm font-medium text-plum">{q.title}</p>
-                      <p className="text-xs text-muted">
+                      <p className="text-sm font-medium text-foreground">{q.title}</p>
+                      <p className="text-xs text-muted-foreground">
                         {q.institution}
                         {q.year ? ` · ${q.year}` : ""}
                       </p>
@@ -114,31 +114,31 @@ export default async function SpecialistDetailPage({ params }: { params: Promise
                 </li>
               ))}
               {specialist.qualifications.length === 0 && (
-                <li className="text-sm text-muted">No qualifications published.</li>
+                <li className="text-sm text-muted-foreground">No qualifications published.</li>
               )}
             </ul>
           </div>
         </div>
 
         <aside className="space-y-5">
-          <div className="rounded-3xl border border-warning/25 bg-warning/5 p-5">
-            <ShieldAlert className="h-5 w-5 text-warning" />
-            <p className="mt-3 text-sm font-semibold text-plum">Booking status</p>
-            <p className="mt-1 text-sm leading-6 text-ink/75">{specialist.bookingNotice}</p>
+          <div className="rounded-card border border-border bg-secondary/50 p-5">
+            <ShieldAlert className="h-5 w-5 text-secondary-foreground" />
+            <p className="mt-3 text-sm font-semibold text-foreground">Booking status</p>
+            <p className="mt-1 text-sm leading-6 text-muted-foreground/75">{specialist.bookingNotice}</p>
           </div>
 
-          <div className="rounded-3xl border border-lavender-100 bg-white p-6 shadow-soft">
-            <h2 className="flex items-center gap-2 text-sm font-semibold text-plum">
-              <CalendarClock className="h-4 w-4 text-lavender-600" />
+          <div className="rounded-card border border-border bg-card p-6 shadow-soft">
+            <h2 className="flex items-center gap-2 text-sm font-semibold text-foreground">
+              <CalendarClock className="h-4 w-4 text-primary" />
               Availability
             </h2>
             <ul className="mt-4 space-y-2">
               {specialist.availability.map((slot) => (
                 <li
                   key={slot.id}
-                  className="flex items-center justify-between rounded-2xl bg-lilac/60 px-4 py-2.5 text-sm"
+                  className="flex items-center justify-between rounded-md bg-lavender-soft/60 px-4 py-2.5 text-sm"
                 >
-                  <span className="text-ink/80">
+                  <span className="text-muted-foreground/80">
                     {new Date(slot.startsAt).toLocaleString("en-IN", {
                       weekday: "short",
                       day: "numeric",
@@ -147,17 +147,17 @@ export default async function SpecialistDetailPage({ params }: { params: Promise
                       minute: "2-digit",
                     })}
                   </span>
-                  <span className="text-xs text-muted">{slot.mode}</span>
+                  <span className="text-xs text-muted-foreground">{slot.mode}</span>
                 </li>
               ))}
               {specialist.availability.length === 0 && (
-                <li className="text-sm text-muted">No published availability right now.</li>
+                <li className="text-sm text-muted-foreground">No published availability right now.</li>
               )}
             </ul>
 
-            <div className="mt-5 border-t border-lavender-100 pt-4">
-              <p className="text-xs text-muted">Session fee</p>
-              <p className="text-lg font-semibold text-plum">
+            <div className="mt-5 border-t border-border pt-4">
+              <p className="text-xs text-muted-foreground">Session fee</p>
+              <p className="text-lg font-semibold text-foreground">
                 {specialist.sessionFeeInr !== null
                   ? `₹${specialist.sessionFeeInr.toLocaleString("en-IN")}`
                   : "Not published"}
@@ -171,7 +171,7 @@ export default async function SpecialistDetailPage({ params }: { params: Promise
                   ? "Request a session"
                   : "Booking not open yet"}
             </Button>
-            <p className="mt-3 text-center text-xs leading-5 text-muted">
+            <p className="mt-3 text-center text-xs leading-5 text-muted-foreground">
               Specialist booking access is included with AuraPlus once sessions open.
             </p>
           </div>

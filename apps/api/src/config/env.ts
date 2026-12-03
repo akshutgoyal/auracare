@@ -6,6 +6,11 @@ const envSchema = z.object({
   DATABASE_URL: z.string().min(1, "DATABASE_URL is required"),
   WEB_ORIGIN: z.string().default("http://localhost:3000"),
   ADMIN_ORIGIN: z.string().default("http://localhost:3001"),
+  /**
+   * Additional allowed browser origins, comma-separated. Used for local
+   * tooling such as the Flutter web preview. Never needed in production.
+   */
+  EXTRA_CORS_ORIGINS: z.string().optional(),
   API_BASE_URL: z.string().default("http://localhost:4000"),
 
   JWT_ACCESS_SECRET: z.string().min(32, "JWT_ACCESS_SECRET must be at least 32 characters"),
@@ -45,7 +50,13 @@ export const env = loadEnv();
 export const isProd = env.NODE_ENV === "production";
 export const isTest = env.NODE_ENV === "test";
 
-export const corsOrigins = [env.WEB_ORIGIN, env.ADMIN_ORIGIN].filter(Boolean);
+export const corsOrigins = [
+  env.WEB_ORIGIN,
+  env.ADMIN_ORIGIN,
+  ...(env.EXTRA_CORS_ORIGINS?.split(",") ?? []),
+]
+  .map((origin) => origin?.trim())
+  .filter(Boolean) as string[];
 
 export const pricingConfig = {
   label: "Pricing to be announced",

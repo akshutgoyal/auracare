@@ -64,31 +64,31 @@ export default function CirclesPage() {
   });
 
   return (
-    <div className="bg-lilac/30">
+    <div className="bg-aura-soft/30">
       <div className="aura-section py-12">
-        <Link href="/dashboard" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-plum">
+        <Link href="/dashboard" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft className="h-4 w-4" />
           Dashboard
         </Link>
 
         <div className="mt-5 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
           <div>
-            <h1 className="font-display text-3xl font-semibold tracking-tight text-plum">AuraCircles</h1>
-            <p className="mt-1 text-sm text-muted">
+            <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground">AuraCircles</h1>
+            <p className="mt-1 text-sm text-muted-foreground">
               You only see circles that match your age group. Every space is moderated.
             </p>
           </div>
         </div>
 
         {error && (
-          <div role="alert" className="mt-5 rounded-2xl border border-danger/20 bg-danger/5 px-4 py-3 text-sm text-danger">
+          <div role="alert" className="mt-5 rounded-md border border-destructive/25 bg-destructive/5 px-4 py-3 text-sm text-destructive">
             {error}
           </div>
         )}
 
         <div className="mt-8 grid gap-6 lg:grid-cols-[1fr_1.2fr]">
           <div className="space-y-4">
-            <h2 className="text-sm font-semibold text-plum">Available to you</h2>
+            <h2 className="text-sm font-semibold text-foreground">Available to you</h2>
             {communities.isLoading &&
               Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-32" />)}
 
@@ -96,16 +96,16 @@ export default function CirclesPage() {
               <Card key={c.id} className="!p-5">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
-                    <h3 className="text-sm font-semibold text-plum">{c.name}</h3>
-                    <p className="text-[11px] text-lavender-700">{c.category}</p>
+                    <h3 className="text-sm font-semibold text-foreground">{c.name}</h3>
+                    <p className="text-[11px] text-accent-foreground">{c.category}</p>
                   </div>
                   {c.isMember && <Badge tone="success">Joined</Badge>}
                 </div>
 
-                <p className="mt-2 line-clamp-2 text-xs leading-5 text-muted">{c.description}</p>
+                <p className="mt-2 line-clamp-2 text-xs leading-5 text-muted-foreground">{c.description}</p>
 
                 <div className="mt-3 flex items-center justify-between">
-                  <span className="text-[11px] text-muted">
+                  <span className="text-[11px] text-muted-foreground">
                     {c.memberCount} members · {c.postCount} posts
                   </span>
                   {c.isMember ? (
@@ -133,7 +133,7 @@ export default function CirclesPage() {
 
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold text-plum">Community feed</h2>
+              <h2 className="text-sm font-semibold text-foreground">Community feed</h2>
               <Link href="/dashboard/compose">
                 <Button size="sm">
                   <Plus className="h-4 w-4" />
@@ -146,14 +146,14 @@ export default function CirclesPage() {
 
             {feed.data?.data.items.map((post) => (
               <Card key={post.id} className="!p-5">
-                <div className="flex items-center justify-between text-[11px] text-muted">
-                  <span className="font-medium text-lavender-700">{post.communityName}</span>
+                <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                  <span className="font-medium text-accent-foreground">{post.communityName}</span>
                   <span>{relativeTime(post.createdAt)}</span>
                 </div>
-                <h3 className="mt-1.5 text-sm font-semibold text-plum">{post.title}</h3>
-                <p className="mt-1 line-clamp-3 text-[13px] leading-6 text-ink/75">{post.body}</p>
-                <div className="mt-3 flex items-center gap-4 text-[11px] text-muted">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-lavender-50 px-2 py-0.5 text-lavender-700">
+                <h3 className="mt-1.5 text-sm font-semibold text-foreground">{post.title}</h3>
+                <p className="mt-1 line-clamp-3 text-[13px] leading-6 text-muted-foreground/75">{post.body}</p>
+                <div className="mt-3 flex items-center gap-4 text-[11px] text-muted-foreground">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-lavender-soft px-2 py-0.5 text-accent-foreground">
                     {SUPPORT_PREFERENCE_SHORT[post.supportPreference]}
                   </span>
                   <span className="inline-flex items-center gap-1">

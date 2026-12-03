@@ -43,12 +43,12 @@ export function Field({
     <div>
       <label className="aura-label" htmlFor={htmlFor}>
         {label}
-        {required && <span className="ml-1 text-danger">*</span>}
+        {required && <span className="ml-1 text-destructive">*</span>}
       </label>
       {children}
-      {hint && !error && <p className="mt-1.5 text-xs text-muted">{hint}</p>}
+      {hint && !error && <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">{hint}</p>}
       {error && (
-        <p className="mt-1.5 text-xs font-medium text-danger" role="alert">
+        <p className="mt-1.5 text-xs font-semibold text-destructive" role="alert">
           {error}
         </p>
       )}
@@ -62,10 +62,10 @@ export function Checkbox({
   ...props
 }: React.InputHTMLAttributes<HTMLInputElement> & { label: React.ReactNode }) {
   return (
-    <label className={cn("flex cursor-pointer items-start gap-3 text-sm text-ink", className)}>
+    <label className={cn("flex cursor-pointer items-start gap-3 text-sm text-foreground", className)}>
       <input
         type="checkbox"
-        className="mt-0.5 h-4 w-4 shrink-0 rounded border-lavender-300 text-lavender-600 focus:ring-lavender-300"
+        className="mt-0.5 size-4 shrink-0 rounded border-input text-primary focus:ring-ring/40"
         {...props}
       />
       <span className="leading-6">{label}</span>

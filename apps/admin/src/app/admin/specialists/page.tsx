@@ -51,14 +51,14 @@ export default function SpecialistsAdminPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-plum">Specialists</h1>
-        <p className="mt-1 text-sm text-muted">
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-[1.7rem]">Specialists</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
           Credential review and onboarding. Demonstration profiles cannot be verified or booked.
         </p>
       </div>
 
       {error && (
-        <div role="alert" className="rounded-2xl border border-danger/20 bg-danger/5 px-4 py-3 text-sm text-danger">
+        <div role="alert" className="rounded-md border border-destructive/25 bg-destructive/5 px-4 py-3 text-sm text-destructive">
           {error}
         </div>
       )}
@@ -72,14 +72,14 @@ export default function SpecialistsAdminPage() {
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h2 className="text-sm font-semibold text-plum">{s.displayName}</h2>
+                  <h2 className="font-display text-base font-semibold text-foreground">{s.displayName}</h2>
                   <Badge tone={STATUS_TONE[s.status] ?? "neutral"}>
                     {STATUS_LABEL[s.status] ?? s.status}
                   </Badge>
                   {s.isDemo && <Badge tone="warning">Demonstration — not bookable</Badge>}
                 </div>
-                <p className="mt-1 text-xs text-muted">{s.headline}</p>
-                <p className="mt-1 text-[11px] text-muted">
+                <p className="mt-1 text-xs text-muted-foreground">{s.headline}</p>
+                <p className="mt-1 text-[11px] text-muted-foreground">
                   {s.email ?? "No linked account"} · {s.appointments} appointments · joined{" "}
                   {formatDate(s.createdAt)}
                 </p>
@@ -96,12 +96,12 @@ export default function SpecialistsAdminPage() {
                   {s.credentials.map((c) => (
                     <div
                       key={c.id}
-                      className="flex items-start gap-2 rounded-xl bg-lilac/60 px-3 py-2 text-xs"
+                      className="flex items-start gap-2 rounded-xl bg-lavender-soft/60 px-3 py-2 text-xs"
                     >
-                      <GraduationCap className="mt-0.5 h-3.5 w-3.5 shrink-0 text-lavender-600" />
+                      <GraduationCap className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
                       <div>
-                        <p className="text-ink">{c.title}</p>
-                        <p className="text-[11px] text-muted">
+                        <p className="text-muted-foreground">{c.title}</p>
+                        <p className="text-[11px] text-muted-foreground">
                           {c.institution}
                           {c.year ? ` · ${c.year}` : ""} · {c.verificationStatus}
                         </p>
@@ -109,14 +109,14 @@ export default function SpecialistsAdminPage() {
                     </div>
                   ))}
                   {s.credentials.length === 0 && (
-                    <p className="text-xs text-muted">No credentials submitted.</p>
+                    <p className="text-xs text-muted-foreground">No credentials submitted.</p>
                   )}
                 </div>
               </div>
 
               <div className="flex shrink-0 flex-col gap-2">
                 {s.isDemo ? (
-                  <div className="max-w-[220px] rounded-2xl border border-warning/25 bg-warning/5 p-3 text-[11px] leading-5 text-ink/75">
+                  <div className="max-w-[220px] rounded-md border border-border bg-secondary/500 p-3 text-[11px] leading-relaxed text-muted-foreground">
                     Demonstration profiles are kept separate from verified professionals and cannot
                     be approved.
                   </div>
@@ -158,8 +158,8 @@ export default function SpecialistsAdminPage() {
 
         {items.length === 0 && !specialists.isLoading && (
           <Card className="text-center">
-            <p className="text-sm font-medium text-plum">No specialist profiles</p>
-            <p className="mt-1 text-xs text-muted">
+            <p className="text-sm font-medium text-foreground">No specialist profiles</p>
+            <p className="mt-1 text-xs text-muted-foreground">
               Profiles appear here after application submission.
             </p>
           </Card>

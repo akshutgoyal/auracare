@@ -3,7 +3,8 @@
 import * as React from "react";
 import { useSearchParams } from "next/navigation";
 import { Suspense } from "react";
-import { Button, Field, Input, Select, Textarea } from "@auracare/ui";
+import { AuraIconTile, Button, Card, Field, Input, Select, Textarea } from "@auracare/ui";
+import { PageHero } from "@/components/page-hero";
 import { api, ApiClientError } from "@/lib/api";
 import { Building2, GraduationCap, MessageSquare, Stethoscope } from "lucide-react";
 
@@ -79,13 +80,13 @@ function ContactForm() {
 
   if (sent) {
     return (
-      <div className="rounded-3xl border border-success/20 bg-success/5 p-8">
-        <h2 className="font-display text-2xl font-semibold text-plum">Thank you for writing.</h2>
-        <p className="mt-2 text-sm leading-7 text-ink/80">
+      <div className="rounded-card border border-sky-strong/25 bg-sky-soft/60 p-8">
+        <h2 className="font-display text-2xl font-semibold text-foreground">Thank you for writing.</h2>
+        <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
           Your message has reached our team. If a reply is needed, we&apos;ll respond by email to{" "}
           <strong className="font-medium">{form.email}</strong>.
         </p>
-        <p className="mt-4 text-xs leading-5 text-muted">
+        <p className="mt-4 text-xs leading-5 text-muted-foreground">
           AuraCare is not an emergency service. If you need urgent help, please contact local
           emergency services.
         </p>
@@ -99,7 +100,7 @@ function ContactForm() {
   return (
     <form onSubmit={onSubmit} className="space-y-5" noValidate>
       {error && (
-        <div role="alert" className="rounded-2xl border border-danger/20 bg-danger/5 px-4 py-3 text-sm text-danger">
+        <div role="alert" className="rounded-md border border-destructive/25 bg-destructive/5 px-4 py-3 text-sm font-medium text-destructive">
           {error}
         </div>
       )}
@@ -157,7 +158,7 @@ function ContactForm() {
         Send message
       </Button>
 
-      <p className="text-xs leading-5 text-muted">
+      <p className="text-xs leading-relaxed text-muted-foreground">
         We use this form instead of publishing personal contact details. Messages are only visible to
         authorised AuraCare staff.
       </p>
@@ -168,39 +169,41 @@ function ContactForm() {
 export default function ContactPage() {
   return (
     <>
-      <section className="aura-grain">
-        <div className="aura-section py-16 lg:py-20">
-          <p className="aura-eyebrow">Contact</p>
-          <h1 className="mt-4 max-w-3xl font-display text-4xl font-semibold leading-tight tracking-tight text-plum sm:text-5xl">
-            Write to us.
-          </h1>
-          <p className="mt-6 max-w-2xl text-lg leading-8 text-ink/80">
-            Whether you&apos;re a member, a school, a professional or a partner — this form reaches a
-            real person on our team.
-          </p>
-        </div>
-      </section>
+      <PageHero
+        eyebrow="Contact"
+        title="Write to us."
+        emphasis="A person reads it."
+        description="Whether you're a member, a school, a professional or a partner — this form reaches a real person on our team."
+      />
 
       <section className="aura-section pb-16">
         <div className="grid gap-10 lg:grid-cols-[1.3fr_1fr]">
-          <div className="rounded-[2rem] border border-lavender-100 bg-white p-7 shadow-soft sm:p-9">
-            <Suspense fallback={<div className="h-96 animate-pulse rounded-3xl bg-lavender-50" />}>
+          <div className="aura-glass p-7 sm:p-9">
+            <Suspense fallback={<div className="h-96 animate-pulse rounded-card bg-lavender-soft" />}>
               <ContactForm />
             </Suspense>
           </div>
 
           <aside className="space-y-4">
             {TOPICS.map((topic) => (
-              <div key={topic.value} className="rounded-3xl border border-lavender-100 bg-white p-5">
-                <topic.icon className="h-5 w-5 text-lavender-600" />
-                <h2 className="mt-3 text-sm font-semibold text-plum">{topic.label}</h2>
-                <p className="mt-1 text-xs leading-5 text-muted">{topic.description}</p>
-              </div>
+              <Card key={topic.value} className="p-5">
+                <AuraIconTile tone="lavender" className="size-9">
+                  <topic.icon className="size-4.5" />
+                </AuraIconTile>
+                <h2 className="mt-3 font-display text-sm font-semibold text-foreground">
+                  {topic.label}
+                </h2>
+                <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                  {topic.description}
+                </p>
+              </Card>
             ))}
 
-            <div className="rounded-3xl border border-warning/25 bg-warning/5 p-5">
-              <h2 className="text-sm font-semibold text-plum">If someone is in danger</h2>
-              <p className="mt-1 text-xs leading-5 text-ink/75">
+            <div className="rounded-card border border-border bg-secondary/40 p-5">
+              <h2 className="font-display text-sm font-semibold text-foreground">
+                If someone is in danger
+              </h2>
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                 Contact local emergency services immediately. AuraCare is not an emergency or crisis
                 service and this form is not monitored around the clock.
               </p>

@@ -82,7 +82,7 @@ class _ComposeScreenState extends ConsumerState<ComposeScreen> {
     }
 
     return Scaffold(
-      backgroundColor: AuraColors.lavenderFaint,
+      backgroundColor: AuraColors.background,
       appBar: AppBar(title: const Text('Share something')),
       body: ListView(
         padding: const EdgeInsets.all(AuraSpace.lg),
@@ -210,10 +210,10 @@ class _RadioTile extends StatelessWidget {
           vertical: AuraSpace.md,
         ),
         decoration: BoxDecoration(
-          color: selected ? AuraColors.lavenderSoft : AuraColors.white,
+          color: selected ? AuraColors.lavenderSoft : AuraColors.card,
           borderRadius: BorderRadius.circular(AuraRadius.md),
           border: Border.all(
-            color: selected ? AuraColors.lavender : AuraColors.lavenderBorder,
+            color: selected ? AuraColors.lavender : AuraColors.border,
           ),
         ),
         child: Row(
@@ -222,7 +222,7 @@ class _RadioTile extends StatelessWidget {
               child: Text(
                 title,
                 style: AuraText.label.copyWith(
-                  color: selected ? AuraColors.plum : AuraColors.ink,
+                  color: selected ? AuraColors.foreground : AuraColors.mutedForeground,
                 ),
               ),
             ),
@@ -230,7 +230,7 @@ class _RadioTile extends StatelessWidget {
               const Icon(
                 Icons.check_circle_rounded,
                 size: 19,
-                color: AuraColors.lavenderDeep,
+                color: AuraColors.accentForeground,
               ),
           ],
         ),
@@ -258,10 +258,10 @@ class _SupportOption extends StatelessWidget {
       child: Container(
         padding: const EdgeInsets.all(AuraSpace.md),
         decoration: BoxDecoration(
-          color: selected ? AuraColors.lavenderSoft : AuraColors.white,
+          color: selected ? AuraColors.lavenderSoft : AuraColors.card,
           borderRadius: BorderRadius.circular(AuraRadius.md),
           border: Border.all(
-            color: selected ? AuraColors.lavender : AuraColors.lavenderBorder,
+            color: selected ? AuraColors.lavender : AuraColors.border,
           ),
         ),
         child: Row(
@@ -274,7 +274,7 @@ class _SupportOption extends StatelessWidget {
                   Text(
                     preference.label,
                     style: AuraText.small.copyWith(
-                      color: AuraColors.ink,
+                      color: AuraColors.mutedForeground,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -287,7 +287,7 @@ class _SupportOption extends StatelessWidget {
               const Icon(
                 Icons.check_circle_rounded,
                 size: 20,
-                color: AuraColors.lavenderDeep,
+                color: AuraColors.accentForeground,
               ),
           ],
         ),

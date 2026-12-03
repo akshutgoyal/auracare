@@ -84,18 +84,18 @@ class _PostScreenState extends ConsumerState<PostScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: AuraColors.white,
+        backgroundColor: AuraColors.card,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AuraRadius.lg),
         ),
         title: const Text(
           'Block this member?',
-          style: TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w600),
+          style: TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w600),
         ),
         content: const Text(
           'Their posts and replies will be hidden from you. Blocking is always '
           'available and cannot be used against you.',
-          style: TextStyle(fontFamily: 'Inter', fontSize: 13, height: 1.5),
+          style: TextStyle(fontFamily: 'Manrope', fontSize: 13, height: 1.5),
         ),
         actions: [
           TextButton(
@@ -106,7 +106,7 @@ class _PostScreenState extends ConsumerState<PostScreen> {
             onPressed: () => Navigator.of(context).pop(true),
             child: const Text(
               'Block',
-              style: TextStyle(color: AuraColors.danger),
+              style: TextStyle(color: AuraColors.destructive),
             ),
           ),
         ],
@@ -137,7 +137,7 @@ class _PostScreenState extends ConsumerState<PostScreen> {
     final comments = ref.watch(commentsProvider(widget.postId));
 
     return Scaffold(
-      backgroundColor: AuraColors.lavenderFaint,
+      backgroundColor: AuraColors.background,
       appBar: AppBar(title: const Text('Post')),
       body: post.when(
         loading: () => const Padding(
@@ -177,7 +177,7 @@ class _PostScreenState extends ConsumerState<PostScreen> {
                           child: Text(
                             data.communityName,
                             style: AuraText.tiny.copyWith(
-                              color: AuraColors.lavenderDeep,
+                              color: AuraColors.accentForeground,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -210,7 +210,7 @@ class _PostScreenState extends ConsumerState<PostScreen> {
                           Text(
                             preference.label,
                             style: AuraText.small.copyWith(
-                              color: AuraColors.lavenderDeep,
+                              color: AuraColors.accentForeground,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -268,13 +268,13 @@ class _PostScreenState extends ConsumerState<PostScreen> {
                                   child: Text(
                                     category.label,
                                     style: AuraText.small
-                                        .copyWith(color: AuraColors.ink),
+                                        .copyWith(color: AuraColors.mutedForeground),
                                   ),
                                 ),
                                 const Icon(
                                   Icons.chevron_right,
                                   size: 16,
-                                  color: AuraColors.muted,
+                                  color: AuraColors.mutedForeground,
                                 ),
                               ],
                             ),
@@ -324,7 +324,7 @@ class _PostScreenState extends ConsumerState<PostScreen> {
                                     child: Text(
                                       comment.authorName,
                                       style: AuraText.small.copyWith(
-                                        color: AuraColors.plum,
+                                        color: AuraColors.foreground,
                                         fontWeight: FontWeight.w600,
                                       ),
                                     ),
@@ -399,7 +399,7 @@ class _ActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = active ? AuraColors.lavenderDeep : AuraColors.muted;
+    final color = active ? AuraColors.accentForeground : AuraColors.mutedForeground;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(AuraRadius.sm),

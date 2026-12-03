@@ -1,4 +1,13 @@
-export { auracarePreset, fontClassNames } from "./tailwind-preset";
+export { auracarePreset } from "./tailwind-preset";
+export {
+  auraColors,
+  auraGradients,
+  auraShadows,
+  auraRadius,
+  auraFonts,
+  auraMotion,
+  auraCssVariables,
+} from "./design-tokens";
 
 export const API_ROUTES = {
   auth: {
@@ -14,11 +23,6 @@ export const API_ROUTES = {
   },
   users: {
     profile: "/api/users/me/profile",
-    updateProfile: "/api/users/me/profile",
-    consents: "/api/users/me/consents",
-    deleteAccount: "/api/users/me",
-    notificationPrefs: "/api/users/me/notification-preferences",
-    blocks: "/api/users/me/blocks",
     dashboard: "/api/users/me/dashboard",
   },
   communities: "/api/communities",
@@ -42,11 +46,11 @@ export const API_ROUTES = {
 export const PUBLIC_NAV = [
   { href: "/", label: "Home" },
   { href: "/about", label: "About Us" },
-  { href: "/explore", label: "Explore AuraCare" },
+  { href: "/explore", label: "Features" },
   { href: "/auraplus", label: "AuraPlus" },
-  { href: "/specialists", label: "Specialist Support" },
+  { href: "/specialists", label: "Specialists" },
   { href: "/safety", label: "Safety & Privacy" },
-  { href: "/contact", label: "Contact" },
+  { href: "/contact", label: "Contact Us" },
 ] as const;
 
 export const ADMIN_NAV = [

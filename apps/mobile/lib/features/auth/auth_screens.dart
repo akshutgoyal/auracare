@@ -16,7 +16,7 @@ class _AuraMark extends StatelessWidget {
       width: 46,
       height: 46,
       decoration: BoxDecoration(
-        gradient: AuraColors.heroGradient,
+        gradient: AuraColors.primaryGradient,
         borderRadius: BorderRadius.circular(AuraRadius.md),
       ),
       alignment: Alignment.center,
@@ -54,85 +54,129 @@ class WelcomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AuraColors.lavenderFaint,
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(
-            AuraSpace.xl,
-            AuraSpace.xl,
-            AuraSpace.xl,
-            AuraSpace.xxxl,
+      backgroundColor: AuraColors.background,
+      body: Stack(
+        children: [
+          const Positioned(
+            top: -160,
+            left: -140,
+            child: _AuthBlob(AuraColors.lavender),
           ),
-          children: [
-            Row(
+          const Positioned(
+            top: 60,
+            right: -150,
+            child: _AuthBlob(AuraColors.sky),
+          ),
+          SafeArea(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(
+                AuraSpace.xl,
+                AuraSpace.xl,
+                AuraSpace.xl,
+                AuraSpace.xxxl,
+              ),
               children: [
-                const _AuraMark(),
-                const SizedBox(width: AuraSpace.md),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                Row(
                   children: [
-                    Text('AuraCare', style: AuraText.h2),
-                    Text('You deserve to be heard.', style: AuraText.tiny),
+                    const _AuraMark(),
+                    const SizedBox(width: AuraSpace.md),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('AuraCare', style: AuraText.h2),
+                        Text('You deserve to be heard.', style: AuraText.tiny),
+                      ],
+                    ),
                   ],
+                ),
+                const SizedBox(height: AuraSpace.xxl),
+                AuraGradientHeading(
+                  solid: 'Somewhere quiet,\nwhere someone',
+                  emphasis: 'listens.',
+                  style: AuraText.display,
+                ),
+                const SizedBox(height: AuraSpace.md),
+                Text(
+                  'Peer support, private reflection and thoughtful professional care — '
+                  'at whatever pace you arrive with.',
+                  style: AuraText.bodyMuted.copyWith(height: 1.6),
+                ),
+                const SizedBox(height: AuraSpace.xl),
+                for (final (title, body) in _points) ...[
+                  AuraCard(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(title, style: AuraText.h3),
+                        const SizedBox(height: AuraSpace.xs),
+                        Text(body, style: AuraText.small.copyWith(height: 1.5)),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: AuraSpace.md),
+                ],
+                const SizedBox(height: AuraSpace.sm),
+                AuraButton(
+                  label: 'Create an account',
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const RegisterScreen(),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AuraSpace.md),
+                AuraButton(
+                  label: 'I already have an account',
+                  variant: AuraButtonVariant.secondary,
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const LoginScreen(),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: AuraSpace.xl),
+                Text(
+                  'AuraCare is not an emergency service and does not provide medical '
+                  'diagnosis. If you are in immediate danger, contact local emergency services.',
+                  style: AuraText.tiny,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: AuraSpace.sm),
+                Text(
+                  'AuraCare is for people aged 13 and over.',
+                  style: AuraText.tiny,
+                  textAlign: TextAlign.center,
                 ),
               ],
             ),
-            const SizedBox(height: AuraSpace.xxl),
-            Text(
-              'Somewhere quiet,\nwhere someone listens.',
-              style: AuraText.display,
-            ),
-            const SizedBox(height: AuraSpace.md),
-            Text(
-              'Peer support, private reflection and thoughtful professional care — '
-              'at whatever pace you arrive with.',
-              style: AuraText.bodyMuted.copyWith(height: 1.6),
-            ),
-            const SizedBox(height: AuraSpace.xl),
-            for (final (title, body) in _points) ...[
-              AuraCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: AuraText.h3),
-                    const SizedBox(height: AuraSpace.xs),
-                    Text(body, style: AuraText.small.copyWith(height: 1.5)),
-                  ],
-                ),
-              ),
-              const SizedBox(height: AuraSpace.md),
-            ],
-            const SizedBox(height: AuraSpace.sm),
-            AuraButton(
-              label: 'Create an account',
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const RegisterScreen(),
-                ),
-              ),
-            ),
-            const SizedBox(height: AuraSpace.md),
-            AuraButton(
-              label: 'I already have an account',
-              variant: AuraButtonVariant.secondary,
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
-              ),
-            ),
-            const SizedBox(height: AuraSpace.xl),
-            Text(
-              'AuraCare is not an emergency service and does not provide medical '
-              'diagnosis. If you are in immediate danger, contact local emergency services.',
-              style: AuraText.tiny,
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: AuraSpace.sm),
-            Text(
-              'AuraCare is for people aged 13 and over.',
-              style: AuraText.tiny,
-              textAlign: TextAlign.center,
-            ),
-          ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Soft ambient blob used behind the auth screens.
+///
+/// Painted with a radial gradient rather than a blur filter: it produces the
+/// same soft falloff with far less GPU work on lower-end Android devices.
+class _AuthBlob extends StatelessWidget {
+  const _AuthBlob(this.color);
+
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: Container(
+        width: 340,
+        height: 340,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: RadialGradient(
+            colors: [color.withValues(alpha: 0.55), color.withValues(alpha: 0)],
+            stops: const [0.0, 1.0],
+          ),
         ),
       ),
     );
@@ -181,8 +225,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AuraColors.lavenderFaint,
-      appBar: AppBar(backgroundColor: AuraColors.lavenderFaint),
+      backgroundColor: AuraColors.background,
+      appBar: AppBar(backgroundColor: AuraColors.background),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(AuraSpace.xl),
@@ -231,10 +275,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 child: const Text(
                   'Forgot your password?',
                   style: TextStyle(
-                    fontFamily: 'Inter',
+                    fontFamily: 'Manrope',
                     fontSize: 12.5,
                     fontWeight: FontWeight.w600,
-                    color: AuraColors.lavenderDeep,
+                    color: AuraColors.accentForeground,
                   ),
                 ),
               ),
@@ -294,8 +338,8 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AuraColors.lavenderFaint,
-      appBar: AppBar(backgroundColor: AuraColors.lavenderFaint),
+      backgroundColor: AuraColors.background,
+      appBar: AppBar(backgroundColor: AuraColors.background),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(AuraSpace.xl),
@@ -311,8 +355,7 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
               const AuraNotice(
                 tone: AuraNoticeTone.success,
                 icon: Icons.mark_email_read_outlined,
-                message:
-                    'If that email is registered, a reset link is on its way. You can complete the reset on the AuraCare website.',
+                message: 'If that email is registered, a reset link is on its way. You can complete the reset on the AuraCare website.',
               )
             else ...[
               if (_error != null) ...[
@@ -414,7 +457,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       _error = null;
     });
 
-    final success = await ref.read(authProvider.notifier).register(
+    final success = await ref
+        .read(authProvider.notifier)
+        .register(
           email: _email.text,
           password: _password.text,
           displayName: _displayName.text,
@@ -437,8 +482,8 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AuraColors.lavenderFaint,
-      appBar: AppBar(backgroundColor: AuraColors.lavenderFaint),
+      backgroundColor: AuraColors.background,
+      appBar: AppBar(backgroundColor: AuraColors.background),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(AuraSpace.xl),
@@ -502,11 +547,10 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             if (_isMinor) ...[
               const SizedBox(height: AuraSpace.lg),
               AuraCard(
-                color: AuraColors.lavenderFaint,
+                color: AuraColors.background,
                 child: AuraField(
                   label: 'Guardian email',
-                  hint:
-                      'Required under 18. We will email them to confirm consent. There is no direct messaging between members.',
+                  hint: 'Required under 18. We will email them to confirm consent. There is no direct messaging between members.',
                   required: true,
                   child: AuraInput(
                     controller: _guardian,
@@ -574,8 +618,8 @@ class _ConsentRow extends StatelessWidget {
               child: Checkbox(
                 value: value,
                 onChanged: (v) => onChanged(v ?? false),
-                activeColor: AuraColors.lavenderDeep,
-                side: const BorderSide(color: AuraColors.lavenderBorder, width: 1.5),
+                activeColor: AuraColors.accentForeground,
+                side: const BorderSide(color: AuraColors.border, width: 1.5),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(6),
                 ),
@@ -583,7 +627,12 @@ class _ConsentRow extends StatelessWidget {
             ),
             const SizedBox(width: AuraSpace.md),
             Expanded(
-              child: Text(label, style: AuraText.small.copyWith(color: AuraColors.ink)),
+              child: Text(
+                label,
+                style: AuraText.small.copyWith(
+                  color: AuraColors.mutedForeground,
+                ),
+              ),
             ),
           ],
         ),

@@ -37,9 +37,9 @@ flutter:
     - assets/fonts/
 
   fonts:
-    - family: Inter
+    - family: Manrope
       fonts:
-        - asset: assets/fonts/InterVariable.ttf
+        - asset: assets/fonts/ManropeVariable.ttf
     - family: Fraunces
       fonts:
         - asset: assets/fonts/FrauncesVariable.ttf

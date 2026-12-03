@@ -80,8 +80,8 @@ export default function ModerationPage() {
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
-          <h1 className="font-display text-2xl font-semibold tracking-tight text-plum">Moderation</h1>
-          <p className="mt-1 text-sm text-muted">
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-[1.7rem]">Moderation</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
             Review reports and record decisions. Every decision is hash-chained and tamper-evident.
           </p>
         </div>
@@ -98,35 +98,35 @@ export default function ModerationPage() {
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3">
-        <Card className="!p-4">
-          <p className="text-xs text-muted">Chain integrity</p>
-          <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-plum">
+        <Card className="p-4">
+          <p className="text-xs text-muted-foreground">Chain integrity</p>
+          <p className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-foreground">
             {chain.isLoading ? (
               "Checking…"
             ) : chain.data?.data.intact ? (
               <>
-                <ShieldCheck className="h-4 w-4 text-success" /> Intact
+                <ShieldCheck className="h-4 w-4 text-sky-strong" /> Intact
               </>
             ) : (
               <>
-                <ShieldAlert className="h-4 w-4 text-danger" /> Broken
+                <ShieldAlert className="h-4 w-4 text-destructive" /> Broken
               </>
             )}
           </p>
-          <p className="mt-0.5 text-[11px] text-muted">
+          <p className="mt-0.5 text-[11px] text-muted-foreground">
             {chain.data?.data.entries ?? 0} decisions recorded
           </p>
         </Card>
-        <Card className="!p-4">
-          <p className="text-xs text-muted">In this view</p>
-          <p className="mt-1 text-sm font-semibold text-plum">{queue.data?.data.items.length ?? 0} reports</p>
-          <p className="mt-0.5 text-[11px] text-muted">
+        <Card className="p-4">
+          <p className="text-xs text-muted-foreground">In this view</p>
+          <p className="mt-1 text-sm font-semibold text-foreground">{queue.data?.data.items.length ?? 0} reports</p>
+          <p className="mt-0.5 text-[11px] text-muted-foreground">
             {queue.data?.data.meta.total ?? 0} total matching filter
           </p>
         </Card>
-        <Card className="!p-4">
-          <p className="text-xs text-muted">Policy</p>
-          <p className="mt-1 text-[11px] leading-5 text-muted">
+        <Card className="p-4">
+          <p className="text-xs text-muted-foreground">Policy</p>
+          <p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">
             Private journals are never accessible here. Escalated safeguarding cases require Super
             Admin follow-up.
           </p>
@@ -134,8 +134,8 @@ export default function ModerationPage() {
       </div>
 
       {success && (
-        <div className="flex items-start gap-2 rounded-2xl border border-success/20 bg-success/5 px-4 py-3 text-sm text-ink">
-          <Check className="mt-0.5 h-4 w-4 text-success" />
+        <div className="flex items-start gap-2 rounded-md border border-sky-strong/25 bg-sky-soft/60 px-4 py-3 text-sm text-muted-foreground">
+          <Check className="mt-0.5 h-4 w-4 text-sky-strong" />
           {success}
         </div>
       )}
@@ -143,10 +143,10 @@ export default function ModerationPage() {
       <div className="grid gap-6 xl:grid-cols-[1fr_1.1fr]">
         {/* Queue */}
         <Card className="!p-0">
-          <div className="border-b border-lavender-100 px-5 py-4">
-            <h2 className="text-sm font-semibold text-plum">Report queue</h2>
+          <div className="border-b border-border px-5 py-4">
+            <h2 className="font-display text-base font-semibold text-foreground">Report queue</h2>
           </div>
-          <div className="max-h-[640px] divide-y divide-lavender-100 overflow-y-auto">
+          <div className="max-h-[640px] divide-y divide-border overflow-y-auto">
             {queue.isLoading &&
               Array.from({ length: 4 }).map((_, i) => (
                 <div key={i} className="p-4">
@@ -165,17 +165,17 @@ export default function ModerationPage() {
                   setSuccess(null);
                 }}
                 className={`w-full px-5 py-4 text-left transition-colors ${
-                  selectedId === r.id ? "bg-lavender-50" : "hover:bg-lilac/50"
+                  selectedId === r.id ? "bg-lavender-soft" : "hover:bg-aura-soft/50"
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[11px] font-medium text-lavender-700">
+                  <span className="text-[11px] font-medium text-accent-foreground">
                     {REPORT_CATEGORY_LABEL[r.category] ?? r.category}
                   </span>
                   <Badge tone={STATUS_TONE[r.status] ?? "neutral"}>{STATUS_LABEL[r.status] ?? r.status}</Badge>
                 </div>
-                <p className="mt-1.5 line-clamp-2 text-sm text-ink">{r.reason}</p>
-                <div className="mt-2 flex items-center gap-2 text-[11px] text-muted">
+                <p className="mt-1.5 line-clamp-2 text-sm text-muted-foreground">{r.reason}</p>
+                <div className="mt-2 flex items-center gap-2 text-[11px] text-muted-foreground">
                   <span>{r.targetType}</span>
                   <span>·</span>
                   <span>by {r.reporterName}</span>
@@ -187,9 +187,9 @@ export default function ModerationPage() {
 
             {queue.data?.data.items.length === 0 && (
               <div className="px-5 py-12 text-center">
-                <ShieldCheck className="mx-auto h-8 w-8 text-success/60" />
-                <p className="mt-2 text-sm font-medium text-plum">Nothing waiting</p>
-                <p className="mt-1 text-xs text-muted">The queue is clear for this filter.</p>
+                <ShieldCheck className="mx-auto h-8 w-8 text-sky-strong/60" />
+                <p className="mt-2 text-sm font-medium text-foreground">Nothing waiting</p>
+                <p className="mt-1 text-xs text-muted-foreground">The queue is clear for this filter.</p>
               </div>
             )}
           </div>
@@ -197,14 +197,14 @@ export default function ModerationPage() {
 
         {/* Detail */}
         <Card className="!p-0">
-          <div className="border-b border-lavender-100 px-5 py-4">
-            <h2 className="text-sm font-semibold text-plum">Case detail</h2>
+          <div className="border-b border-border px-5 py-4">
+            <h2 className="font-display text-base font-semibold text-foreground">Case detail</h2>
           </div>
 
           {!selectedId && (
             <div className="px-5 py-16 text-center">
               <AlertTriangle className="mx-auto h-7 w-7 text-lavender-400" />
-              <p className="mt-2 text-sm text-muted">Select a report to review it.</p>
+              <p className="mt-2 text-sm text-muted-foreground">Select a report to review it.</p>
             </div>
           )}
 
@@ -223,54 +223,54 @@ export default function ModerationPage() {
                   {STATUS_LABEL[report.status] ?? report.status}
                 </Badge>
                 <Badge tone="lavender">{REPORT_CATEGORY_LABEL[report.category] ?? report.category}</Badge>
-                <span className="text-[11px] text-muted">{formatDateTime(report.createdAt)}</span>
+                <span className="text-[11px] text-muted-foreground">{formatDateTime(report.createdAt)}</span>
               </div>
 
-              <div className="mt-4 rounded-2xl bg-lilac/60 p-4">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-lavender-600">
+              <div className="mt-4 rounded-md bg-lavender-soft/60 p-4">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-primary">
                   Reporter&apos;s reason
                 </p>
-                <p className="mt-1.5 text-sm leading-6 text-ink">{report.reason}</p>
-                <p className="mt-2 text-[11px] text-muted">Reported by {report.reporter.displayName}</p>
+                <p className="mt-1.5 text-sm leading-6 text-muted-foreground">{report.reason}</p>
+                <p className="mt-2 text-[11px] text-muted-foreground">Reported by {report.reporter.displayName}</p>
               </div>
 
               <div className="mt-4">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-lavender-600">
+                <p className="text-[11px] font-semibold uppercase tracking-wide text-primary">
                   Reported {report.target.type}
                 </p>
-                <div className="mt-2 rounded-2xl border border-lavender-100 p-4">
+                <div className="mt-2 rounded-md border border-border p-4">
                   {report.target.title && (
-                    <p className="text-sm font-semibold text-plum">{report.target.title}</p>
+                    <p className="text-sm font-semibold text-foreground">{report.target.title}</p>
                   )}
                   {report.target.postTitle && (
-                    <p className="text-xs text-muted">In reply to: {report.target.postTitle}</p>
+                    <p className="text-xs text-muted-foreground">In reply to: {report.target.postTitle}</p>
                   )}
                   {report.target.communityName && (
-                    <p className="text-[11px] text-lavender-700">{report.target.communityName}</p>
+                    <p className="text-[11px] text-accent-foreground">{report.target.communityName}</p>
                   )}
-                  <p className="mt-2 whitespace-pre-wrap text-[13px] leading-6 text-ink/80">
+                  <p className="mt-2 whitespace-pre-wrap text-[13px] leading-6 text-muted-foreground/80">
                     {report.target.body ?? "Content unavailable or already removed."}
                   </p>
                   {report.target.authorName && (
-                    <p className="mt-2 text-[11px] text-muted">Author: {report.target.authorName}</p>
+                    <p className="mt-2 text-[11px] text-muted-foreground">Author: {report.target.authorName}</p>
                   )}
                 </div>
               </div>
 
               {report.history.length > 0 && (
                 <div className="mt-4">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-lavender-600">
+                  <p className="text-[11px] font-semibold uppercase tracking-wide text-primary">
                     Decision history
                   </p>
                   <ul className="mt-2 space-y-2">
                     {report.history.map((h) => (
-                      <li key={h.id} className="rounded-2xl border border-lavender-100 p-3 text-xs">
+                      <li key={h.id} className="rounded-md border border-border p-3 text-xs">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-medium text-plum">{h.moderatorName}</span>
-                          <span className="text-muted">{formatDateTime(h.createdAt)}</span>
+                          <span className="font-medium text-foreground">{h.moderatorName}</span>
+                          <span className="text-muted-foreground">{formatDateTime(h.createdAt)}</span>
                         </div>
-                        <p className="mt-1 text-ink/75">{h.notes}</p>
-                        <p className="mt-1.5 font-mono text-[10px] text-muted">
+                        <p className="mt-1 text-muted-foreground">{h.notes}</p>
+                        <p className="mt-1.5 font-mono text-[10px] text-muted-foreground">
                           hash {h.auditHash.slice(0, 20)}…
                         </p>
                       </li>
@@ -280,9 +280,9 @@ export default function ModerationPage() {
               )}
 
               {["pending", "under_review", "escalated"].includes(report.status) && (
-                <div className="mt-5 space-y-3 border-t border-lavender-100 pt-5">
+                <div className="mt-5 space-y-3 border-t border-border pt-5">
                   {error && (
-                    <div role="alert" className="rounded-xl border border-danger/20 bg-danger/5 px-3 py-2 text-xs text-danger">
+                    <div role="alert" className="rounded-xl border border-destructive/25 bg-destructive/5 px-3 py-2 text-xs text-destructive">
                       {error}
                     </div>
                   )}
@@ -337,7 +337,7 @@ export default function ModerationPage() {
                     Record decision
                   </Button>
 
-                  <p className="text-[11px] leading-5 text-muted">
+                  <p className="text-[11px] leading-relaxed text-muted-foreground">
                     Decisions cannot be deleted. Blocking or restricting an account does not remove
                     their access to reporting and safety tools.
                   </p>
@@ -345,9 +345,9 @@ export default function ModerationPage() {
               )}
 
               {["resolved", "dismissed"].includes(report.status) && (
-                <div className="mt-5 flex items-start gap-2 rounded-2xl bg-success/5 px-4 py-3">
-                  <Check className="mt-0.5 h-4 w-4 text-success" />
-                  <p className="text-xs leading-5 text-ink/75">
+                <div className="mt-5 flex items-start gap-2 rounded-md bg-sky-soft/60 px-4 py-3">
+                  <Check className="mt-0.5 h-4 w-4 text-sky-strong" />
+                  <p className="text-xs leading-relaxed text-muted-foreground">
                     This report is closed. Its decision is permanently recorded in the audit chain.
                   </p>
                 </div>

@@ -68,19 +68,19 @@ export default function ContentPage() {
     <div className="space-y-5">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
-          <h1 className="font-display text-2xl font-semibold tracking-tight text-plum">Website content</h1>
-          <p className="mt-1 text-sm text-muted">
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-[1.7rem]">Website content</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
             Draft and publish pages. Published changes appear on the public site immediately.
           </p>
         </div>
-        <div className="flex gap-1 rounded-full bg-white p-1 shadow-soft">
+        <div className="flex gap-1 rounded-full bg-card p-1 shadow-soft">
           {(["pages", "contact"] as const).map((t) => (
             <button
               key={t}
               type="button"
               onClick={() => setTab(t)}
               className={`rounded-full px-4 py-1.5 text-xs font-medium transition-colors ${
-                tab === t ? "bg-lavender-600 text-white" : "text-muted hover:text-plum"
+                tab === t ? "bg-aura-primary text-muted-foreground-foreground" : "text-muted-foreground hover:text-foreground"
               }`}
             >
               {t === "pages" ? "Pages" : "Contact inbox"}
@@ -90,13 +90,13 @@ export default function ContentPage() {
       </div>
 
       {message && (
-        <div className="flex items-start gap-2 rounded-2xl border border-success/20 bg-success/5 px-4 py-3 text-sm text-ink">
-          <Eye className="mt-0.5 h-4 w-4 text-success" />
+        <div className="flex items-start gap-2 rounded-md border border-sky-strong/25 bg-sky-soft/60 px-4 py-3 text-sm text-muted-foreground">
+          <Eye className="mt-0.5 h-4 w-4 text-sky-strong" />
           {message}
         </div>
       )}
       {error && (
-        <div role="alert" className="rounded-2xl border border-danger/20 bg-danger/5 px-4 py-3 text-sm text-danger">
+        <div role="alert" className="rounded-md border border-destructive/25 bg-destructive/5 px-4 py-3 text-sm text-destructive">
           {error}
         </div>
       )}
@@ -104,10 +104,10 @@ export default function ContentPage() {
       {tab === "pages" && (
         <div className="grid gap-5 xl:grid-cols-[260px_1fr]">
           <Card className="!p-0">
-            <div className="border-b border-lavender-100 px-4 py-3">
-              <h2 className="text-sm font-semibold text-plum">Pages</h2>
+            <div className="border-b border-border px-4 py-3">
+              <h2 className="font-display text-base font-semibold text-foreground">Pages</h2>
             </div>
-            <div className="divide-y divide-lavender-100">
+            <div className="divide-y divide-border">
               {pages.isLoading && <div className="p-4"><Skeleton className="h-10" /></div>}
               {pages.data?.data.map((p) => (
                 <button
@@ -115,16 +115,16 @@ export default function ContentPage() {
                   type="button"
                   onClick={() => { setActiveSlug(p.slug); setMessage(null); setError(null); }}
                   className={`w-full px-4 py-3 text-left transition-colors ${
-                    activeSlug === p.slug ? "bg-lavender-50" : "hover:bg-lilac/40"
+                    activeSlug === p.slug ? "bg-lavender-soft" : "hover:bg-aura-soft/40"
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="truncate text-xs font-medium text-plum">{p.title}</span>
+                    <span className="truncate text-xs font-medium text-foreground">{p.title}</span>
                     <Badge tone={p.status === "published" ? "success" : p.status === "draft" ? "warning" : "neutral"}>
                       {p.status}
                     </Badge>
                   </div>
-                  <p className="mt-0.5 text-[11px] text-muted">/{p.slug}</p>
+                  <p className="mt-0.5 text-[11px] text-muted-foreground">/{p.slug}</p>
                 </button>
               ))}
             </div>
@@ -132,15 +132,15 @@ export default function ContentPage() {
 
           <Card>
             {!active && (
-              <p className="py-16 text-center text-sm text-muted">Select a page to edit.</p>
+              <p className="py-16 text-center text-sm text-muted-foreground">Select a page to edit.</p>
             )}
 
             {active && (
               <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h2 className="text-sm font-semibold text-plum">{active.title}</h2>
-                    <p className="text-[11px] text-muted">
+                    <h2 className="font-display text-base font-semibold text-foreground">{active.title}</h2>
+                    <p className="text-[11px] text-muted-foreground">
                       /{active.slug} · updated {formatDateTime(active.updatedAt)}
                     </p>
                   </div>
@@ -203,7 +203,7 @@ export default function ContentPage() {
               <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-sm font-semibold text-plum">{m.name}</p>
+                    <p className="text-sm font-semibold text-foreground">{m.name}</p>
                     <Badge tone="neutral">{m.topic.replace(/_/g, " ")}</Badge>
                     <Badge
                       tone={m.status === "new" ? "warning" : m.status === "closed" ? "neutral" : "lavender"}
@@ -211,10 +211,10 @@ export default function ContentPage() {
                       {m.status.replace(/_/g, " ")}
                     </Badge>
                   </div>
-                  <p className="mt-1 text-xs text-muted">
+                  <p className="mt-1 text-xs text-muted-foreground">
                     {m.email} · {formatDateTime(m.createdAt)}
                   </p>
-                  <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-ink/80">{m.message}</p>
+                  <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-muted-foreground/80">{m.message}</p>
                 </div>
                 <Select
                   value={m.status}
@@ -230,7 +230,7 @@ export default function ContentPage() {
           ))}
           {contacts.data?.data.length === 0 && (
             <Card className="py-12 text-center">
-              <p className="text-sm text-muted">No contact messages yet.</p>
+              <p className="text-sm text-muted-foreground">No contact messages yet.</p>
             </Card>
           )}
         </div>

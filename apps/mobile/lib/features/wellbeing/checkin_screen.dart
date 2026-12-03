@@ -70,10 +70,10 @@ class _CheckInScreenState extends ConsumerState<CheckInScreen> {
         _justSaved || (status.value?.dailyCompleted ?? false);
 
     return Scaffold(
-      backgroundColor: AuraColors.lavenderFaint,
+      backgroundColor: AuraColors.background,
       appBar: AppBar(title: const Text('AuraCheck')),
       body: RefreshIndicator(
-        color: AuraColors.lavenderDeep,
+        color: AuraColors.accentForeground,
         onRefresh: () async {
           ref.invalidate(checkInStatusProvider);
           ref.invalidate(checkInTrendProvider);
@@ -104,7 +104,7 @@ class _CheckInScreenState extends ConsumerState<CheckInScreen> {
                         const Icon(
                           Icons.check_circle_rounded,
                           size: 20,
-                          color: AuraColors.success,
+                          color: AuraColors.skyStrong,
                         ),
                         const SizedBox(width: AuraSpace.sm),
                         Expanded(
@@ -219,7 +219,7 @@ class _CheckInScreenState extends ConsumerState<CheckInScreen> {
                                       Container(
                                         height: ((point.mood ?? 0) / 5) * 84 + 6,
                                         decoration: BoxDecoration(
-                                          color: AuraColors.lavenderMist,
+                                          color: AuraColors.lavender,
                                           borderRadius:
                                               const BorderRadius.vertical(
                                             top: Radius.circular(4),
@@ -334,23 +334,23 @@ class _ScalePicker extends StatelessWidget {
                 height: 46,
                 decoration: BoxDecoration(
                   color: value == n
-                      ? AuraColors.lavenderDeep
-                      : AuraColors.white,
+                      ? AuraColors.accentForeground
+                      : AuraColors.card,
                   borderRadius: BorderRadius.circular(AuraRadius.md),
                   border: Border.all(
                     color: value == n
-                        ? AuraColors.lavenderDeep
-                        : AuraColors.lavenderBorder,
+                        ? AuraColors.accentForeground
+                        : AuraColors.border,
                   ),
                 ),
                 alignment: Alignment.center,
                 child: Text(
                   '$n',
                   style: TextStyle(
-                    fontFamily: 'Inter',
+                    fontFamily: 'Manrope',
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
-                    color: value == n ? Colors.white : AuraColors.ink,
+                    color: value == n ? Colors.white : AuraColors.mutedForeground,
                   ),
                 ),
               ),

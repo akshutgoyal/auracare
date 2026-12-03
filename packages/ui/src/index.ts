@@ -7,9 +7,12 @@ export {
   REPORT_CATEGORY_LABEL,
   STATUS_LABEL,
 } from "./utils";
-export { Card, CardHeader, CardTitle, CardDescription } from "./card";
-export { Button } from "./button";
+
+export { AuraBlob, AuraEyebrow, AuraHeading } from "./aura";
+export { Card, CardHeader, CardTitle, CardDescription, AuraIconTile } from "./card";
+export { Button, buttonClasses } from "./button";
 export { Badge, StatusDot } from "./badge";
 export type { Tone } from "./badge";
 export { Input, Textarea, Select, Field, Checkbox } from "./input";
 export { Avatar, ProgressRing, Skeleton, EmptyState } from "./avatar";
+export { Alert } from "./alert";

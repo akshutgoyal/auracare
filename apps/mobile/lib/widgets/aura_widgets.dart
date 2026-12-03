@@ -25,9 +25,9 @@ class AuraCard extends StatelessWidget {
       width: double.infinity,
       padding: padding,
       decoration: BoxDecoration(
-        color: color ?? AuraColors.white,
+        color: color ?? AuraColors.card,
         borderRadius: BorderRadius.circular(AuraRadius.lg),
-        border: Border.all(color: borderColor ?? AuraColors.lavenderBorder),
+        border: Border.all(color: borderColor ?? AuraColors.border),
         boxShadow: AuraShadow.card,
       ),
       child: child,
@@ -70,25 +70,25 @@ class AuraButton extends StatelessWidget {
 
     final (background, foreground, border) = switch (variant) {
       AuraButtonVariant.primary => (
-          AuraColors.lavenderDeep,
-          AuraColors.white,
-          null,
-        ),
+        AuraColors.primary,
+        AuraColors.primaryForeground,
+        null,
+      ),
       AuraButtonVariant.secondary => (
-          AuraColors.white,
-          AuraColors.plum,
-          AuraColors.lavenderBorder,
-        ),
+        AuraColors.card,
+        AuraColors.foreground,
+        AuraColors.border,
+      ),
       AuraButtonVariant.ghost => (
-          Colors.transparent,
-          AuraColors.plum,
-          null,
-        ),
+        Colors.transparent,
+        AuraColors.foreground,
+        null,
+      ),
       AuraButtonVariant.danger => (
-          AuraColors.danger,
-          AuraColors.white,
-          null,
-        ),
+        AuraColors.destructive,
+        AuraColors.card,
+        null,
+      ),
     };
 
     final child = isLoading
@@ -111,7 +111,7 @@ class AuraButton extends StatelessWidget {
               Text(
                 label,
                 style: TextStyle(
-                  fontFamily: 'Inter',
+                  fontFamily: 'Manrope',
                   fontSize: 14.5,
                   fontWeight: FontWeight.w600,
                   color: foreground,
@@ -122,11 +122,22 @@ class AuraButton extends StatelessWidget {
 
     return Opacity(
       opacity: disabled && !isLoading ? 0.5 : 1,
-      child: SizedBox(
+      child: Container(
         width: expand ? double.infinity : null,
         height: 50,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(AuraRadius.pill),
+          gradient: variant == AuraButtonVariant.primary
+              ? AuraColors.primaryGradient
+              : null,
+          boxShadow: variant == AuraButtonVariant.primary && !disabled
+              ? AuraShadow.glow
+              : null,
+        ),
         child: Material(
-          color: background,
+          color: background == AuraColors.primary
+              ? Colors.transparent
+              : background,
           borderRadius: BorderRadius.circular(AuraRadius.pill),
           child: InkWell(
             onTap: disabled ? null : onPressed,
@@ -159,20 +170,26 @@ class AuraBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (background, foreground) = switch (tone) {
-      AuraBadgeTone.lavender => (AuraColors.lavenderSoft, AuraColors.lavenderDeep),
+      AuraBadgeTone.lavender => (
+        AuraColors.lavenderSoft,
+        AuraColors.accentForeground,
+      ),
       AuraBadgeTone.success => (
-          AuraColors.success.withValues(alpha: 0.12),
-          AuraColors.success
-        ),
+        AuraColors.skyStrong.withValues(alpha: 0.12),
+        AuraColors.skyStrong,
+      ),
       AuraBadgeTone.warning => (
-          AuraColors.warning.withValues(alpha: 0.14),
-          AuraColors.warning
-        ),
+        AuraColors.secondaryForeground.withValues(alpha: 0.14),
+        AuraColors.secondaryForeground,
+      ),
       AuraBadgeTone.danger => (
-          AuraColors.danger.withValues(alpha: 0.12),
-          AuraColors.danger
-        ),
-      AuraBadgeTone.neutral => (AuraColors.lilac, AuraColors.muted),
+        AuraColors.destructive.withValues(alpha: 0.12),
+        AuraColors.destructive,
+      ),
+      AuraBadgeTone.neutral => (
+        AuraColors.lavenderSoft,
+        AuraColors.mutedForeground,
+      ),
     };
 
     return Container(
@@ -184,7 +201,7 @@ class AuraBadge extends StatelessWidget {
       child: Text(
         label,
         style: TextStyle(
-          fontFamily: 'Inter',
+          fontFamily: 'Manrope',
           fontSize: 11,
           fontWeight: FontWeight.w600,
           color: foreground,
@@ -226,7 +243,7 @@ class AuraField extends StatelessWidget {
               if (required)
                 const TextSpan(
                   text: ' *',
-                  style: TextStyle(color: AuraColors.danger),
+                  style: TextStyle(color: AuraColors.destructive),
                 ),
             ],
           ),
@@ -242,7 +259,7 @@ class AuraField extends StatelessWidget {
           Text(
             error!,
             style: AuraText.tiny.copyWith(
-              color: AuraColors.danger,
+              color: AuraColors.destructive,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -289,27 +306,29 @@ class AuraInput extends StatelessWidget {
       autofillHints: autofillHints,
       textCapitalization: textCapitalization,
       style: const TextStyle(
-        fontFamily: 'Inter',
+        fontFamily: 'Manrope',
         fontSize: 15,
-        color: AuraColors.plum,
+        color: AuraColors.foreground,
       ),
       decoration: InputDecoration(
         hintText: placeholder,
-        hintStyle: AuraText.bodyMuted.copyWith(color: AuraColors.muted.withValues(alpha: 0.6)),
+        hintStyle: AuraText.bodyMuted.copyWith(
+          color: AuraColors.mutedForeground.withValues(alpha: 0.6),
+        ),
         counterText: '',
         filled: true,
-        fillColor: AuraColors.white,
+        fillColor: AuraColors.card,
         contentPadding: EdgeInsets.symmetric(
           horizontal: AuraSpace.lg,
           vertical: maxLines > 1 ? AuraSpace.md : 0,
         ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AuraRadius.md),
-          borderSide: const BorderSide(color: AuraColors.lavenderBorder),
+          borderSide: const BorderSide(color: AuraColors.border),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AuraRadius.md),
-          borderSide: const BorderSide(color: AuraColors.lavenderBorder),
+          borderSide: const BorderSide(color: AuraColors.border),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(AuraRadius.md),
@@ -332,19 +351,25 @@ class AuraErrorBanner extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(AuraSpace.md),
       decoration: BoxDecoration(
-        color: AuraColors.danger.withValues(alpha: 0.08),
+        color: AuraColors.destructive.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(AuraRadius.md),
-        border: Border.all(color: AuraColors.danger.withValues(alpha: 0.2)),
+        border: Border.all(
+          color: AuraColors.destructive.withValues(alpha: 0.2),
+        ),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.error_outline, size: 18, color: AuraColors.danger),
+          const Icon(
+            Icons.error_outline,
+            size: 18,
+            color: AuraColors.destructive,
+          ),
           const SizedBox(width: AuraSpace.sm),
           Expanded(
             child: Text(
               message,
-              style: AuraText.small.copyWith(color: AuraColors.danger),
+              style: AuraText.small.copyWith(color: AuraColors.destructive),
             ),
           ),
         ],
@@ -370,20 +395,20 @@ class AuraNotice extends StatelessWidget {
   Widget build(BuildContext context) {
     final (background, border, accent) = switch (tone) {
       AuraNoticeTone.info => (
-          AuraColors.lavenderFaint,
-          AuraColors.lavenderBorder,
-          AuraColors.lavenderDeep,
-        ),
+        AuraColors.background,
+        AuraColors.border,
+        AuraColors.accentForeground,
+      ),
       AuraNoticeTone.warning => (
-          AuraColors.warning.withValues(alpha: 0.07),
-          AuraColors.warning.withValues(alpha: 0.25),
-          AuraColors.warning,
-        ),
+        AuraColors.secondaryForeground.withValues(alpha: 0.07),
+        AuraColors.secondaryForeground.withValues(alpha: 0.25),
+        AuraColors.secondaryForeground,
+      ),
       AuraNoticeTone.success => (
-          AuraColors.success.withValues(alpha: 0.07),
-          AuraColors.success.withValues(alpha: 0.2),
-          AuraColors.success,
-        ),
+        AuraColors.skyStrong.withValues(alpha: 0.07),
+        AuraColors.skyStrong.withValues(alpha: 0.2),
+        AuraColors.skyStrong,
+      ),
     };
 
     return Container(
@@ -402,7 +427,7 @@ class AuraNotice extends StatelessWidget {
           Expanded(
             child: Text(
               message,
-              style: AuraText.small.copyWith(color: AuraColors.ink),
+              style: AuraText.small.copyWith(color: AuraColors.mutedForeground),
             ),
           ),
         ],
@@ -468,9 +493,9 @@ class AuraEmptyState extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(AuraSpace.xxl),
       decoration: BoxDecoration(
-        color: AuraColors.lilac.withValues(alpha: 0.6),
+        color: AuraColors.lavenderSoft.withValues(alpha: 0.6),
         borderRadius: BorderRadius.circular(AuraRadius.lg),
-        border: Border.all(color: AuraColors.lavenderBorder),
+        border: Border.all(color: AuraColors.border),
       ),
       child: Column(
         children: [
@@ -525,11 +550,173 @@ class AuraAvatar extends StatelessWidget {
       child: Text(
         initial,
         style: TextStyle(
-          fontFamily: 'Inter',
+          fontFamily: 'Manrope',
           fontSize: size * 0.38,
           fontWeight: FontWeight.w700,
-          color: AuraColors.lavenderDeep,
+          color: AuraColors.accentForeground,
         ),
+      ),
+    );
+  }
+}
+
+/// Ambient blob backdrop. Place behind content to recreate the web hero wash.
+class AuraBackdrop extends StatelessWidget {
+  const AuraBackdrop({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        Positioned(
+          top: -140,
+          left: -120,
+          child: _Blob(color: AuraColors.lavender, size: 340),
+        ),
+        Positioned(
+          top: 40,
+          right: -140,
+          child: _Blob(color: AuraColors.sky, size: 300),
+        ),
+        child,
+      ],
+    );
+  }
+}
+
+class _Blob extends StatelessWidget {
+  const _Blob({required this.color, required this.size});
+
+  final Color color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: RadialGradient(
+            colors: [color.withValues(alpha: 0.5), color.withValues(alpha: 0)],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Gradient-emphasis heading, mirroring `.text-aura` on the web.
+class AuraGradientHeading extends StatelessWidget {
+  const AuraGradientHeading({
+    super.key,
+    required this.solid,
+    this.emphasis,
+    this.style,
+    this.textAlign = TextAlign.start,
+  });
+
+  final String solid;
+  final String? emphasis;
+  final TextStyle? style;
+  final TextAlign textAlign;
+
+  @override
+  Widget build(BuildContext context) {
+    final base = style ?? AuraText.display;
+    final accent = base.copyWith(
+      fontStyle: FontStyle.italic,
+      color: AuraColors.primary,
+      shadows: null,
+    );
+
+    if (emphasis == null) {
+      return Text(solid, style: base, textAlign: textAlign);
+    }
+
+    return RichText(
+      textAlign: textAlign,
+      text: TextSpan(
+        style: base,
+        children: [
+          TextSpan(text: solid),
+          const TextSpan(text: ' '),
+          WidgetSpan(
+            alignment: PlaceholderAlignment.baseline,
+            baseline: TextBaseline.alphabetic,
+            child: ShaderMask(
+              blendMode: BlendMode.srcIn,
+              shaderCallback: (bounds) =>
+                  AuraColors.primaryGradient.createShader(bounds),
+              child: Text(emphasis!, style: accent),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Frosted surface that sits above the blob backdrop.
+class AuraGlassCard extends StatelessWidget {
+  const AuraGlassCard({
+    super.key,
+    required this.child,
+    this.padding = const EdgeInsets.all(AuraSpace.lg),
+  });
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: padding,
+      decoration: BoxDecoration(
+        color: AuraColors.card.withValues(alpha: 0.86),
+        borderRadius: BorderRadius.circular(AuraRadius.lg),
+        border: Border.all(color: AuraColors.border),
+        boxShadow: AuraShadow.card,
+      ),
+      child: child,
+    );
+  }
+}
+
+/// Small uppercase pill used above headings.
+class AuraEyebrow extends StatelessWidget {
+  const AuraEyebrow(this.label, {super.key});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: AuraColors.card.withValues(alpha: 0.7),
+        borderRadius: BorderRadius.circular(AuraRadius.pill),
+        border: Border.all(color: AuraColors.border),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 6,
+            height: 6,
+            decoration: const BoxDecoration(
+              color: AuraColors.primary,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(label, style: AuraText.eyebrow),
+        ],
       ),
     );
   }

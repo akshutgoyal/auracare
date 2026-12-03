@@ -34,27 +34,27 @@ export default function NotificationsPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-plum">Notifications</h1>
-        <p className="mt-1 text-sm text-muted">
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-[1.7rem]">Notifications</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
           Send announcements. Members who opted out of a category will not receive it.
         </p>
       </div>
 
       {result && (
-        <div className="flex items-start gap-2 rounded-2xl border border-success/20 bg-success/5 px-4 py-3 text-sm text-ink">
-          <Users className="mt-0.5 h-4 w-4 text-success" />
+        <div className="flex items-start gap-2 rounded-md border border-sky-strong/25 bg-sky-soft/60 px-4 py-3 text-sm text-muted-foreground">
+          <Users className="mt-0.5 h-4 w-4 text-sky-strong" />
           {result}
         </div>
       )}
       {error && (
-        <div role="alert" className="rounded-2xl border border-danger/20 bg-danger/5 px-4 py-3 text-sm text-danger">
+        <div role="alert" className="rounded-md border border-destructive/25 bg-destructive/5 px-4 py-3 text-sm text-destructive">
           {error}
         </div>
       )}
 
       <div className="grid gap-5 xl:grid-cols-[1.2fr_1fr]">
         <Card>
-          <h2 className="text-sm font-semibold text-plum">Compose announcement</h2>
+          <h2 className="font-display text-base font-semibold text-foreground">Compose announcement</h2>
 
           <div className="mt-4 space-y-4">
             <div className="grid gap-4 sm:grid-cols-2">
@@ -119,8 +119,8 @@ export default function NotificationsPage() {
 
         <div className="space-y-4">
           <Card>
-            <h2 className="text-sm font-semibold text-plum">Delivery rules</h2>
-            <ul className="mt-3 space-y-2 text-xs leading-5 text-ink/75">
+            <h2 className="font-display text-base font-semibold text-foreground">Delivery rules</h2>
+            <ul className="mt-3 space-y-2 text-xs leading-relaxed text-muted-foreground">
               <li>· Members can opt out of each notification category in their settings.</li>
               <li>· Broadcasts never include private journal content or health information.</li>
               <li>· Appointment reminders are sent by the scheduling service, not broadcasts.</li>
@@ -128,17 +128,17 @@ export default function NotificationsPage() {
             </ul>
           </Card>
 
-          <Card className="!bg-lilac/70">
-            <h2 className="text-sm font-semibold text-plum">Preview</h2>
-            <div className="mt-3 rounded-2xl border border-lavender-100 bg-white p-4">
+          <Card className="!bg-aura-soft/70">
+            <h2 className="font-display text-base font-semibold text-foreground">Preview</h2>
+            <div className="mt-3 rounded-md border border-border bg-card p-4">
               <div className="flex items-center justify-between">
                 <Badge tone="lavender">{form.type.replace(/_/g, " ")}</Badge>
-                <span className="text-[10px] text-muted">just now</span>
+                <span className="text-[10px] text-muted-foreground">just now</span>
               </div>
-              <p className="mt-2 text-sm font-semibold text-plum">
+              <p className="mt-2 text-sm font-semibold text-foreground">
                 {form.title || "Notification title"}
               </p>
-              <p className="mt-1 text-xs leading-5 text-muted">
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
                 {form.body || "Notification body appears here as members will see it."}
               </p>
             </div>

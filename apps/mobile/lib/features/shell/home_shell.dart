@@ -52,7 +52,7 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AuraColors.lavenderFaint,
+      backgroundColor: AuraColors.background,
       body: IndexedStack(
         index: _index,
         children: const [
@@ -65,7 +65,7 @@ class _HomeShellState extends State<HomeShell> {
       ),
       bottomNavigationBar: DecoratedBox(
         decoration: const BoxDecoration(
-          border: Border(top: BorderSide(color: AuraColors.lavenderBorder)),
+          border: Border(top: BorderSide(color: AuraColors.border)),
         ),
         child: NavigationBar(
           selectedIndex: _index,

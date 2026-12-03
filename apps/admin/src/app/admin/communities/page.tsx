@@ -76,8 +76,8 @@ export default function CommunitiesPage() {
     <div className="space-y-5">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
-          <h1 className="font-display text-2xl font-semibold tracking-tight text-plum">AuraCircles</h1>
-          <p className="mt-1 text-sm text-muted">
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-[1.7rem]">AuraCircles</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
             Communities are single-audience by design. Adults and minors are never combined.
           </p>
         </div>
@@ -88,14 +88,14 @@ export default function CommunitiesPage() {
       </div>
 
       {error && (
-        <div role="alert" className="rounded-2xl border border-danger/20 bg-danger/5 px-4 py-3 text-sm text-danger">
+        <div role="alert" className="rounded-md border border-destructive/25 bg-destructive/5 px-4 py-3 text-sm text-destructive">
           {error}
         </div>
       )}
 
       {showCreate && (
         <Card>
-          <h2 className="text-sm font-semibold text-plum">Create a community</h2>
+          <h2 className="font-display text-base font-semibold text-foreground">Create a community</h2>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <Field label="Name" htmlFor="name" required>
               <Input
@@ -181,8 +181,8 @@ export default function CommunitiesPage() {
             <Card key={c.id} className="flex flex-col !p-5">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <h3 className="truncate text-sm font-semibold text-plum">{c.name}</h3>
-                  <p className="text-[11px] text-muted">{c.category}</p>
+                  <h3 className="truncate text-sm font-semibold text-foreground">{c.name}</h3>
+                  <p className="text-[11px] text-muted-foreground">{c.category}</p>
                 </div>
                 {c.isArchived ? (
                   <Badge tone="neutral">Archived</Badge>
@@ -191,25 +191,25 @@ export default function CommunitiesPage() {
                 )}
               </div>
 
-              <p className="mt-3 line-clamp-3 text-xs leading-5 text-muted">{c.description}</p>
+              <p className="mt-3 line-clamp-3 text-xs leading-relaxed text-muted-foreground">{c.description}</p>
 
-              <div className="mt-4 grid grid-cols-3 gap-2 rounded-xl bg-lilac/60 p-3 text-center">
+              <div className="mt-4 grid grid-cols-3 gap-2 rounded-xl bg-lavender-soft/60 p-3 text-center">
                 <div>
-                  <p className="text-sm font-semibold text-plum">{c.memberCount}</p>
-                  <p className="text-[10px] text-muted">members</p>
+                  <p className="text-sm font-semibold text-foreground">{c.memberCount}</p>
+                  <p className="text-[10px] text-muted-foreground">members</p>
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-plum">{c.postCount}</p>
-                  <p className="text-[10px] text-muted">posts</p>
+                  <p className="text-sm font-semibold text-foreground">{c.postCount}</p>
+                  <p className="text-[10px] text-muted-foreground">posts</p>
                 </div>
                 <div>
-                  <p className="text-sm font-semibold text-plum">{c.moderatorCount}</p>
-                  <p className="text-[10px] text-muted">mods</p>
+                  <p className="text-sm font-semibold text-foreground">{c.moderatorCount}</p>
+                  <p className="text-[10px] text-muted-foreground">mods</p>
                 </div>
               </div>
 
               <div className="mt-auto flex items-center justify-between pt-4">
-                <span className="inline-flex items-center gap-1 text-[11px] text-muted">
+                <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
                   <Users className="h-3 w-3" />
                   {audienceLabel(c.ageBands)}
                 </span>
@@ -232,8 +232,8 @@ export default function CommunitiesPage() {
 
       {items.length === 0 && !communities.isLoading && (
         <Card className="text-center">
-          <p className="text-sm font-medium text-plum">No communities yet</p>
-          <p className="mt-1 text-xs text-muted">Create the first AuraCircle to get started.</p>
+          <p className="text-sm font-medium text-foreground">No communities yet</p>
+          <p className="mt-1 text-xs text-muted-foreground">Create the first AuraCircle to get started.</p>
         </Card>
       )}
     </div>

@@ -40,7 +40,7 @@ function ResetForm() {
   if (!token) {
     return (
       <div className="space-y-4">
-        <div role="alert" className="rounded-2xl border border-danger/20 bg-danger/5 px-4 py-3 text-sm text-danger">
+        <div role="alert" className="rounded-md border border-destructive/25 bg-destructive/5 px-4 py-3 text-sm text-destructive">
           This reset link is missing its token. Please request a new one.
         </div>
         <Link href="/forgot-password">
@@ -55,10 +55,10 @@ function ResetForm() {
   if (done) {
     return (
       <div className="space-y-3">
-        <div className="rounded-2xl border border-success/20 bg-success/5 px-4 py-4 text-sm text-ink">
+        <div className="rounded-md border border-sky-strong/25 bg-sky-soft/60 px-4 py-4 text-sm text-muted-foreground">
           Your password has been updated. Taking you to sign in…
         </div>
-        <Link href="/login" className="text-sm font-medium text-lavender-700 hover:underline">
+        <Link href="/login" className="text-sm font-medium text-accent-foreground hover:underline">
           Sign in now
         </Link>
       </div>
@@ -68,7 +68,7 @@ function ResetForm() {
   return (
     <form onSubmit={onSubmit} className="space-y-4" noValidate>
       {error && (
-        <div role="alert" className="rounded-2xl border border-danger/20 bg-danger/5 px-4 py-3 text-sm text-danger">
+        <div role="alert" className="rounded-md border border-destructive/25 bg-destructive/5 px-4 py-3 text-sm text-destructive">
           {error}
         </div>
       )}
@@ -105,12 +105,12 @@ export default function ResetPasswordPage() {
       title="Choose a new password"
       subtitle="For your security, this will sign you out of all other devices."
       footer={
-        <Link href="/login" className="font-medium text-lavender-700 hover:underline">
+        <Link href="/login" className="font-medium text-accent-foreground hover:underline">
           Back to sign in
         </Link>
       }
     >
-      <Suspense fallback={<div className="h-40 animate-pulse rounded-2xl bg-lavender-50" />}>
+      <Suspense fallback={<div className="h-40 animate-pulse rounded-md bg-lavender-soft" />}>
         <ResetForm />
       </Suspense>
     </AuthShell>

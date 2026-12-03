@@ -1,58 +1,82 @@
 import type { Config } from "tailwindcss";
 import plugin from "tailwindcss/plugin";
 
+import { auraColors, auraFonts, auraGradients, auraRadius, auraShadows } from "./design-tokens";
+
+/**
+ * AuraCare Tailwind preset.
+ *
+ * Every colour, radius, shadow and gradient resolves to the shared design
+ * tokens, so the website and admin panel cannot drift from the Flutter app.
+ */
 export const auracarePreset: Partial<Config> = {
   darkMode: "class",
   theme: {
     extend: {
       colors: {
-        lavender: {
-          50: "#F7F5FE",
-          100: "#EFEBFC",
-          200: "#E1DAF9",
-          300: "#CBBEF4",
-          400: "#AE9AEC",
-          500: "#8B7BD8",
-          600: "#7A66CD",
-          700: "#6B5BBF",
-          800: "#54479A",
-          900: "#453C7B",
-          950: "#2C2650",
-        },
-        lilac: "#F6F3FD",
-        plum: {
-          DEFAULT: "#2E2640",
-          soft: "#3A3350",
-        },
-        ink: "#3A3350",
-        muted: "#6E6786",
-        success: "#4C9A7A",
-        warning: "#D89B4A",
-        danger: "#C25B6B",
+        background: auraColors.background,
+        foreground: auraColors.foreground,
+        card: auraColors.card,
+        "card-foreground": auraColors.cardForeground,
+        popover: auraColors.popover,
+        "popover-foreground": auraColors.popoverForeground,
+
+        primary: auraColors.primary,
+        "primary-foreground": auraColors.primaryForeground,
+        secondary: auraColors.secondary,
+        "secondary-foreground": auraColors.secondaryForeground,
+
+        muted: auraColors.muted,
+        "muted-foreground": auraColors.mutedForeground,
+        accent: auraColors.accent,
+        "accent-foreground": auraColors.accentForeground,
+
+        destructive: auraColors.destructive,
+        "destructive-foreground": auraColors.destructiveForeground,
+
+        border: auraColors.border,
+        input: auraColors.input,
+        ring: auraColors.ring,
+
+        lavender: auraColors.lavender,
+        "lavender-soft": auraColors.lavenderSoft,
+        sky: auraColors.sky,
+        "sky-soft": auraColors.skySoft,
+        "sky-strong": auraColors.skyStrong,
+        ink: auraColors.ink,
+        "ink-foreground": auraColors.inkForeground,
       },
       fontFamily: {
-        sans: ["var(--font-inter)", "Inter", "system-ui", "sans-serif"],
-        display: ["var(--font-fraunces)", "Fraunces", "Georgia", "serif"],
+        sans: ["Manrope", "ui-sans-serif", "system-ui", "sans-serif"],
+        display: ["Fraunces", "ui-serif", "Georgia", "serif"],
       },
       borderRadius: {
-        xl: "1rem",
-        "2xl": "1.25rem",
-        "3xl": "1.75rem",
-        "4xl": "2.25rem",
+        sm: "0.75rem",
+        DEFAULT: auraRadius.base,
+        md: "1.25rem",
+        lg: "1.5rem",
+        card: "1.75rem",
+        hero: "2.5rem",
       },
       boxShadow: {
-        soft: "0 8px 30px rgba(70, 56, 120, 0.08)",
-        lift: "0 18px 50px rgba(70, 56, 120, 0.14)",
-        ring: "0 0 0 4px rgba(139, 123, 216, 0.18)",
+        soft: auraShadows.soft,
+        card: auraShadows.card,
+        glow: auraShadows.glow,
+      },
+      backgroundImage: {
+        aura: auraGradients.aura,
+        "aura-primary": auraGradients.primary,
+        "aura-soft": auraGradients.soft,
+        "aura-ink": auraGradients.ink,
       },
       keyframes: {
-        "fade-up": {
-          from: { opacity: "0", transform: "translateY(12px)" },
-          to: { opacity: "1", transform: "translateY(0)" },
+        float: {
+          "0%, 100%": { transform: "translateY(0) scale(1)" },
+          "50%": { transform: "translateY(-14px) scale(1.03)" },
         },
-        "fade-in": {
-          from: { opacity: "0" },
-          to: { opacity: "1" },
+        "fade-up": {
+          "0%": { opacity: "0", transform: "translateY(24px)" },
+          "100%": { opacity: "1", transform: "translateY(0)" },
         },
         shimmer: {
           "0%": { backgroundPosition: "-500px 0" },
@@ -60,8 +84,9 @@ export const auracarePreset: Partial<Config> = {
         },
       },
       animation: {
-        "fade-up": "fade-up 0.5s ease-out both",
-        "fade-in": "fade-in 0.4s ease-out both",
+        float: "float 7s ease-in-out infinite",
+        "float-slow": "float 11s ease-in-out infinite",
+        "fade-up": "fade-up 0.8s cubic-bezier(0.22, 1, 0.36, 1) both",
         shimmer: "shimmer 1.6s linear infinite",
       },
     },
@@ -69,25 +94,39 @@ export const auracarePreset: Partial<Config> = {
   plugins: [
     plugin(({ addUtilities }) => {
       addUtilities({
-        ".aura-surface": {
-          background: "linear-gradient(160deg, #FBF9FF 0%, #F4F0FD 100%)",
+        /** The signature soft blob. Position + size are set per use. */
+        ".aura-blob": {
+          position: "absolute",
+          borderRadius: "9999px",
+          filter: "blur(60px)",
+          opacity: "0.7",
+          pointerEvents: "none",
         },
-        ".aura-ring-focus": {
-          outline: "2px solid transparent",
-          outlineOffset: "2px",
-          boxShadow: "0 0 0 4px rgba(139, 123, 216, 0.35)",
+        /** Frosted surface used for floating cards over blobs. */
+        ".glass": {
+          backgroundColor: "rgba(255, 255, 255, 0.72)",
+          backdropFilter: "blur(16px)",
+          WebkitBackdropFilter: "blur(16px)",
         },
-        ".text-balance": {
-          textWrap: "balance",
+        /** Italic gradient text used to emphasise a phrase in a heading. */
+        ".text-aura": {
+          backgroundImage: auraGradients.primary,
+          WebkitBackgroundClip: "text",
+          backgroundClip: "text",
+          color: "transparent",
+          boxDecorationBreak: "clone",
+          WebkitBoxDecorationBreak: "clone",
+          marginInlineEnd: "-0.06em",
+          paddingInlineEnd: "0.12em",
         },
+        /** Fraunces renders best with the SOFT axis engaged. */
+        ".font-fraunces-soft": {
+          fontVariationSettings: '"SOFT" 100, "WONK" 0',
+        },
+        ".text-balance": { textWrap: "balance" },
       });
     }),
   ],
-};
-
-export const fontClassNames = {
-  sans: "font-sans",
-  display: "font-display",
 };
 
 export default auracarePreset;

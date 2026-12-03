@@ -1,3 +1,16 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Page-level ambient wash. Kept behind content and non-interactive. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(60rem 40rem at 12% -10%, rgba(187, 172, 235, 0.28), transparent 60%),
+    radial-gradient(50rem 34rem at 92% 4%, rgba(173, 215, 244, 0.3), transparent 62%),
+    radial-gradient(40rem 30rem at 50% 105%, rgba(239, 232, 255, 0.5), transparent 65%);
+  pointer-events: none;
+}

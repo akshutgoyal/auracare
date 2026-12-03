@@ -72,17 +72,17 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        backgroundColor: AuraColors.white,
+        backgroundColor: AuraColors.card,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(AuraRadius.lg),
         ),
         title: const Text(
           'Delete this entry?',
-          style: TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w600),
+          style: TextStyle(fontFamily: 'Manrope', fontWeight: FontWeight.w600),
         ),
         content: const Text(
           'It will be removed immediately and permanently erased by our retention process.',
-          style: TextStyle(fontFamily: 'Inter', fontSize: 13, height: 1.5),
+          style: TextStyle(fontFamily: 'Manrope', fontSize: 13, height: 1.5),
         ),
         actions: [
           TextButton(
@@ -93,7 +93,7 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
             onPressed: () => Navigator.of(context).pop(true),
             child: const Text(
               'Delete',
-              style: TextStyle(color: AuraColors.danger),
+              style: TextStyle(color: AuraColors.destructive),
             ),
           ),
         ],
@@ -115,7 +115,7 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
     final journal = ref.watch(journalProvider);
 
     return Scaffold(
-      backgroundColor: AuraColors.lavenderFaint,
+      backgroundColor: AuraColors.background,
       appBar: AppBar(title: const Text('Journal')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
@@ -130,13 +130,13 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
               const Icon(
                 Icons.lock_outline,
                 size: 15,
-                color: AuraColors.lavenderDeep,
+                color: AuraColors.accentForeground,
               ),
               const SizedBox(width: 5),
               Text(
                 'Encrypted · only you can read this',
                 style: AuraText.tiny.copyWith(
-                  color: AuraColors.lavenderDeep,
+                  color: AuraColors.accentForeground,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -196,23 +196,23 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                           height: 40,
                           decoration: BoxDecoration(
                             color: _mood == n
-                                ? AuraColors.lavenderDeep
-                                : AuraColors.white,
+                                ? AuraColors.accentForeground
+                                : AuraColors.card,
                             shape: BoxShape.circle,
                             border: Border.all(
                               color: _mood == n
-                                  ? AuraColors.lavenderDeep
-                                  : AuraColors.lavenderBorder,
+                                  ? AuraColors.accentForeground
+                                  : AuraColors.border,
                             ),
                           ),
                           alignment: Alignment.center,
                           child: Text(
                             '$n',
                             style: TextStyle(
-                              fontFamily: 'Inter',
+                              fontFamily: 'Manrope',
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
-                              color: _mood == n ? Colors.white : AuraColors.ink,
+                              color: _mood == n ? Colors.white : AuraColors.mutedForeground,
                             ),
                           ),
                         ),
@@ -286,7 +286,7 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                                   child: Icon(
                                     Icons.delete_outline,
                                     size: 17,
-                                    color: AuraColors.danger,
+                                    color: AuraColors.destructive,
                                   ),
                                 ),
                               ),
@@ -302,7 +302,7 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                           Text(
                             entry.body,
                             style: AuraText.small.copyWith(
-                              color: AuraColors.ink,
+                              color: AuraColors.mutedForeground,
                               height: 1.6,
                             ),
                             maxLines: 8,

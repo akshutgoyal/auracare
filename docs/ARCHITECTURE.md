@@ -77,7 +77,7 @@ message.
 |---|---|
 | `core/api.dart` | Single HTTP client. Token attach, 401 → refresh → retry, typed models for every endpoint |
 | `core/providers.dart` | Riverpod providers per resource; invalidated after every mutation so no screen shows stale data |
-| `core/theme.dart` | Design tokens mirroring the web palette (lavender/plum, Fraunces + Inter) |
+| `core/theme.dart` | Design tokens mirroring `packages/config` (violet→sky gradient, Fraunces + Manrope) |
 | `widgets/aura_widgets.dart` | Shared cards, buttons, badges, fields, notices, empty states |
 | `features/*` | One folder per surface: auth, home, circles, feed, compose, post, wellbeing, journal, profile |
 
@@ -215,7 +215,35 @@ declared:
 Connecting Stripe/Razorpay and setting real prices are the only code changes needed to flip
 these states; the surrounding structure already exists.
 
-## 10. Privacy engineering details
+## 10. Design system
+
+The three products share one visual language, and it is defined once rather than copied:
+
+| Layer | Location | Consumed by |
+|---|---|---|
+| Canonical tokens | `packages/config/src/design-tokens.ts` | Website, admin, Flutter |
+| Tailwind preset + CSS | `packages/config/src/tailwind-preset.ts`, `packages/ui/src/styles.css` | Website, admin |
+| React components | `packages/ui/src/*` | Website, admin |
+| Dart tokens | `apps/mobile/lib/core/theme.dart` | Flutter |
+| Dart widgets | `apps/mobile/lib/widgets/aura_widgets.dart` | Flutter |
+
+The system is a purple → sky gradient built on four primitives:
+
+1. **Gradient emphasis.** Headings pair a solid clause with an italic gradient span
+   (`.text-aura` on the web, `AuraGradientHeading` in Dart). Primary buttons use the same
+   `#8264C8 → #4284C5` gradient.
+2. **Ambient blobs.** Blurred decorative circles (`AuraBlob` / `AuraBackdrop`) sit behind hero
+   and glass surfaces. On Android they are painted with radial gradients instead of
+   `ImageFiltered` blurs, which keeps the same look at far lower GPU cost.
+3. **Glass surfaces.** Cards over blobs use a translucent fill plus blur on the web
+   (`.aura-glass`) and a high-opacity fill with a brand-tinted shadow in Flutter.
+4. **Coloured shadows.** Shadows carry the brand hue (`rgba(117,93,192,…)`) rather than neutral
+   grey, which is what produces the soft glow instead of a flat drop shadow.
+
+Typography is Fraunces (display, `SOFT 100`) with Manrope for interface text. Colours were
+converted from the brand's OKLCH values to hex so all three platforms render identically.
+
+## 11. Privacy engineering details
 
 - IP addresses are never stored raw. `hashIdentifier()` produces a truncated HMAC for audit
   correlation only.
@@ -227,8 +255,13 @@ these states; the surrounding structure already exists.
 - Survey CSV import drops email/phone/name columns and any cell matching a PII pattern before
   storage; only aggregates and anonymous free-text survive.
 - Consent records store `kind`, `granted`, `documentVersion`, timestamp and hashed IP.
+- Browser-to-API calls from a different port (website `:3000`, admin `:3001`) are permitted by an
+  explicit origin allowlist. Chromium additionally requires
+  `Access-Control-Allow-Private-Network: true` on the preflight before a page may reach a
+  localhost/LAN address; without it the call fails as an opaque "Failed to fetch". The middleware
+  that sets it runs *before* `cors`, because that middleware answers preflight itself.
 
-## 11. Testing
+## 12. Testing
 
 | Suite | File | Covers |
 |---|---|---|
@@ -236,16 +269,17 @@ these states; the surrounding structure already exists.
 | Privacy & RBAC | `apps/api/test/privacy.test.ts` | Age isolation (incl. mixed-audience closure), support preference enforcement, moderation removal, journal encryption and owner-only access, moderator/financial separation, specialist booking gates, blocking |
 | Integration | `apps/api/test/integration.test.ts` | Cross-client identity, moderation propagation, membership sync, availability sync, appointment visibility, content publishing, preference-aware broadcasts, survey import, honest stats |
 | Flutter widgets | `apps/mobile/test/widget_test.dart` | Button states, badges, fields, error banners, empty states, theme tokens |
+| Flutter brand render | `apps/mobile/test/brand_render_test.dart` | Welcome screen renders the brand lockup and gradient-emphasis heading |
 | Flutter contract | `apps/mobile/test/api_contract_test.dart` | Every Dart model parses the exact API payload shape; support/report enums match the backend |
 | Flutter live | `apps/mobile/test/live_api_test.dart` | Flutter client signs in, reads the dashboard, enforces age isolation, and round-trips an encrypted journal against the running API |
 
-**81 automated tests, all passing** (51 API + 30 Flutter). Plus `scripts/verify-integration.py`
+**83 automated tests, all passing** (51 API + 32 Flutter). Plus `scripts/verify-integration.py`
 — **20 live checks** against the running stack.
 
 The Flutter live suite skips automatically when the API is unreachable, so `flutter test` stays
 green offline while still proving the client works end to end when a server is available.
 
-## 12. Known limitations (stated, not hidden)
+## 13. Known limitations (stated, not hidden)
 
 1. **Email delivery** — the development mailer logs messages instead of sending them. A real
    transport must be wired before production. Verification and reset links are fully functional.
