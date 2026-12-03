@@ -875,3 +875,91 @@ class AuraStatTile extends StatelessWidget {
     );
   }
 }
+
+/// AuraCare brand mark — gradient tile, inset ring and centre dot.
+///
+/// Geometry mirrors `AuraMark` on the web at the same proportions, so the
+/// mark is identical across the website, admin panel and this app.
+class AuraMark extends StatelessWidget {
+  const AuraMark({super.key, this.size = 36});
+
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final scale = size / 36;
+
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        gradient: AuraColors.primaryGradient,
+        borderRadius: BorderRadius.circular(24 * scale),
+        boxShadow: AuraShadow.glow,
+      ),
+      alignment: Alignment.center,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Container(
+            width: size - (12 * scale),
+            height: size - (12 * scale),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(20 * scale),
+              border: Border.all(
+                color: AuraColors.primaryForeground.withValues(alpha: 0.7),
+                width: (2 * scale).clamp(1.25, 4),
+              ),
+            ),
+          ),
+          Container(
+            width: 10 * scale,
+            height: 10 * scale,
+            decoration: const BoxDecoration(
+              color: AuraColors.primaryForeground,
+              shape: BoxShape.circle,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Mark plus wordmark, matching the web lockup proportions.
+class AuraLockup extends StatelessWidget {
+  const AuraLockup({
+    super.key,
+    this.size = 36,
+    this.wordmark = true,
+    this.color = AuraColors.foreground,
+  });
+
+  final double size;
+  final bool wordmark;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AuraMark(size: size),
+        if (wordmark) ...[
+          const SizedBox(width: 10),
+          Text(
+            'AuraCare',
+            style: TextStyle(
+              fontFamily: 'Fraunces',
+              fontSize: size * 0.66,
+              fontWeight: FontWeight.w600,
+              letterSpacing: -0.3,
+              color: color,
+              height: 1,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}

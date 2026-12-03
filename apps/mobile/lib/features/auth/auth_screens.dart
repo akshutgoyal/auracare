@@ -6,33 +6,6 @@ import '../../core/providers.dart';
 import '../../core/theme.dart';
 import '../../widgets/aura_widgets.dart';
 
-/// Brand pill used on every auth screen.
-class _AuraMark extends StatelessWidget {
-  const _AuraMark();
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: 46,
-      height: 46,
-      decoration: BoxDecoration(
-        gradient: AuraColors.primaryGradient,
-        borderRadius: BorderRadius.circular(AuraRadius.md),
-      ),
-      alignment: Alignment.center,
-      child: const Text(
-        'A',
-        style: TextStyle(
-          fontFamily: 'Fraunces',
-          fontSize: 22,
-          fontWeight: FontWeight.w700,
-          color: Colors.white,
-        ),
-      ),
-    );
-  }
-}
-
 class WelcomeScreen extends StatelessWidget {
   const WelcomeScreen({super.key});
 
@@ -78,7 +51,7 @@ class WelcomeScreen extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    const _AuraMark(),
+                    const AuraMark(size: 46),
                     const SizedBox(width: AuraSpace.md),
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,

@@ -5,34 +5,15 @@ import { usePathname } from "next/navigation";
 import * as React from "react";
 import { ArrowRight, Menu, X } from "lucide-react";
 import { PUBLIC_NAV } from "@auracare/config";
-import { Button, cn } from "@auracare/ui";
+import { AuraMark, Button, cn } from "@auracare/ui";
 import { useAuth } from "@/lib/auth";
-
-export function AuraMark({ size = 36 }: { size?: number }) {
-  return (
-    <span
-      className="relative flex shrink-0 items-center justify-center rounded-[0.7rem] bg-aura-primary shadow-soft"
-      style={{ width: size, height: size }}
-      aria-hidden
-    >
-      <svg viewBox="0 0 24 24" style={{ width: size * 0.6, height: size * 0.6 }} fill="none">
-        <path
-          d="M12 20.5c4.7-2.9 7.2-6.1 7.2-9.4a4.6 4.6 0 0 0-8.1-3 4.6 4.6 0 0 0-8.1 3c0 3.3 2.5 6.5 7.2 9.4a1.7 1.7 0 0 0 1.8 0Z"
-          fill="white"
-          fillOpacity="0.95"
-        />
-        <circle cx="12" cy="10.4" r="2.1" fill="#8264C8" />
-      </svg>
-    </span>
-  );
-}
 
 function Logo() {
   return (
     <Link href="/" className="group flex shrink-0 items-center gap-2.5" aria-label="AuraCare home">
-      <AuraMark />
-      <span className="font-display text-[1.3rem] font-semibold leading-none tracking-tight text-foreground">
-        Aura<span className="text-aura">Care</span>
+      <AuraMark size={36} />
+      <span className="font-display text-[1.45rem] font-semibold leading-none tracking-tight text-foreground">
+        AuraCare
       </span>
     </Link>
   );
@@ -70,12 +51,21 @@ export function SiteHeader() {
             : "border-transparent bg-transparent",
         )}
       >
-        <div className="aura-section flex h-16 items-center justify-between gap-3 sm:h-[4.5rem]">
-          <Logo />
+        {/*
+          Matches the reference: a single flex row with `justify-between`, so the
+          logo, nav and actions are laid out in sequence with equal gaps. Flex
+          items cannot intrude on one another, so no overlap is possible at any
+          width. The nav tightens its own padding between `lg` and `xl` so the
+          three groups still fit at the narrowest desktop size, and the CTA
+          shortens its label there for the same reason.
+        */}
+        <div className="aura-section flex h-16 items-center justify-between gap-4 sm:h-[4.5rem]">
+          <div className="flex shrink-0 items-center">
+            <Logo />
+          </div>
 
-          {/* Centred pill nav, matching the reference treatment. */}
           <nav
-            className="hidden items-center gap-0.5 rounded-full border border-border/70 bg-card/70 px-1.5 py-1.5 shadow-soft backdrop-blur-md lg:flex"
+            className="hidden shrink-0 items-center gap-0.5 rounded-full border border-border/70 bg-card/70 px-1.5 py-1.5 shadow-soft backdrop-blur-md lg:flex"
             aria-label="Main"
           >
             {PUBLIC_NAV.map((item) => {
@@ -85,7 +75,7 @@ export function SiteHeader() {
                   key={item.href}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className="aura-nav-link"
+                  className="aura-nav-link whitespace-nowrap px-2.5 text-[12.5px] xl:px-3.5 xl:text-[13px]"
                 >
                   {item.label}
                 </Link>
@@ -93,7 +83,7 @@ export function SiteHeader() {
             })}
           </nav>
 
-          <div className="hidden shrink-0 items-center gap-1.5 lg:flex">
+          <div className="hidden shrink-0 items-center gap-1 lg:flex">
             {loading ? (
               <div className="h-10 w-36 animate-pulse rounded-full bg-muted" />
             ) : user ? (
@@ -102,12 +92,13 @@ export function SiteHeader() {
               </Button>
             ) : (
               <>
-                <Link href="/login" className="aura-nav-link px-3.5">
+                <Link href="/login" className="aura-nav-link px-2.5 text-[12.5px] xl:px-3.5 xl:text-[13px]">
                   Log in
                 </Link>
                 <Button asChild size="sm">
                   <Link href="/signup">
-                    Explore AuraCare
+                    <span className="hidden xl:inline">Explore AuraCare</span>
+                    <span className="xl:hidden">Get started</span>
                     <ArrowRight className="size-3.5" aria-hidden />
                   </Link>
                 </Button>
@@ -120,7 +111,7 @@ export function SiteHeader() {
             onClick={() => setOpen((v) => !v)}
             aria-expanded={open}
             aria-label={open ? "Close menu" : "Open menu"}
-            className="flex size-10 shrink-0 items-center justify-center rounded-full border border-border bg-card text-foreground transition-colors hover:bg-lavender-soft lg:hidden"
+            className="ml-auto flex size-10 shrink-0 items-center justify-center rounded-full border border-border bg-card text-foreground transition-colors hover:bg-lavender-soft lg:hidden"
           >
             {open ? <X className="size-5" /> : <Menu className="size-5" />}
           </button>

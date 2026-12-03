@@ -9,6 +9,7 @@ export {
 } from "./utils";
 
 export { AuraBlob, AuraEyebrow, AuraHeading } from "./aura";
+export { AuraMark, AuraLockup } from "./mark";
 export { Reveal } from "./reveal";
 export { SectionHeading, StepCard, PageHeading } from "./section";
 
