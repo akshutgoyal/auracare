@@ -1,0 +1,45 @@
+name: auracare
+description: "AuraCare — You deserve to be heard."
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # HTTP client for the AuraCare REST API
+  http: ^1.6.0
+
+  # Secure token storage: Android Keystore / iOS Keychain
+  flutter_secure_storage: ^10.0.0
+
+  # State management and server-state caching
+  flutter_riverpod: ^3.0.3
+
+  # Date formatting for journal, check-ins and appointments
+  intl: ^0.20.2
+
+  cupertino_icons: ^1.0.8
+  material_ui: ^1.12.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/fonts/
+
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/InterVariable.ttf
+    - family: Fraunces
+      fonts:
+        - asset: assets/fonts/FrauncesVariable.ttf

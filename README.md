@@ -11,13 +11,14 @@ role-based admin control panel — all running on **one backend** and **one Post
 
 | Product | Stack | Status |
 |---|---|---|
-| **Mobile app** | React Native · Expo 58 · Expo Router · TypeScript | Builds for Android (verified Hermes bundle) |
+| **Mobile app** | Flutter 3.50 · Dart 3.14 · Riverpod · Material 3 | Release APK builds and is signed |
 | **Website** | Next.js 15 · React 19 · Tailwind · TypeScript | Builds and serves (14 routes) |
 | **Admin panel** | Next.js 15 · Recharts · TypeScript | Builds and serves (14 routes) |
 | **API** | Node · Express · Prisma · JWT · Zod | 51/51 tests passing |
 | **Database** | PostgreSQL 16 · Prisma ORM | Migrated + seeded |
 
-**Verified live:** `python3 scripts/verify-integration.py` → **20/20 cross-platform checks pass.**
+**Verified live:** `python3 scripts/verify-integration.py` → **20/20 cross-platform checks pass**,
+and the Flutter client itself passes 3 live end-to-end tests against the running API.
 
 ---
 
@@ -53,7 +54,7 @@ pnpm db:migrate && pnpm db:seed
 pnpm dev:api       # :4000  — API + Swagger at /api/docs
 pnpm dev:website   # :3000
 pnpm dev:admin     # :3001
-pnpm dev:mobile    # Expo
+cd apps/mobile && flutter run   # Flutter
 ```
 
 Full instructions: **[docs/SETUP.md](docs/SETUP.md)**
@@ -99,9 +100,11 @@ stated in a README:
 ## Testing
 
 ```bash
-pnpm test          # 51 API tests
-pnpm typecheck     # all packages
-python3 scripts/verify-integration.py   # 20 live cross-platform checks
+pnpm test                                        # 51 API tests
+pnpm typecheck                                   # all TypeScript packages
+cd apps/mobile && flutter analyze                # expect: no issues
+cd apps/mobile && flutter test                   # 30 Flutter tests
+python3 scripts/verify-integration.py            # 20 live cross-platform checks
 ```
 
 Covers: registration, minor rules, refresh-token rotation and reuse detection, password-reset
@@ -120,7 +123,7 @@ auracare/
 │   ├── api/          Express + Prisma REST API
 │   ├── website/      Next.js public site + member dashboard
 │   ├── admin/        Next.js staff & specialist portal
-│   └── mobile/       React Native (Expo Router)
+│   └── mobile/       Flutter (Riverpod + Material 3)
 ├── packages/
 │   ├── database/     Prisma schema, migrations, seed
 │   ├── shared-types/ Domain + API contracts
@@ -155,8 +158,8 @@ Stated plainly rather than hidden:
 4. **Media uploads** — Cloudinary env vars are read but the upload route isn't wired; avatars are
    URL-based.
 5. **Google Forms** — CSV import only, as instructed. No Google account access is assumed.
-6. **APK** — `expo export` produces a verified Android bundle. A signed APK needs an EAS account or
-   local Android SDK (instructions in `DEPLOYMENT.md`).
+6. **APK signing** — release builds are generated and verified locally; production distribution
+   needs your own upload keystore (instructions in `DEPLOYMENT.md`).
 
 ---
 

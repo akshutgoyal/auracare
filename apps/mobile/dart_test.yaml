@@ -1,0 +1,5 @@
+tags:
+  contract:
+    description: Model parsing against real API payload shapes.
+  live:
+    description: End-to-end checks against a running AuraCare API. Skipped when unreachable.

@@ -106,78 +106,74 @@ Serve on a distinct hostname from the website so cookies and origins stay separa
 
 ---
 
-## 5. Mobile (`apps/mobile`) — Android
+## 5. Mobile (`apps/mobile`) — Flutter / Android
 
-### 5.1 Verify the bundle
-
-```bash
-cd apps/mobile
-npx expo export --platform android --output-dir dist
-```
-
-Expected: a Hermes bytecode bundle around 3 MB. If this succeeds, the app compiles.
-
-### 5.2 Build a preview APK with EAS
-
-```bash
-npm install -g eas-cli
-eas login
-cd apps/mobile
-eas build:configure
-```
-
-`eas.json`:
-
-```json
-{
-  "build": {
-    "preview": {
-      "distribution": "internal",
-      "android": { "buildType": "apk" }
-    },
-    "production": {
-      "android": { "buildType": "app-bundle" }
-    }
-  }
-}
-```
-
-```bash
-eas build -p android --profile preview     # installable .apk
-eas build -p android --profile production  # .aab for Play Store
-```
-
-### 5.3 Build locally
-
-Requires JDK 17 and the Android SDK.
+### 5.1 Verify the build
 
 ```bash
 cd apps/mobile
-npx expo prebuild --platform android
-cd android
-./gradlew assembleRelease
-# → android/app/build/outputs/apk/release/app-release.apk
+flutter pub get
+flutter analyze          # should report no issues
+flutter build apk --release --dart-define=API_URL="https://api.auracare.app"
 ```
 
-Signing: generate a keystore and reference it in `android/gradle.properties`
-(`MYAPP_UPLOAD_STORE_FILE`, `MYAPP_UPLOAD_STORE_PASSWORD`, `MYAPP_UPLOAD_KEY_ALIAS`,
-`MYAPP_UPLOAD_KEY_PASSWORD`). **Back up the keystore** — losing it prevents Play Store updates.
+Output: `build/app/outputs/flutter-apk/app-release.apk`. The release manifest sets
+`android:usesCleartextTraffic="false"`, so it will only talk to an HTTPS endpoint.
 
-### 5.4 Point the app at production
+### 5.2 Signing
+
+The generated `android/app/build.gradle.kts` signs release builds with the debug key so
+`flutter run --release` works out of the box. **Replace this before distributing.**
 
 ```bash
-EXPO_PUBLIC_API_URL="https://api.auracare.app"
+keytool -genkey -v -keystore ~/auracare-upload.jks \
+  -keyalg RSA -keysize 2048 -validity 10000 -alias upload
 ```
 
-Set this in `eas.json` under `build.<profile>.env` so release builds bake in the right origin.
+Create `android/key.properties` (never commit it):
 
-### 5.5 iOS later
+```properties
+storePassword=<password>
+keyPassword=<password>
+keyAlias=upload
+storeFile=/home/you/auracare-upload.jks
+```
 
-The architecture is platform-neutral (Expo Router, SecureStore, React Native components). To ship
-iOS: add the platform in EAS, supply an Apple Developer account, and run
-`eas build -p ios`. No application logic changes are required.
+Then in `android/app/build.gradle.kts`, load the properties and set
+`signingConfig = signingConfigs.getByName("release")`.
 
----
+**Back up the keystore.** Losing it prevents future Play Store updates to the same listing.
+
+### 5.3 Play Store bundle
+
+```bash
+flutter build appbundle --release --dart-define=API_URL="https://api.auracare.app"
+# → build/app/outputs/bundle/release/app-release.aab
+```
+
+Upload the `.aab`, not the APK, to the Play Console.
+
+### 5.4 Pointing the app at your API
+
+The base URL resolves in this order:
+
+1. `--dart-define=API_URL=...` (used at build time, baked in)
+2. `http://10.0.2.2:4000` on Android (emulator → host)
+3. `http://localhost:4000` elsewhere
+
+For release builds always pass `--dart-define=API_URL=https://api.auracare.app`.
+
+### 5.5 iOS (later)
+
+The app is platform-neutral Flutter. To ship iOS you need Xcode on macOS and an Apple Developer
+account:
+
+```bash
+cd apps/mobile
+flutter build ios --release --dart-define=API_URL="https://api.auracare.app"
+```
+
+No Dart changes are required. `flutter_secure_storage` maps to the iOS Keychain automatically.
 
 ## 6. Connecting payments (when pricing is approved)
 

@@ -11,7 +11,7 @@
     "dev:api": "pnpm --filter @auracare/api dev",
     "dev:website": "pnpm --filter @auracare/website dev",
     "dev:admin": "pnpm --filter @auracare/admin dev",
-    "dev:mobile": "pnpm --filter @auracare/mobile start",
+    "dev:mobile": "cd apps/mobile && flutter run",
     "db:generate": "pnpm --filter @auracare/database generate",
     "db:migrate": "pnpm --filter @auracare/database migrate",
     "db:deploy": "pnpm --filter @auracare/database deploy",
@@ -21,7 +21,10 @@
     "test:watch": "pnpm --filter @auracare/api test:watch",
     "typecheck": "pnpm -r typecheck",
     "lint": "pnpm -r lint",
-    "format": "prettier --write \"**/*.{ts,tsx,md,json}\""
+    "format": "prettier --write \"**/*.{ts,tsx,md,json}\"",
+    "mobile:analyze": "cd apps/mobile && flutter analyze",
+    "mobile:test": "cd apps/mobile && flutter test",
+    "mobile:build": "cd apps/mobile && flutter build apk --release"
   },
   "devDependencies": {
     "prettier": "^3.6.2",

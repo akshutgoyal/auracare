@@ -1,0 +1,496 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+
+import '../../core/providers.dart';
+import '../../core/support_mode.dart';
+import '../../core/theme.dart';
+import '../../widgets/aura_widgets.dart';
+import '../feed/feed_screen.dart';
+import '../post/post_screen.dart';
+
+class HomeScreen extends ConsumerWidget {
+  const HomeScreen({super.key});
+
+  String _greeting() {
+    final hour = DateTime.now().hour;
+    if (hour < 12) return 'Good morning';
+    if (hour < 17) return 'Good afternoon';
+    return 'Good evening';
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final auth = ref.watch(authProvider);
+    final dashboard = ref.watch(dashboardProvider);
+    final feed = ref.watch(feedProvider);
+    final user = auth.user;
+
+    return SafeArea(
+      bottom: false,
+      child: RefreshIndicator(
+        color: AuraColors.lavenderDeep,
+        onRefresh: () async {
+          ref.invalidate(dashboardProvider);
+          ref.invalidate(feedProvider);
+          await ref.read(dashboardProvider.future);
+        },
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            AuraSpace.lg,
+            AuraSpace.lg,
+            AuraSpace.lg,
+            AuraSpace.xxxl,
+          ),
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(_greeting().toUpperCase(), style: AuraText.eyebrow),
+                      const SizedBox(height: 2),
+                      Text(
+                        user?.displayName.split(' ').first ?? 'there',
+                        style: AuraText.h1,
+                      ),
+                    ],
+                  ),
+                ),
+                _NotificationBell(
+                  count: dashboard.value?.unreadNotifications ?? 0,
+                  onTap: () => _openNotifications(context),
+                ),
+              ],
+            ),
+            const SizedBox(height: AuraSpace.lg),
+
+            // AuraCheck hero
+            AuraCard(
+              color: AuraColors.lavenderDeep,
+              borderColor: AuraColors.lavenderDeep,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'AURACHECK',
+                          style: AuraText.eyebrow.copyWith(
+                            color: Colors.white.withValues(alpha: 0.65),
+                          ),
+                        ),
+                        const SizedBox(height: AuraSpace.xs),
+                        Text(
+                          dashboard.value?.checkedInToday == true
+                              ? 'You checked in today.'
+                              : 'How are you, really?',
+                          style: AuraText.h2.copyWith(color: Colors.white),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          dashboard.value?.checkedInToday == true
+                              ? 'No streaks to keep. Come back when it is useful.'
+                              : 'A quiet two-minute reflection. Just for you.',
+                          style: AuraText.small.copyWith(
+                            color: Colors.white.withValues(alpha: 0.82),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(
+                    Icons.wb_sunny_rounded,
+                    size: 42,
+                    color: Colors.white.withValues(alpha: 0.5),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AuraSpace.md),
+
+            // Stats
+            dashboard.when(
+              loading: () => const Row(
+                children: [
+                  Expanded(child: AuraSkeleton(height: 92)),
+                  SizedBox(width: AuraSpace.md),
+                  Expanded(child: AuraSkeleton(height: 92)),
+                  SizedBox(width: AuraSpace.md),
+                  Expanded(child: AuraSkeleton(height: 92)),
+                ],
+              ),
+              error: (_, _) => const AuraErrorBanner(
+                'We could not load your summary just now.',
+              ),
+              data: (data) => Row(
+                children: [
+                  _StatTile(
+                    icon: Icons.auto_awesome_outlined,
+                    value: '${data.auraPoints}',
+                    label: 'AuraPoints',
+                  ),
+                  const SizedBox(width: AuraSpace.md),
+                  _StatTile(
+                    icon: Icons.people_outline_rounded,
+                    value: '${data.circlesJoined}',
+                    label: 'Circles',
+                  ),
+                  const SizedBox(width: AuraSpace.md),
+                  _StatTile(
+                    icon: Icons.calendar_today_outlined,
+                    value: '${data.upcomingAppointments}',
+                    label: 'Sessions',
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AuraSpace.md),
+
+            // Membership
+            dashboard.maybeWhen(
+              data: (data) {
+                final isPlus = data.membershipTier == 'plus';
+                return AuraCard(
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              isPlus ? 'AuraCare Plus' : 'AuraCare Free',
+                              style: AuraText.h3,
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              isPlus
+                                  ? 'Workshops, guided activities and specialist access included.'
+                                  : 'All essential safety features are included, always.',
+                              style: AuraText.small,
+                            ),
+                            const SizedBox(height: AuraSpace.xs),
+                            Text(data.pricingLabel, style: AuraText.tiny),
+                          ],
+                        ),
+                      ),
+                      AuraBadge(
+                        isPlus ? 'Plus' : 'Free',
+                        tone: isPlus ? AuraBadgeTone.lavender : AuraBadgeTone.neutral,
+                      ),
+                    ],
+                  ),
+                );
+              },
+              orElse: () => const SizedBox.shrink(),
+            ),
+            const SizedBox(height: AuraSpace.xl),
+
+            Row(
+              children: [
+                Expanded(child: Text('Recent in your circles', style: AuraText.h3)),
+                TextButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(builder: (_) => const FeedScreen()),
+                  ),
+                  child: const Text(
+                    'See all',
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: AuraColors.lavenderDeep,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AuraSpace.sm),
+
+            feed.when(
+              loading: () => const Column(
+                children: [
+                  AuraSkeleton(height: 110),
+                  SizedBox(height: AuraSpace.md),
+                  AuraSkeleton(height: 110),
+                ],
+              ),
+              error: (_, _) => const AuraErrorBanner(
+                'Your feed is unavailable right now.',
+              ),
+              data: (page) {
+                if (page.items.isEmpty) {
+                  return const AuraEmptyState(
+                    title: 'Your feed is quiet',
+                    description:
+                        'Join a circle to see what people are sharing.',
+                  );
+                }
+                return Column(
+                  children: [
+                    for (final post in page.items.take(4)) ...[
+                      AuraCard(
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute<void>(
+                            builder: (_) => PostScreen(postId: post.id),
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    post.communityName,
+                                    style: AuraText.tiny.copyWith(
+                                      color: AuraColors.lavenderDeep,
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                ),
+                                AuraBadge(
+                                  SupportPreference.fromValue(post.supportPreference)
+                                      .shortLabel,
+                                  tone: AuraBadgeTone.neutral,
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: AuraSpace.sm),
+                            Text(
+                              post.title,
+                              style: AuraText.h3,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              post.body,
+                              style: AuraText.small,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: AuraSpace.sm),
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.chat_bubble_outline,
+                                  size: 13,
+                                  color: AuraColors.muted,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  '${post.commentCount}',
+                                  style: AuraText.tiny,
+                                ),
+                                const SizedBox(width: AuraSpace.md),
+                                Icon(
+                                  Icons.favorite_border,
+                                  size: 13,
+                                  color: AuraColors.muted,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  '${post.likeCount} appreciations',
+                                  style: AuraText.tiny,
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: AuraSpace.md),
+                    ],
+                  ],
+                );
+              },
+            ),
+            const SizedBox(height: AuraSpace.lg),
+            Text(
+              kEmergencyDisclaimer,
+              style: AuraText.tiny,
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _openNotifications(BuildContext context) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const NotificationsScreen()),
+    );
+  }
+}
+
+class _StatTile extends StatelessWidget {
+  const _StatTile({
+    required this.icon,
+    required this.value,
+    required this.label,
+  });
+
+  final IconData icon;
+  final String value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: AuraCard(
+        padding: const EdgeInsets.all(AuraSpace.md),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(icon, size: 18, color: AuraColors.lavenderDeep),
+            const SizedBox(height: AuraSpace.sm),
+            Text(value, style: AuraText.h2),
+            Text(label, style: AuraText.tiny),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _NotificationBell extends StatelessWidget {
+  const _NotificationBell({required this.count, required this.onTap});
+
+  final int count;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AuraRadius.pill),
+      child: Container(
+        width: 44,
+        height: 44,
+        decoration: BoxDecoration(
+          color: AuraColors.white,
+          shape: BoxShape.circle,
+          border: Border.all(color: AuraColors.lavenderBorder),
+        ),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            const Icon(Icons.notifications_outlined, size: 20, color: AuraColors.plum),
+            if (count > 0)
+              Positioned(
+                top: 8,
+                right: 8,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  constraints: const BoxConstraints(minWidth: 15),
+                  height: 15,
+                  decoration: const BoxDecoration(
+                    color: AuraColors.danger,
+                    borderRadius: BorderRadius.all(Radius.circular(8)),
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    '$count',
+                    style: const TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 8.5,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Notifications list, reachable from the home header.
+class NotificationsScreen extends ConsumerWidget {
+  const NotificationsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final notifications = ref.watch(notificationsProvider);
+
+    return Scaffold(
+      backgroundColor: AuraColors.lavenderFaint,
+      appBar: AppBar(title: const Text('Notifications')),
+      body: notifications.when(
+        loading: () => const Padding(
+          padding: EdgeInsets.all(AuraSpace.lg),
+          child: Column(
+            children: [
+              AuraSkeleton(height: 80),
+              SizedBox(height: AuraSpace.md),
+              AuraSkeleton(height: 80),
+            ],
+          ),
+        ),
+        error: (_, _) => const Padding(
+          padding: EdgeInsets.all(AuraSpace.lg),
+          child: AuraErrorBanner('We could not load your notifications.'),
+        ),
+        data: (items) {
+          if (items.isEmpty) {
+            return const Padding(
+              padding: EdgeInsets.all(AuraSpace.lg),
+              child: AuraEmptyState(
+                icon: Icons.notifications_none_rounded,
+                title: 'Nothing new',
+                description:
+                    'Announcements, appointment reminders and membership updates appear here.',
+              ),
+            );
+          }
+          return ListView.separated(
+            padding: const EdgeInsets.all(AuraSpace.lg),
+            itemCount: items.length,
+            separatorBuilder: (_, _) => const SizedBox(height: AuraSpace.md),
+            itemBuilder: (context, i) {
+              final n = items[i];
+              return AuraCard(
+                borderColor: n.isRead ? null : AuraColors.lavenderMist,
+                color: n.isRead ? AuraColors.white : AuraColors.lavenderFaint,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        if (!n.isRead) ...[
+                          Container(
+                            width: 6,
+                            height: 6,
+                            decoration: const BoxDecoration(
+                              color: AuraColors.lavenderDeep,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                        ],
+                        Expanded(child: Text(n.title, style: AuraText.h3)),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(n.body, style: AuraText.small),
+                    const SizedBox(height: AuraSpace.xs),
+                    Text(
+                      '${n.type.replaceAll('_', ' ')} · '
+                      '${DateFormat('d MMM · HH:mm').format(n.createdAt)}',
+                      style: AuraText.tiny,
+                    ),
+                  ],
+                ),
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}

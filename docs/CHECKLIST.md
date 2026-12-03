@@ -16,7 +16,7 @@ done (unsafe or unverifiable)
 
 ## 2. Technology stack
 
-- ✅ React Native + Expo + TypeScript + Expo Router + React Query + SecureStore
+- ✅ Flutter 3.50 + Dart 3 + Riverpod + flutter_secure_storage
 - ✅ Next.js + TypeScript + Tailwind (website and admin)
 - ✅ Recharts for admin analytics
 - ✅ Node/Express/TypeScript REST API
@@ -38,7 +38,7 @@ done (unsafe or unverifiable)
 ## 4. Mobile application
 
 - ✅ Registration, login, logout, forgot password
-- ✅ Secure session management (SecureStore + automatic refresh)
+- ✅ Secure session management (OS keystore + automatic refresh with rotation)
 - ✅ Profile creation, age-band derivation
 - ✅ Under-18 guardian email requirement; under-13 refused
 - ✅ Support/care guidance and consent at registration
@@ -106,7 +106,7 @@ done (unsafe or unverifiable)
 
 - ✅ bcrypt (cost 12) password hashing
 - ✅ HTTPS assumed at the edge; `trust proxy` configured
-- ✅ Secure token storage (httpOnly cookie web / SecureStore mobile)
+- ✅ Secure token storage (httpOnly cookie web / secure storage mobile)
 - ✅ RBAC middleware on all protected routes
 - ✅ Zod input validation everywhere
 - ✅ Rate limiting (global, auth, registration, writes, reports)
@@ -215,7 +215,7 @@ done (unsafe or unverifiable)
 | Payment provider | Pricing unapproved per brief; structure ready, no invented amounts. |
 | Cloudinary uploads | Requires an account. Env vars read; route not wired. |
 | In-app password reset | The reset token flow intentionally lands on the website. |
-| Signed APK | Requires EAS account or Android SDK. Bundle export verified. |
+| Signed APK for Play Store | Builds locally; distribution needs your own upload keystore. |
 | Google Forms API | Brief said CSV first, no Google account assumed. CSV import implemented. |
 
 ---

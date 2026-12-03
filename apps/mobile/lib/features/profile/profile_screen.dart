@@ -1,0 +1,395 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+
+import '../../core/auth_constants.dart';
+import '../../core/providers.dart';
+import '../../core/support_mode.dart';
+import '../../core/theme.dart';
+import '../../widgets/aura_widgets.dart';
+
+class ProfileScreen extends ConsumerWidget {
+  const ProfileScreen({super.key});
+
+  Future<void> _confirmSignOut(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AuraColors.white,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AuraRadius.lg),
+        ),
+        title: const Text(
+          'Sign out?',
+          style: TextStyle(fontFamily: 'Inter', fontWeight: FontWeight.w600),
+        ),
+        content: const Text(
+          'You can sign back in anytime — your account is the same on the website.',
+          style: TextStyle(fontFamily: 'Inter', fontSize: 13, height: 1.5),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Stay'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text(
+              'Sign out',
+              style: TextStyle(color: AuraColors.danger),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      await ref.read(authProvider.notifier).signOut();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final auth = ref.watch(authProvider);
+    final profile = ref.watch(profileProvider);
+    final points = ref.watch(pointsProvider);
+    final membership = ref.watch(membershipProvider);
+    final notifications = ref.watch(notificationsProvider);
+    final appointments = ref.watch(appointmentsProvider);
+    final specialists = ref.watch(specialistsProvider);
+
+    final user = auth.user;
+    final data = profile.value;
+    final isPlus = data?.membershipTier == 'plus' ||
+        membership.value?.tier == 'plus';
+
+    return Scaffold(
+      backgroundColor: AuraColors.lavenderFaint,
+      appBar: AppBar(title: const Text('You')),
+      body: RefreshIndicator(
+        color: AuraColors.lavenderDeep,
+        onRefresh: () async {
+          ref.invalidate(profileProvider);
+          ref.invalidate(pointsProvider);
+          ref.invalidate(membershipProvider);
+          ref.invalidate(notificationsProvider);
+          ref.invalidate(appointmentsProvider);
+          await ref.read(profileProvider.future);
+        },
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(
+            AuraSpace.lg,
+            AuraSpace.sm,
+            AuraSpace.lg,
+            AuraSpace.xxxl,
+          ),
+          children: [
+            // Identity
+            AuraCard(
+              child: Row(
+                children: [
+                  AuraAvatar(
+                    name: data?.displayName ?? user?.displayName ?? 'A',
+                    size: 56,
+                  ),
+                  const SizedBox(width: AuraSpace.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          data?.displayName ?? user?.displayName ?? 'Member',
+                          style: AuraText.h2,
+                        ),
+                        Text(user?.email ?? '', style: AuraText.tiny),
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          children: [
+                            AuraBadge(
+                              isPlus ? 'AuraPlus' : 'Free',
+                              tone: isPlus
+                                  ? AuraBadgeTone.lavender
+                                  : AuraBadgeTone.neutral,
+                            ),
+                            AuraBadge(
+                              ageBandLabel(
+                                data?.ageBand ?? user?.ageBand ?? 'adult',
+                              ),
+                              tone: AuraBadgeTone.neutral,
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AuraSpace.md),
+
+            // AuraPoints
+            AuraCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${points.value?.balance ?? data?.pointsBalance ?? 0}',
+                              style: AuraText.display,
+                            ),
+                            Text(
+                              'AuraPoints · earned for kindness',
+                              style: AuraText.small,
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Icon(
+                        Icons.auto_awesome,
+                        size: 26,
+                        color: AuraColors.lavender,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: AuraSpace.md),
+                  if (points.value?.badges.isNotEmpty ?? false) ...[
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final badge in points.value!.badges)
+                          AuraBadge(badge.name),
+                      ],
+                    ),
+                    const SizedBox(height: AuraSpace.md),
+                  ] else
+                    Text(
+                      'Badges appear when you contribute kindly.',
+                      style: AuraText.small,
+                    ),
+                  if (points.value?.policy.isNotEmpty ?? false)
+                    Text(
+                      points.value!.policy,
+                      style: AuraText.tiny,
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AuraSpace.md),
+
+            // Membership
+            AuraCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  AuraSectionTitle(
+                    title: 'Membership',
+                    subtitle: isPlus
+                        ? 'AuraPlus is active on your account.'
+                        : 'All essential safety features are free.',
+                  ),
+                  const SizedBox(height: AuraSpace.sm),
+                  Text(
+                    membership.value?.pricingLabel ??
+                        'Pricing to be announced',
+                    style: AuraText.tiny,
+                  ),
+                  if (membership.value?.features.isNotEmpty ?? false) ...[
+                    const SizedBox(height: AuraSpace.md),
+                    for (final feature
+                        in membership.value!.features.take(5))
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 3),
+                        child: Text('· $feature', style: AuraText.small),
+                      ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: AuraSpace.md),
+
+            // Specialist support
+            AuraCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const AuraSectionTitle(
+                    title: 'Specialist support',
+                    subtitle: 'Professional sessions open after verification.',
+                  ),
+                  const SizedBox(height: AuraSpace.sm),
+                  Text(
+                    specialists.value?.bookingNotice ??
+                        'Specialist sessions are not yet open.',
+                    style: AuraText.small,
+                  ),
+                  const SizedBox(height: AuraSpace.md),
+                  if (specialists.value?.items.isNotEmpty ?? false)
+                    for (final specialist
+                        in specialists.value!.items.take(3))
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: AuraSpace.sm),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    specialist.displayName,
+                                    style: AuraText.small.copyWith(
+                                      color: AuraColors.plum,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  Text(
+                                    specialist.headline,
+                                    style: AuraText.tiny,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            AuraBadge(
+                              specialist.isDemo ? 'Demo' : 'Verified',
+                              tone: specialist.isDemo
+                                  ? AuraBadgeTone.warning
+                                  : AuraBadgeTone.success,
+                            ),
+                          ],
+                        ),
+                      )
+                  else
+                    Text(
+                      'No specialist profiles published yet.',
+                      style: AuraText.small,
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AuraSpace.md),
+
+            // Appointments
+            AuraCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const AuraSectionTitle(title: 'Your appointments'),
+                  const SizedBox(height: AuraSpace.sm),
+                  if (appointments.value?.isNotEmpty ?? false)
+                    for (final appointment in appointments.value!)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: AuraSpace.sm),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    appointment.specialistName,
+                                    style: AuraText.small.copyWith(
+                                      color: AuraColors.plum,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  Text(
+                                    DateFormat('d MMM · HH:mm')
+                                        .format(appointment.startsAt),
+                                    style: AuraText.tiny,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            AuraBadge(
+                              statusLabel(appointment.status),
+                              tone: AuraBadgeTone.neutral,
+                            ),
+                          ],
+                        ),
+                      )
+                  else
+                    Text('No appointments booked.', style: AuraText.small),
+                ],
+              ),
+            ),
+            const SizedBox(height: AuraSpace.md),
+
+            // Notifications
+            AuraCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const AuraSectionTitle(title: 'Notifications'),
+                  const SizedBox(height: AuraSpace.sm),
+                  if (notifications.value?.isNotEmpty ?? false)
+                    for (final notification
+                        in notifications.value!.take(5))
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: AuraSpace.md),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              notification.title,
+                              style: AuraText.small.copyWith(
+                                color: AuraColors.plum,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(notification.body, style: AuraText.tiny),
+                          ],
+                        ),
+                      )
+                  else
+                    Text('Nothing new.', style: AuraText.small),
+                ],
+              ),
+            ),
+            const SizedBox(height: AuraSpace.md),
+
+            // Safety
+            AuraCard(
+              color: AuraColors.lilac,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const AuraSectionTitle(title: 'Safety & privacy'),
+                  const SizedBox(height: AuraSpace.sm),
+                  Text(
+                    'Private journals are encrypted and readable only by you. '
+                    'Blocking and reporting are free on every plan. AuraCare is not '
+                    'an emergency service and does not diagnose conditions.',
+                    style: AuraText.small,
+                  ),
+                  const SizedBox(height: AuraSpace.sm),
+                  Text(kEmergencyDisclaimer, style: AuraText.tiny),
+                ],
+              ),
+            ),
+            const SizedBox(height: AuraSpace.lg),
+
+            AuraButton(
+              label: 'Sign out',
+              variant: AuraButtonVariant.secondary,
+              onPressed: () => _confirmSignOut(context, ref),
+            ),
+            const SizedBox(height: AuraSpace.md),
+            Text(
+              'AuraCare ${AppInfo.version} · Flutter',
+              style: AuraText.tiny,
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

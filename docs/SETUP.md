@@ -7,7 +7,7 @@
 | Node.js | ≥ 20 (tested on 26) | |
 | pnpm | ≥ 9 (tested on 12) | `corepack enable && corepack prepare pnpm@latest --activate` |
 | Docker | any recent | For PostgreSQL, or use your own Postgres 16 |
-| Android Studio / Expo Go | optional | For running the mobile app |
+| Android Studio / a connected device | optional | For running the mobile app |
 
 ## 1. Install
 
@@ -61,7 +61,6 @@ ln -sf ../../.env packages/database/.env
 ln -sf ../../.env apps/api/.env
 cp .env apps/website/.env.local
 cp .env apps/admin/.env.local
-cp .env apps/mobile/.env.local
 ```
 
 ## 4. Database
@@ -93,7 +92,7 @@ Four terminals, or run them with a process manager:
 pnpm dev:api        # http://localhost:4000  · docs at /api/docs
 pnpm dev:website    # http://localhost:3000
 pnpm dev:admin      # http://localhost:3001
-pnpm dev:mobile     # Expo dev server
+cd apps/mobile && flutter run     # Flutter
 ```
 
 Verify:
@@ -103,29 +102,51 @@ curl localhost:4000/health
 python3 scripts/verify-integration.py   # 20 live cross-platform checks
 ```
 
-## 6. Run the mobile app
+## 6. Run the mobile app (Flutter)
 
-**Emulator (recommended).** Android emulators reach the host at `10.0.2.2`, which the client
-uses automatically when `EXPO_PUBLIC_API_URL` is unset.
+Prerequisites: Flutter 3.50+, Dart 3.14+, and an Android SDK with accepted licences.
 
 ```bash
+flutter doctor        # confirm the Android toolchain is healthy
 cd apps/mobile
-npx expo start --android
+flutter pub get
 ```
 
-**Physical device.** Both devices must be on the same network:
+**Emulator (recommended).** The client defaults to `http://10.0.2.2:4000` on Android, which is
+how an emulator reaches the host machine. No configuration needed.
 
 ```bash
-# .env.local or shell
-EXPO_PUBLIC_API_URL="http://192.168.1.20:4000"
+flutter emulators --launch <emulator_id>
+flutter run
 ```
 
-Then open the QR code in Expo Go, or run `npx expo start --tunnel`.
+**Physical device.** Pass your machine's LAN address — both devices must be on the same network:
+
+```bash
+flutter run --dart-define=API_URL="http://192.168.1.20:4000"
+```
 
 **Web preview (fastest smoke test).**
 
 ```bash
-cd apps/mobile && npx expo start --web
+flutter run -d chrome
+```
+
+**Build an installable APK.**
+
+```bash
+flutter build apk --release --dart-define=API_URL="https://api.auracare.app"
+# → build/app/outputs/flutter-apk/app-release.apk
+```
+
+A debug APK (`flutter build apk --debug`) allows cleartext HTTP so it can reach a local API;
+release builds are HTTPS-only by manifest.
+
+**Static analysis and tests.**
+
+```bash
+flutter analyze       # expect "No issues found!"
+flutter test          # 16 widget and contract tests
 ```
 
 ## 7. Tests
@@ -147,7 +168,7 @@ pnpm approve-builds --all
 
 **Prisma client not found** — `pnpm db:generate`.
 
-**Metro cannot resolve a React Native peer** — confirm `nodeLinker: hoisted` is present in
+**Metro cannot resolve a Flutter peer** — confirm `nodeLinker: hoisted` is present in
 `pnpm-workspace.yaml`, delete `node_modules`, and reinstall.
 
 **CORS errors from the mobile app** — the API allows LAN origins in development; check

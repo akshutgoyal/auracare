@@ -8,12 +8,13 @@
 ```
 ┌──────────────────────┐   ┌──────────────────────┐   ┌──────────────────────┐
 │  AuraCare Mobile     │   │  AuraCare Website    │   │  AuraCare Admin      │
-│  React Native/Expo   │   │  Next.js 15 (app)    │   │  Next.js 15 (app)    │
+│  Flutter 3 / Dart    │   │  Next.js 15 (app)    │   │  Next.js 15 (app)    │
 │  Android-first       │   │  Public + member     │   │  Role-based portal   │
 └──────────┬───────────┘   └──────────┬───────────┘   └──────────┬───────────┘
            │                          │                          │
-           │   Bearer access token    │  Bearer + httpOnly       │  Bearer access token
-           │   SecureStore refresh    │  refresh cookie          │  (staff roles only)
+           │  Bearer access token     │  Bearer access token     │  Bearer access
+           │  refresh in OS keystore  │  refresh in httpOnly     │  token (staff
+           │  (flutter_secure_storage)│  SameSite cookie         │  roles only)
            └──────────────┬───────────┴──────────────┬───────────┘
                           ▼                          ▼
                  ┌─────────────────────────────────────────┐
@@ -40,7 +41,7 @@ auracare/
 │   ├── api/               # Express + TypeScript REST API
 │   ├── website/           # Next.js public site + member dashboard
 │   ├── admin/             # Next.js staff/specialist control panel
-│   └── mobile/            # React Native (Expo Router)
+│   └── mobile/            # Flutter (Riverpod + Material 3)
 ├── packages/
 │   ├── database/          # Prisma schema, migrations, seed
 │   ├── shared-types/      # Domain + API contract types
@@ -60,7 +61,7 @@ auracare/
 | Access token | JWT, 15-minute TTL, `sub` + `role` + `type: "access"` |
 | Refresh token | JWT carrying `jti` + `familyId`; **only its SHA-256 hash is stored** |
 | Web transport | Access token in memory/localStorage; refresh token in an `httpOnly`, `SameSite=Lax`, path-scoped cookie |
-| Mobile transport | Access + refresh in `expo-secure-store` (OS keychain / keystore) |
+| Mobile transport | Access + refresh in `flutter_secure_storage` (OS keychain / keystore) |
 | Rotation | Every refresh rotates the token and marks the old one `replacedByHash` |
 | Reuse detection | Presenting a rotated token revokes the **entire token family** and writes an audit entry |
 | Password change | Revokes every refresh token for that user |
@@ -69,6 +70,22 @@ auracare/
 Login responses are identical whether or not an account exists, and failed-attempt counters
 with temporary lockout prevent credential stuffing. `forgot-password` always returns the same
 message.
+
+### 3.1 Flutter client architecture
+
+| Layer | Responsibility |
+|---|---|
+| `core/api.dart` | Single HTTP client. Token attach, 401 → refresh → retry, typed models for every endpoint |
+| `core/providers.dart` | Riverpod providers per resource; invalidated after every mutation so no screen shows stale data |
+| `core/theme.dart` | Design tokens mirroring the web palette (lavender/plum, Fraunces + Inter) |
+| `widgets/aura_widgets.dart` | Shared cards, buttons, badges, fields, notices, empty states |
+| `features/*` | One folder per surface: auth, home, circles, feed, compose, post, wellbeing, journal, profile |
+
+`TokenStore` takes a `TokenBackend`, so the OS keystore is used on devices while tests inject an
+in-memory backend. That keeps the auth path testable without platform channels.
+
+Sessions restore by reading secure storage and then validating against `GET /api/auth/me` — a
+revoked or suspended session never appears valid just because a token is cached locally.
 
 ## 4. Role-based access control
 
@@ -218,9 +235,15 @@ these states; the surrounding structure already exists.
 | Authentication | `apps/api/test/auth.test.ts` | Registration, minor rules, login enumeration resistance, refresh rotation + reuse, password reset invalidation, forged JWTs |
 | Privacy & RBAC | `apps/api/test/privacy.test.ts` | Age isolation (incl. mixed-audience closure), support preference enforcement, moderation removal, journal encryption and owner-only access, moderator/financial separation, specialist booking gates, blocking |
 | Integration | `apps/api/test/integration.test.ts` | Cross-client identity, moderation propagation, membership sync, availability sync, appointment visibility, content publishing, preference-aware broadcasts, survey import, honest stats |
+| Flutter widgets | `apps/mobile/test/widget_test.dart` | Button states, badges, fields, error banners, empty states, theme tokens |
+| Flutter contract | `apps/mobile/test/api_contract_test.dart` | Every Dart model parses the exact API payload shape; support/report enums match the backend |
+| Flutter live | `apps/mobile/test/live_api_test.dart` | Flutter client signs in, reads the dashboard, enforces age isolation, and round-trips an encrypted journal against the running API |
 
-**51 automated tests, all passing.** Plus `scripts/verify-integration.py` — **20 live checks**
-against the running stack.
+**81 automated tests, all passing** (51 API + 30 Flutter). Plus `scripts/verify-integration.py`
+— **20 live checks** against the running stack.
+
+The Flutter live suite skips automatically when the API is unreachable, so `flutter test` stays
+green offline while still proving the client works end to end when a server is available.
 
 ## 12. Known limitations (stated, not hidden)
 
@@ -233,5 +256,5 @@ against the running stack.
    wired in this build; avatars are URL-based.
 5. **Google integration for surveys** — CSV import only, as instructed. No Google account access
    is assumed.
-6. **APK** — `expo export` produces a verified Android bundle. An installable APK requires an
-   EAS account or a local Android SDK; instructions are in `DEPLOYMENT.md`.
+6. **APK signing** — release APKs and app bundles build locally and are verified. Production
+   distribution needs your own upload keystore; instructions are in `DEPLOYMENT.md`.
