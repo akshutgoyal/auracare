@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { AuraBlob, Badge, Button, Card, EmptyState } from "@auracare/ui";
+import { AuraBlob, Badge, Button, Card, EmptyState, Reveal, SectionHeading } from "@auracare/ui";
 import { PageHero } from "@/components/page-hero";
 import { api } from "@/lib/api";
 import { CalendarClock, GraduationCap, Languages, ShieldAlert, Users } from "lucide-react";
@@ -35,11 +35,12 @@ export default async function SpecialistsPage() {
       />
 
       <section className="aura-section pb-6">
+        <Reveal>
         <div
           className={`flex items-start gap-3 rounded-card border p-5 ${
             bookingsEnabled
               ? "border-sky-strong/25 bg-sky-soft/60"
-              : "border-border bg-secondary/40"
+              : "border-secondary-foreground/20 bg-secondary/40"
           }`}
         >
           <ShieldAlert className="mt-0.5 size-5 shrink-0 text-secondary-foreground" />
@@ -50,11 +51,17 @@ export default async function SpecialistsPage() {
             <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{bookingNotice}</p>
           </div>
         </div>
+        </Reveal>
       </section>
 
       <section className="aura-section pb-16">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-display text-2xl font-semibold text-foreground">Directory</h2>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="aura-label-sm">Demonstration directory</p>
+            <h2 className="mt-1 font-display text-2xl font-semibold text-foreground">
+              Meet the professionals
+            </h2>
+          </div>
           <p className="text-xs text-muted-foreground">
             {specialists.length} {specialists.length === 1 ? "profile" : "profiles"}
             {loadError ? " · couldn't reach the API" : ""}

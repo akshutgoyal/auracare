@@ -43,27 +43,42 @@ class HomeScreen extends ConsumerWidget {
             AuraSpace.xxxl,
           ),
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            AuraBackdrop(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
                     children: [
-                      Text(_greeting().toUpperCase(), style: AuraText.eyebrow),
-                      const SizedBox(height: 4),
-                      AuraGradientHeading(
-                        solid: 'Hello,',
-                        emphasis: user?.displayName.split(' ').first ?? 'there',
-                        style: AuraText.h1,
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            AuraEyebrow(_greeting()),
+                            const SizedBox(height: 10),
+                            AuraGradientHeading(
+                              solid: 'Hello,',
+                              emphasis:
+                                  '${user?.displayName.split(' ').first ?? 'there'}.',
+                              style: AuraText.h1,
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'You deserve to be heard.',
+                              style: AuraText.small.copyWith(
+                                fontStyle: FontStyle.italic,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      _NotificationBell(
+                        count: dashboard.value?.unreadNotifications ?? 0,
+                        onTap: () => _openNotifications(context),
                       ),
                     ],
                   ),
-                ),
-                _NotificationBell(
-                  count: dashboard.value?.unreadNotifications ?? 0,
-                  onTap: () => _openNotifications(context),
-                ),
-              ],
+                ],
+              ),
             ),
             const SizedBox(height: AuraSpace.lg),
 
@@ -151,19 +166,19 @@ class HomeScreen extends ConsumerWidget {
               ),
               data: (data) => Row(
                 children: [
-                  _StatTile(
+                  AuraStatTile(
                     icon: Icons.auto_awesome_outlined,
                     value: '${data.auraPoints}',
                     label: 'AuraPoints',
                   ),
                   const SizedBox(width: AuraSpace.md),
-                  _StatTile(
+                  AuraStatTile(
                     icon: Icons.people_outline_rounded,
                     value: '${data.circlesJoined}',
                     label: 'Circles',
                   ),
                   const SizedBox(width: AuraSpace.md),
-                  _StatTile(
+                  AuraStatTile(
                     icon: Icons.calendar_today_outlined,
                     value: '${data.upcomingAppointments}',
                     label: 'Sessions',
@@ -350,36 +365,6 @@ class HomeScreen extends ConsumerWidget {
   void _openNotifications(BuildContext context) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(builder: (_) => const NotificationsScreen()),
-    );
-  }
-}
-
-class _StatTile extends StatelessWidget {
-  const _StatTile({
-    required this.icon,
-    required this.value,
-    required this.label,
-  });
-
-  final IconData icon;
-  final String value;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    return Expanded(
-      child: AuraCard(
-        padding: const EdgeInsets.all(AuraSpace.md),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(icon, size: 18, color: AuraColors.accentForeground),
-            const SizedBox(height: AuraSpace.sm),
-            Text(value, style: AuraText.h2),
-            Text(label, style: AuraText.tiny),
-          ],
-        ),
-      ),
     );
   }
 }

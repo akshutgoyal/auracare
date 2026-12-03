@@ -11,12 +11,18 @@ export function PageHero({
   emphasis,
   description,
   children,
+  wide = false,
+  size = "md",
 }: {
   eyebrow: string;
   title: string;
   emphasis?: string;
   description?: string;
   children?: React.ReactNode;
+  /** Widens the text column so long headline pairs don't break awkwardly. */
+  wide?: boolean;
+  /** `lg` suits a short headline; `md` suits a two-line pair. */
+  size?: "md" | "lg";
 }) {
   return (
     <section className="relative overflow-hidden">
@@ -24,9 +30,15 @@ export function PageHero({
       <AuraBlob className="-right-32 -top-20 size-[26rem] bg-sky opacity-60" />
 
       <div className="aura-section relative py-16 sm:py-20">
-        <div className="max-w-3xl animate-fade-up">
+        <div className={wide ? "max-w-4xl animate-fade-up" : "max-w-3xl animate-fade-up"}>
           <AuraEyebrow>{eyebrow}</AuraEyebrow>
-          <h1 className="aura-heading mt-6 text-[2.35rem] leading-[1.06] sm:text-5xl lg:text-[3.5rem]">
+          <h1
+            className={
+              size === "lg"
+                ? "aura-heading mt-6 text-[2.5rem] leading-[1.05] sm:text-5xl lg:text-[3.6rem]"
+                : "aura-heading mt-6 text-[2.25rem] leading-[1.08] sm:text-[2.75rem] lg:text-[3.1rem]"
+            }
+          >
             {title}
             {emphasis ? (
               <>

@@ -1,96 +1,106 @@
 import Link from "next/link";
 import {
+  ArrowRight,
+  Check,
+  Compass,
+  Heart,
+  Layers,
+  Lock,
+  MessageCircle,
+  ShieldCheck,
+  Sparkles,
+  Sprout,
+  Star,
+  Users,
+} from "lucide-react";
+import {
   AuraBlob,
   AuraEyebrow,
-  AuraHeading,
   AuraIconTile,
   Badge,
   Button,
   Card,
+  Reveal,
+  SectionHeading,
+  StepCard,
 } from "@auracare/ui";
 
 const features = [
   {
     tag: "AuraCircles",
-    title: "Find Your People",
+    title: "Find your people",
     body: "Topic-based communities where you can talk openly with people who understand the same everyday pressures.",
     tone: "lavender" as const,
     href: "/explore",
-    icon: (
-      <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.7">
-        <circle cx="9" cy="8" r="3.2" />
-        <circle cx="17" cy="10" r="2.4" />
-        <path d="M3.5 19a5.5 5.5 0 0 1 11 0M15 19a4 4 0 0 1 5.5-3.4" strokeLinecap="round" />
-      </svg>
-    ),
+    icon: Users,
   },
   {
     tag: "Support Mode",
-    title: "Support That Fits",
-    body: "Say what you need before you post — to be heard, to get ideas, or to find resources. People respond accordingly.",
+    title: "Support that fits",
+    body: "Say what you need before you share — to be heard, to get ideas, or to find resources. People respond accordingly.",
     tone: "sky" as const,
     href: "/explore#support-mode",
-    icon: (
-      <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.7">
-        <path d="M20 11.5a7.5 7.5 0 0 1-10.9 6.7L4 19.5l1.3-4.3A7.5 7.5 0 1 1 20 11.5Z" strokeLinejoin="round" />
-      </svg>
-    ),
+    icon: MessageCircle,
   },
   {
-    tag: "AuraCheck",
-    title: "Pause. Reflect.",
-    body: "Private daily check-ins and gentle guided reflection. For your eyes only — never scored, never shared, never diagnosed.",
+    tag: "Pause, reflect, understand",
+    title: "AuraCheck",
+    body: "Private daily check-ins and gentle guided reflection to help you understand your day. For your eyes only.",
     tone: "accent" as const,
     href: "/explore#auracheck",
-    icon: (
-      <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.7">
-        <path d="M12 3.5c3.4 3 5 5.7 5 8.3a5 5 0 0 1-10 0c0-2.6 1.6-5.3 5-8.3Z" strokeLinejoin="round" />
-        <path d="M12 11v5M9.5 13.5h5" strokeLinecap="round" />
-      </svg>
-    ),
+    icon: Sprout,
   },
   {
-    tag: "AuraPoints",
-    title: "Celebrate Kindness",
-    body: "Earn recognition for supportive replies and constructive contribution — never for oversharing or time spent online.",
+    tag: "Celebrate kindness",
+    title: "AuraPoints",
+    body: "Recognition for supportive replies and constructive contribution — never for oversharing or time spent online.",
     tone: "lavender" as const,
     href: "/explore#aurapoints",
-    icon: (
-      <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.7">
-        <path d="M12 3.5l2.4 5 5.5.8-4 3.9.9 5.4-4.8-2.6-4.8 2.6.9-5.4-4-3.9 5.5-.8L12 3.5Z" strokeLinejoin="round" />
-      </svg>
-    ),
+    icon: Star,
   },
   {
-    tag: "AuraPlus",
-    title: "Make It Personal",
-    body: "Optional premium resources, guided collections and specialist sessions. Essential safety features stay free, always.",
+    tag: "Make your experience personal",
+    title: "AuraPlus",
+    body: "An optional premium membership with extra guided resources, workshops and specialist access.",
     tone: "sky" as const,
     href: "/auraplus",
-    icon: (
-      <svg viewBox="0 0 24 24" className="size-6" fill="none" stroke="currentColor" strokeWidth="1.7">
-        <path d="M12 4l1.7 4.6 4.8 1.7-4.8 1.7L12 16.6l-1.7-4.6L5.5 10.3l4.8-1.7L12 4Z" strokeLinejoin="round" />
-        <path d="M18.5 15.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8.8-2.2Z" strokeLinejoin="round" />
-      </svg>
-    ),
+    icon: Sparkles,
   },
 ];
 
 const steps = [
   {
-    n: "01",
-    title: "Find Your Space",
-    body: "Choose an AuraCircle that matches what you are carrying. Every circle is age-appropriate and moderated.",
+    step: "01",
+    title: "Find your space",
+    body: "Explore AuraCircles and choose a topic that feels relevant to you.",
   },
   {
-    n: "02",
-    title: "Share Your Thoughts",
-    body: "Say what you need from the conversation first. Then share at your own pace, as much or as little as you want.",
+    step: "02",
+    title: "Share your thoughts",
+    body: "Express yourself at your own pace and select the kind of support you prefer.",
   },
   {
-    n: "03",
-    title: "Connect and Grow",
-    body: "Give and receive support, reflect privately in AuraCheck, and grow alongside people who get it.",
+    step: "03",
+    title: "Connect and grow",
+    body: "Engage respectfully, learn from others and discover new perspectives.",
+  },
+];
+
+const values = [
+  {
+    icon: Heart,
+    title: "Empathy",
+    body: "Every person deserves understanding and respect.",
+  },
+  {
+    icon: Layers,
+    title: "Connection",
+    body: "Shared experiences can help people feel less alone.",
+  },
+  {
+    icon: ShieldCheck,
+    title: "Safety",
+    body: "A supportive community begins with trust, privacy and responsible participation.",
   },
 ];
 
@@ -101,7 +111,7 @@ const faqs = [
   },
   {
     q: "Who can see my journal entries?",
-    a: "Only you. Journal entries are encrypted, excluded from every analytics surface, and never visible to moderators or administrators. No one at AuraCare reads them.",
+    a: "Only you. Journal entries are encrypted, excluded from every analytics surface, and never visible to moderators or administrators.",
   },
   {
     q: "How do you keep younger members safe?",
@@ -122,85 +132,102 @@ export default function HomePage() {
     <>
       {/* ── Hero ───────────────────────────────────────────── */}
       <section className="relative overflow-hidden">
-        <AuraBlob className="-left-40 -top-32 size-[34rem] bg-lavender" />
-        <AuraBlob className="-right-32 top-10 size-[30rem] bg-sky" />
-        <AuraBlob className="bottom-0 left-1/3 size-[24rem] bg-accent opacity-60" />
+        <AuraBlob className="-left-40 -top-40 size-[36rem] bg-lavender" />
+        <AuraBlob className="-right-32 top-0 size-[30rem] bg-sky opacity-70" />
+        <AuraBlob className="bottom-0 left-1/3 size-[22rem] bg-accent opacity-60" />
 
-        <div className="aura-section relative grid items-center gap-14 py-16 lg:grid-cols-[1.18fr_0.92fr] lg:gap-8 lg:py-24">
+        <div className="aura-section relative grid items-center gap-12 pb-14 pt-12 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10 lg:pb-20 lg:pt-16">
           <div className="animate-fade-up">
-            <AuraEyebrow>Peer support &amp; wellbeing</AuraEyebrow>
+            <AuraEyebrow>You deserve to be heard</AuraEyebrow>
 
-            <h1 className="aura-heading mt-6 text-balance text-[2.6rem] leading-[1.05] sm:text-[3.25rem] lg:text-[3.4rem]">
+            <h1 className="aura-heading mt-6 max-w-[34rem] text-balance text-[2.4rem] leading-[1.06] sm:text-[3rem] lg:text-[3.15rem]">
               Your feelings matter.
-              <br className="hidden sm:block" />{" "}
-              <em className="text-aura italic">You deserve to be heard.</em>
+              <br />
+              <em className="text-aura italic">Your voice deserves space.</em>
             </h1>
 
-            <p className="mt-6 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-              AuraCare is a warm, moderated space where young people can share what is really going
-              on — and find others who understand. No judgement. No pressure to perform.
+            <p className="mt-6 max-w-lg text-[15px] leading-relaxed text-muted-foreground sm:text-base">
+              AuraCare is a warm, moderated space where young people can share what is really
+              going on — and find others who truly understand. No judgement, no pressure.
             </p>
 
-            <div className="mt-9 flex flex-wrap items-center gap-3">
-              <Button asChild size="lg" className="w-full sm:w-auto">
+            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+              <Button asChild size="lg">
                 <Link href="/signup">
                   Get started free
-                  <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2.2">
-                    <path d="M5 12h13M13 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
+                  <ArrowRight className="size-4" />
                 </Link>
               </Button>
-              <Button asChild size="lg" variant="secondary" className="w-full sm:w-auto">
-                <Link href="/explore">See how it works</Link>
+              <Button asChild size="lg" variant="secondary">
+                <Link href="/explore">Explore AuraCare</Link>
               </Button>
             </div>
 
-            <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-xs font-medium text-muted-foreground">
-              {["Free to join", "Age-appropriate spaces", "Report & block everywhere"].map((t) => (
-                <span key={t} className="inline-flex items-center gap-1.5">
-                  <svg viewBox="0 0 24 24" className="size-4 text-sky-strong" fill="none" stroke="currentColor" strokeWidth="2.4">
-                    <path d="M4.5 12.5l5 5 10-11" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                  {t}
-                </span>
-              ))}
-            </div>
+            <p className="mt-7 inline-flex items-center gap-2 text-xs font-medium text-muted-foreground">
+              <Sprout className="size-4 text-sky-strong" aria-hidden />
+              A supportive community. A space to be a person, not a project.
+            </p>
           </div>
 
-          {/* Floating preview stack */}
-          <div className="relative mx-auto w-full max-w-md lg:mx-0">
-            <div className="aura-glass animate-float relative z-10 p-5">
-              <div className="flex items-center gap-3">
-                <span className="flex size-10 items-center justify-center rounded-full bg-lavender-soft text-sm font-semibold text-accent-foreground">
-                  QC
-                </span>
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-foreground">QuietComet</p>
-                  <p className="text-[11px] text-muted-foreground">Academic Pressure · just now</p>
+          {/* Preview stack */}
+          <div className="relative mx-auto w-full max-w-[26rem] lg:mx-0">
+            <div className="relative overflow-hidden rounded-hero border border-white/70 bg-card shadow-card">
+              <div
+                aria-hidden
+                className="absolute inset-0 bg-aura-soft opacity-90"
+              />
+              <div className="relative p-5">
+                <div className="flex items-start justify-between gap-3">
+                  <AuraEyebrow>Support mode</AuraEyebrow>
+                  <Badge tone="sky">Demo preview</Badge>
                 </div>
-                <Badge tone="lavender" className="ml-auto shrink-0">
-                  Just listen
-                </Badge>
-              </div>
-              <p className="mt-4 text-sm leading-relaxed text-foreground/85">
-                Exams are two weeks away and I feel like everyone else has it together except me.
-                Just needed to say it somewhere.
-              </p>
-              <div className="mt-4 flex items-center gap-4 border-t border-border/70 pt-3 text-xs text-muted-foreground">
-                <span className="inline-flex items-center gap-1.5 font-medium text-primary">
-                  <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="1.9">
-                    <path d="M12 20s-7-4.4-7-9a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 4.6-7 9-7 9Z" strokeLinejoin="round" />
-                  </svg>
-                  Send support
-                </span>
-                <span>12 replies</span>
+                <p className="mt-4 font-display text-lg font-semibold leading-snug text-foreground">
+                  “That sounds really heavy. Thank you for sharing it here — you are not alone in
+                  feeling this way.”
+                </p>
+                <p className="mt-3 text-xs font-medium text-muted-foreground">
+                  An example of a peer reply
+                </p>
+
+                <div className="mt-5 space-y-2.5">
+                  {[
+                    { label: "Just listen", note: "Sometimes you simply want someone to hear you", active: true },
+                    { label: "Practical suggestions", note: "Thoughtful ideas and perspectives from peers" },
+                    { label: "Helpful resources", note: "Relevant information and trusted support services" },
+                  ].map((o) => (
+                    <div
+                      key={o.label}
+                      className={`flex items-start gap-3 rounded-lg border p-3 transition-colors ${
+                        o.active
+                          ? "border-primary/40 bg-lavender-soft/70"
+                          : "border-border/70 bg-card/70"
+                      }`}
+                    >
+                      <span
+                        className={`mt-0.5 flex size-5 items-center justify-center rounded-full ${
+                          o.active ? "bg-aura-primary text-primary-foreground" : "border border-border"
+                        }`}
+                        aria-hidden
+                      >
+                        {o.active ? <Check className="size-3" strokeWidth={3} /> : null}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-xs font-semibold text-foreground">{o.label}</p>
+                        <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
+                          {o.note}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
 
-            <div className="aura-card animate-float-slow relative z-20 -mt-3 -ml-3 mr-10 p-4 shadow-card sm:-ml-6 sm:mr-14">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted-foreground">
-                Today&apos;s check-in
-              </p>
+            <div className="aura-glass relative -mt-6 ml-4 p-4 shadow-card sm:-ml-6">
+              <div className="flex items-center justify-between gap-2">
+                <p className="aura-label-sm">Today&apos;s check-in</p>
+                <Sparkles className="size-3.5 text-primary" aria-hidden />
+              </div>
               <div className="mt-3 flex items-center justify-between gap-1">
                 {["Low", "Uneasy", "Okay", "Good", "Great"].map((m, i) => (
                   <div key={m} className="flex flex-1 flex-col items-center gap-1.5">
@@ -208,269 +235,330 @@ export default function HomePage() {
                       className={`size-2.5 rounded-full ${i === 2 ? "bg-aura-primary" : "bg-muted"}`}
                       aria-hidden
                     />
-                    <span className={`text-[10px] ${i === 2 ? "font-semibold text-foreground" : "text-muted-foreground"}`}>
+                    <span
+                      className={`text-[10px] ${
+                        i === 2 ? "font-semibold text-foreground" : "text-muted-foreground"
+                      }`}
+                    >
                       {m}
                     </span>
                   </div>
                 ))}
               </div>
-              <p className="mt-3 text-[11px] leading-relaxed text-muted-foreground">
-                Private to you. Never shared, never scored.
-              </p>
             </div>
           </div>
         </div>
       </section>
 
-      {/* ── Features ───────────────────────────────────────── */}
-      <section id="features" className="relative py-20 sm:py-24">
-        <div className="aura-section">
-          <div className="max-w-2xl">
-            <AuraEyebrow>What&apos;s inside</AuraEyebrow>
-            <AuraHeading className="mt-5" emphasis="really feel.">
-              Built for how you
-            </AuraHeading>
-            <p className="aura-prose mt-5 max-w-xl">
-              Five connected spaces — each designed to support a different part of the same journey.
-            </p>
-          </div>
+      {/* ── Welcome band ───────────────────────────────────── */}
+      <section className="aura-band">
+        <div className="aura-section aura-block-tight">
+          <Reveal>
+            <div className="mx-auto max-w-2xl text-center">
+              <AuraEyebrow>Welcome to AuraCare</AuraEyebrow>
+              <h2 className="aura-heading mt-5 text-balance text-[1.6rem] leading-snug sm:text-[2.1rem]">
+                Sometimes, all we need is{" "}
+                <em className="text-aura italic">someone who listens.</em>
+              </h2>
+              <p className="aura-lead mx-auto mt-4 max-w-xl">
+                AuraCare brings young people together in a supportive environment where they can
+                express themselves, share experiences and find comfort in knowing they are not
+                alone.
+              </p>
+              <p className="mt-5 font-display text-sm italic text-accent-foreground">
+                We believe that every voice matters and every feeling deserves to be acknowledged.
+              </p>
+            </div>
+          </Reveal>
+        </div>
+      </section>
 
-          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {features.map((f) => (
-              <Link key={f.tag} href={f.href} className="group">
-                <Card interactive className="h-full">
-                  <div className="flex items-start justify-between">
-                    <AuraIconTile tone={f.tone}>{f.icon}</AuraIconTile>
-                    <span className="text-[10px] font-semibold uppercase tracking-[0.15em] text-muted-foreground">
-                      {f.tag}
-                    </span>
-                  </div>
-                  <h3 className="mt-5 font-display text-xl font-semibold text-foreground">{f.title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{f.body}</p>
-                  <span className="mt-5 inline-flex items-center gap-1.5 text-xs font-semibold text-primary">
-                    Learn more
-                    <svg viewBox="0 0 24 24" className="size-3.5 transition-transform duration-300 group-hover:translate-x-1" fill="none" stroke="currentColor" strokeWidth="2.4">
-                      <path d="M5 12h13M13 6l6 6-6 6" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                  </span>
-                </Card>
-              </Link>
-            ))}
+      {/* ── Features ───────────────────────────────────────── */}
+      <section id="features">
+        <div className="aura-section aura-block">
+          <Reveal>
+            <SectionHeading
+              eyebrow="Our features"
+              title="Gentle tools for"
+              emphasis="everyday wellbeing"
+              description="Everything in AuraCare is designed to help you feel heard, supported and understood — at your own pace."
+            />
+          </Reveal>
+
+          <div className="mt-12 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+            {features.map((f, i) => {
+              const Icon = f.icon;
+              return (
+                <Reveal key={f.tag} delay={i * 60} className="h-full">
+                  <Link href={f.href} className="group block h-full">
+                    <Card interactive className="h-full">
+                      <AuraIconTile tone={f.tone}>
+                        <Icon className="size-5" aria-hidden />
+                      </AuraIconTile>
+                      <p className="aura-label-sm mt-5">{f.tag}</p>
+                      <h3 className="mt-1.5 font-display text-lg font-semibold text-foreground">
+                        {f.title}
+                      </h3>
+                      <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{f.body}</p>
+                      <span className="aura-link mt-5">
+                        Learn more
+                        <ArrowRight className="size-3.5" strokeWidth={2.5} aria-hidden />
+                      </span>
+                    </Card>
+                  </Link>
+                </Reveal>
+              );
+            })}
+
+            {/* Fills the 6th cell so the grid never leaves a hole. */}
+            <Reveal delay={300} className="h-full">
+              <div className="aura-card-muted flex h-full flex-col justify-between gap-4">
+                <div>
+                  <p className="aura-label-sm text-accent-foreground">Always free</p>
+                  <h3 className="mt-1.5 font-display text-lg font-semibold text-accent-foreground">
+                    Safety is never a paid feature
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-accent-foreground/75">
+                    Reporting, blocking, guidance and community access stay available to everyone,
+                    on every plan.
+                  </p>
+                </div>
+                <Link
+                  href="/safety"
+                  className="aura-link text-accent-foreground"
+                >
+                  Read our safety approach
+                  <ArrowRight className="size-3.5" strokeWidth={2.5} aria-hidden />
+                </Link>
+              </div>
+            </Reveal>
           </div>
         </div>
       </section>
 
       {/* ── How it works ───────────────────────────────────── */}
-      <section id="how" className="relative overflow-hidden py-20 sm:py-24">
-        <AuraBlob className="-left-40 top-10 size-[28rem] bg-sky opacity-50" />
-        <div className="aura-section relative">
-          <div className="mx-auto max-w-2xl text-center">
-            <AuraEyebrow>How AuraCare works</AuraEyebrow>
-            <AuraHeading className="mt-5" emphasis="on your terms.">
-              Three steps,
-            </AuraHeading>
-          </div>
+      <section id="how" className="aura-band">
+        <div className="aura-section aura-block">
+          <Reveal>
+            <SectionHeading eyebrow="How AuraCare works" title="Three simple steps" />
+          </Reveal>
 
-          <div className="mt-14 grid gap-6 md:grid-cols-3">
-            {steps.map((s) => (
-              <div key={s.n} className="relative">
-                <div className="aura-card h-full pt-8">
-                  <span className="font-display text-4xl font-semibold text-aura">{s.n}</span>
-                  <h3 className="mt-3 font-display text-xl font-semibold text-foreground">{s.title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{s.body}</p>
-                </div>
-              </div>
-            ))}
-          </div>
+          <Reveal delay={80}>
+            <ul className="mt-16 grid gap-6 md:grid-cols-3">
+              {steps.map((s, i) => (
+                <StepCard
+                  key={s.step}
+                  step={s.step}
+                  title={s.title}
+                  description={s.body}
+                  last={i === steps.length - 1}
+                />
+              ))}
+            </ul>
+          </Reveal>
+
+          <Reveal delay={140}>
+            <p className="mt-12 text-center font-display text-sm italic text-accent-foreground">
+              You do not have to have everything figured out to begin.
+            </p>
+          </Reveal>
         </div>
       </section>
 
-      {/* ── Membership ─────────────────────────────────────── */}
-      <section id="membership" className="py-20 sm:py-24">
-        <div className="aura-section">
-          <div className="mx-auto max-w-2xl text-center">
-            <AuraEyebrow>Membership</AuraEyebrow>
-            <AuraHeading className="mt-5" emphasis="never locked behind payment.">
-              Care stays free.
-            </AuraHeading>
-            <p className="aura-prose mt-5">
-              AuraPlus adds optional depth. It never removes safety, reporting or blocking from
-              anyone.
+      {/* ── Why AuraCare ───────────────────────────────────── */}
+      <section>
+        <div className="aura-section aura-block grid gap-10 lg:grid-cols-[1fr_1.05fr] lg:items-center lg:gap-14">
+          <Reveal>
+            <AuraEyebrow>Why AuraCare</AuraEyebrow>
+            <h2 className="aura-heading mt-5 text-balance text-[1.75rem] leading-[1.1] sm:text-[2.3rem]">
+              More than a platform.
+              <br />
+              <em className="text-aura italic">A space to be heard.</em>
+            </h2>
+            <p className="aura-lead mt-4 max-w-md">
+              AuraCare is built around three values, and we want to make everyday peer support more
+              accessible, approachable and meaningful for young people.
             </p>
-          </div>
+          </Reveal>
 
-          <div className="mt-12 grid gap-6 lg:grid-cols-2">
-            <Card className="relative flex flex-col">
-              <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-muted-foreground">
-                AuraCare Free
-              </span>
-              <p className="mt-3 font-display text-3xl font-semibold text-foreground">Free, always</p>
-              <ul className="mt-6 space-y-2.5 text-sm text-foreground/80">
-                {[
-                  "Selected AuraCircles communities",
-                  "Post, comment and send support",
-                  "Basic AuraCheck reflection",
-                  "Essential wellbeing resources",
-                  "All essential safety features",
-                ].map((i) => (
-                  <li key={i} className="flex items-start gap-2.5">
-                    <svg viewBox="0 0 24 24" className="mt-0.5 size-4 shrink-0 text-sky-strong" fill="none" stroke="currentColor" strokeWidth="2.4">
-                      <path d="M4.5 12.5l5 5 10-11" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
-                    {i}
-                  </li>
-                ))}
-              </ul>
-              <div className="mt-auto pt-7">
-                <Button asChild variant="secondary" className="w-full">
-                  <Link href="/signup">Get started</Link>
+          <ul className="space-y-3">
+            {values.map((v, i) => {
+              const Icon = v.icon;
+              return (
+                <Reveal key={v.title} as="li" delay={i * 70}>
+                  <div className="aura-value">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-lavender-soft text-accent-foreground">
+                      <Icon className="size-5" aria-hidden />
+                    </span>
+                    <div className="min-w-0">
+                      <p className="font-display text-base font-semibold text-foreground">
+                        {v.title}
+                      </p>
+                      <p className="mt-0.5 text-sm leading-relaxed text-muted-foreground">
+                        {v.body}
+                      </p>
+                    </div>
+                  </div>
+                </Reveal>
+              );
+            })}
+          </ul>
+        </div>
+      </section>
+
+      {/* ── AuraPlus band ──────────────────────────────────── */}
+      <section className="pb-4">
+        <div className="aura-section">
+          <Reveal>
+            <div className="aura-panel-ink">
+              <AuraBlob className="-left-16 -top-24 size-[22rem] bg-lavender opacity-25" />
+              <AuraBlob className="-bottom-24 -right-12 size-[20rem] bg-sky opacity-20" />
+              <div className="relative flex flex-col gap-6 px-7 py-9 sm:flex-row sm:items-center sm:justify-between sm:px-10 sm:py-11">
+                <div className="max-w-xl">
+                  <p className="inline-flex items-center gap-2 rounded-full bg-ink-foreground/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-ink-foreground/80">
+                    <Sparkles className="size-3" aria-hidden />
+                    AuraPlus · Optional
+                  </p>
+                  <h2 className="mt-4 font-display text-2xl font-semibold leading-snug sm:text-[1.75rem]">
+                    Choose your experience
+                  </h2>
+                  <p className="mt-2 text-sm leading-relaxed text-ink-foreground/70">
+                    Start free, or explore AuraPlus for extra guided resources and specialist
+                    access. Essential safety features remain free for everyone.
+                  </p>
+                </div>
+                <Button asChild size="lg" variant="secondary" className="shrink-0">
+                  <Link href="/auraplus">
+                    Compare plans
+                    <ArrowRight className="size-4" aria-hidden />
+                  </Link>
                 </Button>
               </div>
-            </Card>
-
-            <div className="relative overflow-hidden rounded-card bg-aura-primary p-6 text-primary-foreground shadow-glow">
-              <div aria-hidden className="aura-blob -right-16 -top-16 size-64 bg-sky opacity-30" />
-              <div className="relative flex flex-col">
-                <span className="flex items-center gap-2 text-[10px] font-semibold uppercase tracking-[0.16em] text-primary-foreground/75">
-                  AuraPlus
-                  <span className="rounded-full bg-ink-foreground/15 px-2 py-0.5 text-[9px]">Premium</span>
-                </span>
-                <p className="mt-3 font-display text-3xl font-semibold">Deepen your journey</p>
-                <p className="mt-2 text-sm text-primary-foreground/80">
-                  Pricing to be announced.
-                </p>
-                <ul className="mt-6 space-y-2.5 text-sm text-primary-foreground/90">
-                  {[
-                    "Everything in Free",
-                    "Guided reflection collections",
-                    "Qualified specialist access",
-                    "Expert-led group workshops",
-                    "Premium wellbeing resources",
-                  ].map((i) => (
-                    <li key={i} className="flex items-start gap-2.5">
-                      <svg viewBox="0 0 24 24" className="mt-0.5 size-4 shrink-0" fill="none" stroke="currentColor" strokeWidth="2.4">
-                        <path d="M4.5 12.5l5 5 10-11" strokeLinecap="round" strokeLinejoin="round" />
-                      </svg>
-                      {i}
-                    </li>
-                  ))}
-                </ul>
-                <div className="pt-7">
-                  <Link
-                    href="/auraplus"
-                    className="aura-btn h-11 w-full bg-primary-foreground/15 text-primary-foreground backdrop-blur hover:bg-primary-foreground/25"
-                  >
-                    Discover AuraPlus
-                  </Link>
-                </div>
-              </div>
             </div>
-          </div>
+          </Reveal>
         </div>
       </section>
 
       {/* ── Safety ─────────────────────────────────────────── */}
-      <section className="relative overflow-hidden py-20 sm:py-24">
-        <AuraBlob className="-right-40 top-0 size-[30rem] bg-lavender opacity-50" />
-        <div className="aura-section relative">
-          <div className="aura-glass overflow-hidden p-8 sm:p-12">
-            <div className="grid gap-10 lg:grid-cols-[1.1fr_1fr] lg:items-center">
-              <div>
-                <AuraEyebrow>Safety &amp; privacy</AuraEyebrow>
-                <AuraHeading className="mt-5" size="sm" emphasis="comes first.">
-                  Your safety
-                </AuraHeading>
-                <p className="aura-prose mt-4">
-                  Moderation is never an afterthought. Every circle has defined support preferences,
-                  every report reaches a human, and every decision is recorded.
-                </p>
+      <section id="safety">
+        <div className="aura-section aura-block">
+          <Reveal>
+            <div className="aura-glass overflow-hidden p-7 sm:p-10">
+              <div className="grid gap-9 lg:grid-cols-[1fr_1.1fr] lg:items-center">
+                <div>
+                  <AuraEyebrow>Safety &amp; privacy</AuraEyebrow>
+                  <h2 className="aura-heading mt-5 text-balance text-2xl leading-snug sm:text-[1.9rem]">
+                    Your safety <em className="text-aura italic">comes first.</em>
+                  </h2>
+                  <p className="aura-prose mt-4 max-w-md">
+                    Moderation is never an afterthought. Every circle has a defined support
+                    preference, every report reaches a human, and every decision is recorded.
+                  </p>
+                  <Link href="/safety" className="aura-link mt-5">
+                    Read our safety approach
+                    <ArrowRight className="size-3.5" strokeWidth={2.5} aria-hidden />
+                  </Link>
+                </div>
+
+                <ul className="grid gap-3 sm:grid-cols-2">
+                  {[
+                    { t: "Age-separated spaces", d: "Minors never share circles with unknown adults.", icon: Lock },
+                    { t: "Private by default", d: "Journals are encrypted and staff never read them.", icon: ShieldCheck },
+                    { t: "Human moderation", d: "Reports are reviewed by trained moderators.", icon: Users },
+                    { t: "Audit trail", d: "Decisions are written to a tamper-evident chain.", icon: Compass },
+                  ].map((i) => {
+                    const Icon = i.icon;
+                    return (
+                      <li key={i.t} className="rounded-lg border border-border bg-card/70 p-4">
+                        <Icon className="size-4 text-primary" aria-hidden />
+                        <p className="mt-2 text-sm font-semibold text-foreground">{i.t}</p>
+                        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{i.d}</p>
+                      </li>
+                    );
+                  })}
+                </ul>
               </div>
-              <ul className="grid gap-3 sm:grid-cols-2">
-                {[
-                  { t: "Age-separated spaces", d: "Minors never share circles with unknown adults." },
-                  { t: "Private by default", d: "Journals are encrypted and staff never read them." },
-                  { t: "Human moderation", d: "Reports are reviewed by trained moderators." },
-                  { t: "Audit trail", d: "Decisions are written to a tamper-evident chain." },
-                ].map((i) => (
-                  <li key={i.t} className="rounded-md border border-border bg-card/60 p-4">
-                    <p className="text-sm font-semibold text-foreground">{i.t}</p>
-                    <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{i.d}</p>
-                  </li>
-                ))}
-              </ul>
             </div>
-          </div>
+          </Reveal>
         </div>
       </section>
 
       {/* ── FAQ ────────────────────────────────────────────── */}
-      <section id="faq" className="py-20 sm:py-24">
-        <div className="aura-section grid gap-12 lg:grid-cols-[0.9fr_1.4fr]">
-          <div>
+      <section id="faq" className="aura-band">
+        <div className="aura-section aura-block grid gap-10 lg:grid-cols-[0.85fr_1.3fr] lg:gap-14">
+          <Reveal>
             <AuraEyebrow>Questions</AuraEyebrow>
-            <AuraHeading className="mt-5" size="sm" emphasis="answered honestly.">
-              Common questions,
-            </AuraHeading>
+            <h2 className="aura-heading mt-5 text-balance text-[1.6rem] leading-snug sm:text-[2rem]">
+              Common questions, <em className="text-aura italic">answered honestly.</em>
+            </h2>
             <p className="aura-prose mt-4">
               Still unsure about something?{" "}
-              <Link href="/contact" className="font-semibold text-primary underline-offset-4 hover:underline">
+              <Link
+                href="/contact"
+                className="font-semibold text-primary underline-offset-4 hover:underline"
+              >
                 Talk to us
               </Link>
               .
             </p>
-          </div>
+          </Reveal>
 
-          <div className="space-y-3">
-            {faqs.map((f) => (
-              <details
-                key={f.q}
-                className="group rounded-lg border border-border bg-card px-5 py-4 shadow-soft transition-shadow open:shadow-card"
-              >
-                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold text-foreground">
-                  {f.q}
-                  <svg
-                    viewBox="0 0 24 24"
-                    className="size-4 shrink-0 text-muted-foreground transition-transform duration-300 group-open:rotate-180"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.2"
-                  >
-                    <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                </summary>
-                <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{f.a}</p>
-              </details>
-            ))}
-          </div>
+          <Reveal delay={80}>
+            <div className="space-y-2.5">
+              {faqs.map((f) => (
+                <details
+                  key={f.q}
+                  className="group rounded-lg border border-border bg-card px-5 py-4 shadow-soft transition-shadow open:shadow-card"
+                >
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold text-foreground">
+                    {f.q}
+                    <svg
+                      viewBox="0 0 24 24"
+                      className="size-4 shrink-0 text-muted-foreground transition-transform duration-300 group-open:rotate-180"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.2"
+                      aria-hidden
+                    >
+                      <path d="M6 9l6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  </summary>
+                  <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{f.a}</p>
+                </details>
+              ))}
+            </div>
+          </Reveal>
         </div>
       </section>
 
       {/* ── Closing CTA ────────────────────────────────────── */}
-      <section className="pb-8">
+      <section className="pb-14">
         <div className="aura-section">
-          <div className="relative overflow-hidden rounded-hero bg-aura-ink px-6 py-16 text-center text-ink-foreground sm:px-12">
-            <div aria-hidden className="aura-blob -left-20 -top-24 size-[24rem] bg-lavender opacity-40" />
-            <div aria-hidden className="aura-blob -bottom-28 -right-16 size-[26rem] bg-sky opacity-30" />
-            <div className="relative mx-auto max-w-2xl">
-              <h2 className="font-display text-3xl font-semibold leading-tight sm:text-4xl">
-                You do not have to carry it alone.
-              </h2>
-              <p className="mx-auto mt-4 max-w-lg text-sm leading-relaxed text-ink-foreground/70 sm:text-base">
-                Join a space where being honest about how you feel is the whole point.
-              </p>
-              <div className="mt-8 flex flex-wrap justify-center gap-3">
-                <Button asChild size="lg">
-                  <Link href="/signup">Create your account</Link>
-                </Button>
-                <Link
-                  href="/login"
-                  className="aura-btn h-12 rounded-full border border-ink-foreground/25 px-6 text-sm text-ink-foreground transition-colors hover:bg-ink-foreground/10"
-                >
-                  I already have one
-                </Link>
+          <Reveal>
+            <div className="aura-panel-ink px-7 py-14 text-center sm:px-12 sm:py-16">
+              <AuraBlob className="-left-20 -top-24 size-[24rem] bg-lavender opacity-25" />
+              <AuraBlob className="-bottom-28 -right-16 size-[26rem] bg-sky opacity-20" />
+              <div className="relative mx-auto max-w-xl">
+                <h2 className="font-display text-[1.6rem] font-semibold leading-tight sm:text-[2rem]">
+                  You do not have to carry it alone.
+                </h2>
+                <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-ink-foreground/70">
+                  Join a space where being honest about how you feel is the whole point.
+                </p>
+                <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
+                  <Button asChild size="lg" variant="secondary">
+                    <Link href="/signup">
+                      Create your account
+                      <ArrowRight className="size-4" aria-hidden />
+                    </Link>
+                  </Button>
+                  <Link href="/login" className="aura-btn-on-ink h-12 text-sm">
+                    I already have one
+                  </Link>
+                </div>
               </div>
             </div>
-          </div>
+          </Reveal>
         </div>
       </section>
     </>

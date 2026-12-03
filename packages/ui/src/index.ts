@@ -9,6 +9,9 @@ export {
 } from "./utils";
 
 export { AuraBlob, AuraEyebrow, AuraHeading } from "./aura";
+export { Reveal } from "./reveal";
+export { SectionHeading, StepCard, PageHeading } from "./section";
+
 export { Card, CardHeader, CardTitle, CardDescription, AuraIconTile } from "./card";
 export { Button, buttonClasses } from "./button";
 export { Badge, StatusDot } from "./badge";
@@ -16,3 +19,6 @@ export type { Tone } from "./badge";
 export { Input, Textarea, Select, Field, Checkbox } from "./input";
 export { Avatar, ProgressRing, Skeleton, EmptyState } from "./avatar";
 export { Alert } from "./alert";
+
+export { StatCard, ChartCard, DataTable, TableRow, FilterTabs, Meter } from "./data";
+export { Modal, ConfirmDialog } from "./modal";

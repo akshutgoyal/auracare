@@ -721,3 +721,157 @@ class AuraEyebrow extends StatelessWidget {
     );
   }
 }
+
+/// Section header with an eyebrow, gradient-emphasis title and supporting copy.
+/// Mirrors `SectionHeading` on the web so both products read identically.
+class AuraSectionHeader extends StatelessWidget {
+  const AuraSectionHeader({
+    super.key,
+    this.eyebrow,
+    required this.title,
+    this.emphasis,
+    this.description,
+    this.align = TextAlign.start,
+  });
+
+  final String? eyebrow;
+  final String title;
+  final String? emphasis;
+  final String? description;
+  final TextAlign align;
+
+  @override
+  Widget build(BuildContext context) {
+    final centered = align == TextAlign.center;
+
+    return Column(
+      crossAxisAlignment:
+          centered ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+      children: [
+        if (eyebrow != null) AuraEyebrow(eyebrow!),
+        const SizedBox(height: 10),
+        AuraGradientHeading(
+          solid: title,
+          emphasis: emphasis,
+          style: AuraText.h2,
+          textAlign: align,
+        ),
+        if (description != null) ...[
+          const SizedBox(height: 6),
+          Text(description!, style: AuraText.small, textAlign: align),
+        ],
+      ],
+    );
+  }
+}
+
+/// A single numbered step, drawn to match the web "How AuraCare Works" pattern.
+class AuraStepRow extends StatelessWidget {
+  const AuraStepRow({
+    super.key,
+    required this.step,
+    required this.title,
+    required this.description,
+    this.isLast = false,
+  });
+
+  final String step;
+  final String title;
+  final String description;
+  final bool isLast;
+
+  @override
+  Widget build(BuildContext context) {
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Column(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(
+                  gradient: AuraColors.primaryGradient,
+                  shape: BoxShape.circle,
+                  boxShadow: AuraShadow.glow,
+                ),
+                child: Text(
+                  step,
+                  style: const TextStyle(
+                    fontFamily: 'Manrope',
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: AuraColors.primaryForeground,
+                  ),
+                ),
+              ),
+              if (!isLast)
+                Expanded(
+                  child: Container(
+                    width: 2,
+                    margin: const EdgeInsets.symmetric(vertical: 6),
+                    color: AuraColors.border,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(width: AuraSpace.md),
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: isLast ? 0 : AuraSpace.lg),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: AuraText.h3),
+                  const SizedBox(height: 3),
+                  Text(description, style: AuraText.small),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Key metric tile used on dashboards and profile screens.
+class AuraStatTile extends StatelessWidget {
+  const AuraStatTile({
+    super.key,
+    required this.label,
+    required this.value,
+    this.icon,
+    this.hint,
+  });
+
+  final String label;
+  final String value;
+  final IconData? icon;
+  final String? hint;
+
+  @override
+  Widget build(BuildContext context) {
+    return AuraCard(
+      padding: const EdgeInsets.all(AuraSpace.md),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (icon != null) ...[
+            Icon(icon, size: 18, color: AuraColors.accentForeground),
+            const SizedBox(height: AuraSpace.sm),
+          ],
+          Text(value, style: AuraText.h2),
+          const SizedBox(height: 2),
+          Text(label, style: AuraText.tiny),
+          if (hint != null) ...[
+            const SizedBox(height: 2),
+            Text(hint!, style: AuraText.tiny),
+          ],
+        ],
+      ),
+    );
+  }
+}
