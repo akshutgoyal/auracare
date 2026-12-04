@@ -181,9 +181,17 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-dvh bg-muted/40">
       {/* ── Sidebar ─────────────────────────────────────────── */}
+      {/*
+        Off-canvas on mobile, pinned on desktop. `lg:sticky` alone is not
+        enough: the parent is a flex row, so the default `stretch` alignment
+        would size the sidebar to the full container height and it would have
+        no room to travel. `lg:self-start` plus `lg:h-dvh` gives it exactly
+        viewport height, so the document scrolls past it while its own nav
+        list scrolls independently inside the fixed footer.
+      */}
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-40 flex w-[16.5rem] shrink-0 flex-col border-r border-border bg-card transition-all duration-300 lg:static lg:translate-x-0",
+          "fixed inset-y-0 left-0 z-40 flex w-[16.5rem] shrink-0 flex-col border-r border-border bg-card transition-all duration-300 lg:sticky lg:top-0 lg:bottom-auto lg:h-dvh lg:self-start lg:translate-x-0",
           mobileOpen ? "translate-x-0" : "-translate-x-full",
           collapsed && "lg:w-[4.6rem]",
         )}
