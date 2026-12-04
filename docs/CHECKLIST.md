@@ -24,7 +24,7 @@ done (unsafe or unverifiable)
 - ✅ PostgreSQL + Prisma ORM with migrations
 - ✅ Zod validation, centralised errors, structured Pino logging
 - ✅ Automated tests (70 passing)
-- 🟡 Cloudinary — upload route, metadata stripping and deletion-on-account-delete implemented; needs account credentials and UI
+- 🟡 Cloudinary — upload/delete implemented and verified against a live account, with metadata stripping and delete-on-account-deletion; UI not built yet
 - ⚙️ Stack change disclosed: `node-linker: hoisted` is required for Metro (see `pnpm-workspace.yaml`)
 
 ## 3. Brand & UI
@@ -203,7 +203,7 @@ done (unsafe or unverifiable)
 - ✅ No invented prices — "Pricing to be announced" comes from the API
 - ✅ No secrets in source — validated env, `.env` gitignored
 - ✅ No backend bypass — RBAC enforced server-side
-- ⚠️ Email transport and payments are structured but not connected; documented. Cloudinary uploads are implemented and need only credentials.
+- ⚠️ Email transport and payments are structured but not connected; documented. Cloudinary uploads work against the live account; only the client UI remains.
   rather than faked
 - ✅ Clean modular code, consistent naming, shared types
 
@@ -215,7 +215,7 @@ done (unsafe or unverifiable)
 |---|---|
 | SMTP transport | Requires real provider credentials. Dev mailer logs and says so. |
 | Payment provider | Pricing unapproved per brief; structure ready, no invented amounts. |
-| Cloudinary uploads | Route implemented (format sniffing, metadata stripping, delete-on-account-deletion). Needs an account for credentials, plus UI wiring. |
+| Cloudinary uploads | Route implemented and verified live (format sniffing, metadata stripping, delete-on-account-deletion). Upload UI on website and mobile is still to build. |
 | In-app password reset | The reset token flow intentionally lands on the website. |
 | Signed APK for Play Store | Builds locally; distribution needs your own upload keystore. |
 | Google Forms API | Brief said CSV first, no Google account assumed. CSV import implemented. |

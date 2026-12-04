@@ -12,8 +12,8 @@ implemented; all that is missing is an account.
 | `GET /api/uploads/capabilities` | Implemented — clients use this to hide the control when unconfigured |
 | Metadata stripping (EXIF/GPS) | Implemented with sharp, before the file leaves the server |
 | Asset deletion on account deletion | Implemented |
-| Cloudinary account + credentials | **Missing — yours to create** |
-| Upload UI (website, mobile) | Not built yet |
+| Cloudinary account + credentials | Configured and verified live |
+| Upload UI (website, mobile) | **Not built yet** |
 
 With no credentials the route returns `503 NOT_CONFIGURED` and `capabilities.avatarUpload` is
 `false`. Nothing pretends to work.
@@ -36,6 +36,17 @@ CLOUDINARY_API_SECRET=your-api-secret
 ```
 
 Restart the API. `GET /api/uploads/capabilities` should then report `avatarUpload: true`.
+
+**If it still reports `false`,** check for an empty variable in your shell:
+
+```bash
+echo "[${CLOUDINARY_CLOUD_NAME:-unset}]"
+```
+
+dotenv does not override variables that already exist in the environment, even when they are
+empty strings — so a stray `CLOUDINARY_CLOUD_NAME=""` from an earlier command silently disables
+uploads while `.env` looks correct. `scripts/start-api.sh` unsets the optional integrations
+before loading `.env` to avoid exactly this.
 
 **The secret is server-side only.** Never put it in a `NEXT_PUBLIC_*` variable or the Flutter
 binary — a leaked secret allows anyone to upload to, and delete from, your account.
