@@ -60,8 +60,8 @@ class ProfileScreen extends ConsumerWidget {
 
     final user = auth.user;
     final data = profile.value;
-    final isPlus = data?.membershipTier == 'plus' ||
-        membership.value?.tier == 'plus';
+    final isPlus =
+        data?.membershipTier == 'plus' || membership.value?.tier == 'plus';
 
     return Scaffold(
       backgroundColor: AuraColors.background,
@@ -175,10 +175,7 @@ class ProfileScreen extends ConsumerWidget {
                       style: AuraText.small,
                     ),
                   if (points.value?.policy.isNotEmpty ?? false)
-                    Text(
-                      points.value!.policy,
-                      style: AuraText.tiny,
-                    ),
+                    Text(points.value!.policy, style: AuraText.tiny),
                 ],
               ),
             ),
@@ -197,14 +194,12 @@ class ProfileScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: AuraSpace.sm),
                   Text(
-                    membership.value?.pricingLabel ??
-                        'Pricing to be announced',
+                    membership.value?.pricingLabel ?? 'Pricing to be announced',
                     style: AuraText.tiny,
                   ),
                   if (membership.value?.features.isNotEmpty ?? false) ...[
                     const SizedBox(height: AuraSpace.md),
-                    for (final feature
-                        in membership.value!.features.take(5))
+                    for (final feature in membership.value!.features.take(5))
                       Padding(
                         padding: const EdgeInsets.only(bottom: 3),
                         child: Text('· $feature', style: AuraText.small),
@@ -232,8 +227,7 @@ class ProfileScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: AuraSpace.md),
                   if (specialists.value?.items.isNotEmpty ?? false)
-                    for (final specialist
-                        in specialists.value!.items.take(3))
+                    for (final specialist in specialists.value!.items.take(3))
                       Padding(
                         padding: const EdgeInsets.only(bottom: AuraSpace.sm),
                         child: Row(
@@ -329,8 +323,7 @@ class ProfileScreen extends ConsumerWidget {
                   const AuraSectionTitle(title: 'Notifications'),
                   const SizedBox(height: AuraSpace.sm),
                   if (notifications.value?.isNotEmpty ?? false)
-                    for (final notification
-                        in notifications.value!.take(5))
+                    for (final notification in notifications.value!.take(5))
                       Padding(
                         padding: const EdgeInsets.only(bottom: AuraSpace.md),
                         child: Column(

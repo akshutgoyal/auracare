@@ -140,10 +140,44 @@ auracare/
 
 - **[Architecture](docs/ARCHITECTURE.md)** — system design, auth, RBAC, safeguarding, audit chains
 - **[ER Diagram](docs/ER-DIAGRAM.md)** — full data model with constraints
-- **[API Reference](docs/API.md)** — every endpoint · live Swagger at `/api/docs`
+- **[API Reference](docs/API.md)** — every endpoint · Swagger at `/api/docs` (development only)
 - **[Setup](docs/SETUP.md)** — local development
-- **[Deployment](docs/DEPLOYMENT.md)** — production, APK/Play Store, payments, onboarding
+- **[Deployment](docs/DEPLOYMENT.md)** — aura-care.xyz via Cloudflare, Docker, APK, payments, SMTP
+- **[Cloudinary](docs/CLOUDINARY.md)** — avatar uploads, EXIF stripping, privacy requirements
+- **[Supabase](docs/SUPABASE.md)** — Postgres migration steps, and why auth should stay as-is
 - **[Checklist](docs/CHECKLIST.md)** — requirement-by-requirement status
+
+---
+
+## Docker
+
+Each service has its own image, built from the repository root:
+
+```bash
+docker build -f apps/api/Dockerfile     -t auracare-api     .
+docker build -f apps/website/Dockerfile -t auracare-website --build-arg NEXT_PUBLIC_API_URL=https://aura-care.xyz .
+docker build -f apps/admin/Dockerfile   -t auracare-admin   --build-arg NEXT_PUBLIC_API_URL=https://aura-care.xyz .
+```
+
+`NEXT_PUBLIC_API_URL` is inlined into the client bundle at build time, so it must be passed as a
+build argument — a runtime env var has no effect.
+
+All images run unprivileged as `node`, use `dumb-init` so SIGTERM reaches the API's graceful
+shutdown, and carry no `.env` file. Secrets are injected at runtime.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every push and pull request:
+
+| Job | What it does |
+|---|---|
+| Build & typecheck | Installs, builds shared packages, typechecks every package, then production-builds both Next.js apps |
+| API tests | 61 tests against a real PostgreSQL service container |
+| Flutter | `dart format` check, `flutter analyze`, `flutter test` |
+| Docker images | Builds all three images (default branch only) |
+
+Shared packages are built before typechecking because the apps resolve through their `dist/`
+output, which is gitignored.
 
 ---
 
@@ -151,12 +185,12 @@ auracare/
 
 Stated plainly rather than hidden:
 
-1. **Email delivery** — the dev mailer logs to console. Verification and reset flows are fully
-   functional; a real SMTP transport must be configured before production.
+1. **Email delivery** — the dev mailer logs to console. A real transport must be wired in before
+   production; `/verify-email` and `/guardian-consent` pages also still need to be created.
 2. **Payments** — no provider connected; pricing deliberately unannounced.
 3. **Specialist bookings** — implemented and tested, disabled for demo profiles by design.
-4. **Media uploads** — Cloudinary env vars are read but the upload route isn't wired; avatars are
-   URL-based.
+4. **Media uploads** — Cloudinary credentials are read but the upload route isn't wired; avatars
+   are URL-based. See [docs/CLOUDINARY.md](docs/CLOUDINARY.md).
 5. **Google Forms** — CSV import only, as instructed. No Google account access is assumed.
 6. **APK signing** — release builds are generated and verified locally; production distribution
    needs your own upload keystore (instructions in `DEPLOYMENT.md`).

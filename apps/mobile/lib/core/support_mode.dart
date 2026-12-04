@@ -37,18 +37,19 @@ enum SupportPreference {
   final String hint;
   final String shortLabel;
 
-  static SupportPreference fromValue(String value) => SupportPreference.values
-      .firstWhere((e) => e.value == value, orElse: () => SupportPreference.listen);
+  static SupportPreference fromValue(String value) =>
+      SupportPreference.values.firstWhere(
+        (e) => e.value == value,
+        orElse: () => SupportPreference.listen,
+      );
 
   /// Guidance shown to people reading a post, so replies match the request.
   String get replyGuidance => switch (this) {
-        SupportPreference.listen =>
-          'This person would like to be heard. Please avoid advice unless they ask.',
-        SupportPreference.suggestions =>
-          'This person is open to practical ideas. Please be gentle and specific.',
-        SupportPreference.resources =>
-          'This person would value useful resources. Share what genuinely helped you.',
-      };
+    SupportPreference.listen => 'This person would like to be heard. Please avoid advice unless they ask.',
+    SupportPreference.suggestions =>
+      'This person is open to practical ideas. Please be gentle and specific.',
+    SupportPreference.resources => 'This person would value useful resources. Share what genuinely helped you.',
+  };
 }
 
 /// Report categories, mirroring the backend enum.
@@ -68,21 +69,21 @@ enum ReportCategory {
 }
 
 String ageBandLabel(String band) => switch (band) {
-      'teen_13_15' => '13–15',
-      'teen_16_17' => '16–17',
-      'under_13' => 'Under 13',
-      _ => 'Adult',
-    };
+  'teen_13_15' => '13–15',
+  'teen_16_17' => '16–17',
+  'under_13' => 'Under 13',
+  _ => 'Adult',
+};
 
 String statusLabel(String status) => switch (status) {
-      'requested' => 'Requested',
-      'confirmed' => 'Confirmed',
-      'completed' => 'Completed',
-      'cancelled_by_user' => 'Cancelled by you',
-      'cancelled_by_specialist' => 'Cancelled by specialist',
-      'no_show' => 'No show',
-      _ => status.replaceAll('_', ' '),
-    };
+  'requested' => 'Requested',
+  'confirmed' => 'Confirmed',
+  'completed' => 'Completed',
+  'cancelled_by_user' => 'Cancelled by you',
+  'cancelled_by_specialist' => 'Cancelled by specialist',
+  'no_show' => 'No show',
+  _ => status.replaceAll('_', ' '),
+};
 
 /// Required wherever safety limits are described.
 const kEmergencyDisclaimer =

@@ -17,7 +17,8 @@ import 'package:auracare/core/api.dart';
 void main() {
   group('AppUser', () {
     test('parses the public user payload', () {
-      final user = AppUser.fromJson(jsonDecode('''
+      final user = AppUser.fromJson(
+        jsonDecode('''
       {
         "id": "0bd06573-51f5-4bdc-8cbb-725e73f77dd7",
         "email": "aria@example.com",
@@ -29,7 +30,8 @@ void main() {
         "avatarUrl": null,
         "createdAt": "2026-12-03T14:15:22.035Z"
       }
-      ''') as Map<String, dynamic>);
+      ''') as Map<String, dynamic>,
+      );
 
       expect(user.displayName, 'Aria');
       expect(user.role, 'user');
@@ -41,7 +43,8 @@ void main() {
 
   group('DashboardData', () {
     test('parses nested dashboard aggregates', () {
-      final data = DashboardData.fromJson(jsonDecode('''
+      final data = DashboardData.fromJson(
+        jsonDecode('''
       {
         "welcome": {"displayName": "Aria"},
         "circles": [
@@ -55,7 +58,8 @@ void main() {
         "recentPosts": [],
         "unreadNotifications": 3
       }
-      ''') as Map<String, dynamic>);
+      ''') as Map<String, dynamic>,
+      );
 
       expect(data.circlesJoined, 3);
       expect(data.auraPoints, 33);
@@ -77,7 +81,8 @@ void main() {
 
   group('FeedPage', () {
     test('parses a paginated feed with support preference', () {
-      final page = FeedPage.fromJson(jsonDecode('''
+      final page = FeedPage.fromJson(
+        jsonDecode('''
       {
         "items": [
           {
@@ -101,7 +106,8 @@ void main() {
         ],
         "meta": {"page": 1, "pageSize": 20, "total": 1, "totalPages": 1}
       }
-      ''') as Map<String, dynamic>);
+      ''') as Map<String, dynamic>,
+      );
 
       expect(page.total, 1);
       final post = page.items.single;
@@ -114,7 +120,8 @@ void main() {
 
   group('PostDetail', () {
     test('exposes authorId so the client can block the author', () {
-      final post = PostDetail.fromJson(jsonDecode('''
+      final post = PostDetail.fromJson(
+        jsonDecode('''
       {
         "id": "p1",
         "communityId": "c1",
@@ -133,7 +140,8 @@ void main() {
         "createdAt": "2026-12-03T10:00:00.000Z",
         "updatedAt": "2026-12-03T10:00:00.000Z"
       }
-      ''') as Map<String, dynamic>);
+      ''') as Map<String, dynamic>,
+      );
 
       expect(post.authorId, 'u-1234');
       expect(post.hasLiked, isTrue);
@@ -142,8 +150,11 @@ void main() {
   });
 
   group('MembershipData', () {
-    test('only keeps included features and passes the pricing label through', () {
-      final membership = MembershipData.fromJson(jsonDecode('''
+    test(
+      'only keeps included features and passes the pricing label through',
+      () {
+        final membership = MembershipData.fromJson(
+          jsonDecode('''
       {
         "tier": "free",
         "status": "active",
@@ -155,18 +166,21 @@ void main() {
           {"tier": "free", "key": "specialist_access", "label": "Qualified specialist booking access", "included": false}
         ]
       }
-      ''') as Map<String, dynamic>);
+      ''') as Map<String, dynamic>,
+        );
 
-      expect(membership.tier, 'free');
-      expect(membership.pricingLabel, 'Pricing to be announced');
-      expect(membership.features, hasLength(1));
-      expect(membership.features.single, contains('safety'));
-    });
+        expect(membership.tier, 'free');
+        expect(membership.pricingLabel, 'Pricing to be announced');
+        expect(membership.features, hasLength(1));
+        expect(membership.features.single, contains('safety'));
+      },
+    );
   });
 
   group('SpecialistDirectory', () {
     test('carries the demo flag and booking notice', () {
-      final directory = SpecialistDirectory.fromJson(jsonDecode('''
+      final directory = SpecialistDirectory.fromJson(
+        jsonDecode('''
       {
         "items": [
           {
@@ -188,7 +202,8 @@ void main() {
         "bookingNotice": "Specialist sessions are not yet open.",
         "bookingsEnabled": false
       }
-      ''') as Map<String, dynamic>);
+      ''') as Map<String, dynamic>,
+      );
 
       expect(directory.bookingsEnabled, isFalse);
       expect(directory.items.single.isDemo, isTrue);
@@ -199,7 +214,8 @@ void main() {
 
   group('JournalEntry', () {
     test('parses an owner-only decrypted entry', () {
-      final entry = JournalEntry.fromJson(jsonDecode('''
+      final entry = JournalEntry.fromJson(
+        jsonDecode('''
       {
         "id": "j1",
         "title": "Private",
@@ -209,7 +225,8 @@ void main() {
         "createdAt": "2026-12-03T08:00:00.000Z",
         "updatedAt": "2026-12-03T08:00:00.000Z"
       }
-      ''') as Map<String, dynamic>);
+      ''') as Map<String, dynamic>,
+      );
 
       expect(entry.body, 'Only the owner can read this.');
       expect(entry.mood, 3);
@@ -219,7 +236,8 @@ void main() {
 
   group('TrendData', () {
     test('keeps the non-clinical disclaimer', () {
-      final trend = TrendData.fromJson(jsonDecode('''
+      final trend = TrendData.fromJson(
+        jsonDecode('''
       {
         "disclaimer": "These are your own self-reported reflections. They are not a medical assessment or diagnosis.",
         "points": [
@@ -227,17 +245,25 @@ void main() {
           {"date": "2026-12-02", "mood": 4, "energy": 3, "sleep": 4}
         ]
       }
-      ''') as Map<String, dynamic>);
+      ''') as Map<String, dynamic>,
+      );
 
       expect(trend.points, hasLength(2));
-      expect(trend.disclaimer.toLowerCase(), contains('not a medical assessment'));
+      expect(
+        trend.disclaimer.toLowerCase(),
+        contains('not a medical assessment'),
+      );
       expect(trend.points.last.mood, 4);
     });
   });
 
   group('ApiException', () {
     test('classifies suspended accounts for tailored UI', () {
-      final suspended = ApiException('Account suspended', 'ACCOUNT_SUSPENDED', 403);
+      final suspended = ApiException(
+        'Account suspended',
+        'ACCOUNT_SUSPENDED',
+        403,
+      );
       expect(suspended.isAccessBlocked, isTrue);
       expect(suspended.isSessionExpired, isFalse);
 

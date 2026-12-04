@@ -63,9 +63,9 @@ class _CirclesScreenState extends ConsumerState<CirclesScreen> {
         actions: [
           IconButton(
             tooltip: 'Open feed',
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => const FeedScreen()),
-            ),
+            onPressed: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute<void>(builder: (_) => const FeedScreen())),
             icon: const Icon(Icons.dynamic_feed_outlined),
           ),
         ],

@@ -2,7 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart'
-    show kIsWeb, defaultTargetPlatform, TargetPlatform;
+    show kIsWeb, kReleaseMode, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 
@@ -67,7 +67,7 @@ class MemoryTokenBackend implements TokenBackend {
 /// Secure, persistent token storage backed by the OS keystore by default.
 class TokenStore {
   TokenStore({TokenBackend? backend})
-      : _backend = backend ?? const SecureTokenBackend();
+    : _backend = backend ?? const SecureTokenBackend();
 
   final TokenBackend _backend;
 
@@ -108,16 +108,26 @@ class TokenStore {
 /// the shared database. Nothing here is simulated client state.
 class ApiClient {
   ApiClient({required this.tokens, http.Client? httpClient})
-      : _http = httpClient ?? http.Client();
+    : _http = httpClient ?? http.Client();
 
   final TokenStore tokens;
   final http.Client _http;
 
   /// Android emulators reach the host machine at 10.0.2.2, never localhost.
   static String get baseUrl {
-    // Pass --dart-define=API_URL=http://192.168.1.20:4000 for a physical device.
+    // Supplied at build time: --dart-define=API_URL=https://api.example.com
     const override = String.fromEnvironment('API_URL');
     if (override.isNotEmpty) return override;
+
+    // A release build with no API_URL would silently point at an emulator
+    // address and fail at runtime for every real user. Fail loudly instead.
+    if (kReleaseMode) {
+      throw StateError(
+        'API_URL was not provided. Release builds must be compiled with '
+        '--dart-define=API_URL=https://api.auracare.example',
+      );
+    }
+
     if (kIsWeb) return 'http://localhost:4000';
     // Android emulators reach the host at 10.0.2.2, never localhost.
     if (defaultTargetPlatform == TargetPlatform.android) {
@@ -186,7 +196,9 @@ class ApiClient {
     final decoded = jsonDecode(response.body);
     final map = decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
 
-    if (response.statusCode >= 200 && response.statusCode < 300 && map['success'] == true) {
+    if (response.statusCode >= 200 &&
+        response.statusCode < 300 &&
+        map['success'] == true) {
       return map;
     }
 
@@ -369,15 +381,17 @@ class ApiClient {
         .toList(growable: false);
   }
 
-  Future<void> addComment(String postId, String body) => _send(
-        'POST',
-        '/api/posts/$postId/comments',
-        body: {'body': body.trim()},
-      );
+  Future<void> addComment(String postId, String body) =>
+      _send('POST', '/api/posts/$postId/comments', body: {'body': body.trim()});
 
   Future<bool> appreciate(String postId) async {
-    final map = await _send('POST', '/api/posts/$postId/appreciate', body: const {});
-    return (map['data'] as Map<String, dynamic>)['appreciated'] as bool? ?? false;
+    final map = await _send(
+      'POST',
+      '/api/posts/$postId/appreciate',
+      body: const {},
+    );
+    return (map['data'] as Map<String, dynamic>)['appreciated'] as bool? ??
+        false;
   }
 
   Future<void> report({
@@ -385,13 +399,16 @@ class ApiClient {
     required String targetId,
     required String category,
     required String reason,
-  }) =>
-      _send('POST', '/api/reports', body: {
-        'targetType': targetType,
-        'targetId': targetId,
-        'category': category,
-        'reason': reason,
-      });
+  }) => _send(
+    'POST',
+    '/api/reports',
+    body: {
+      'targetType': targetType,
+      'targetId': targetId,
+      'category': category,
+      'reason': reason,
+    },
+  );
 
   Future<void> blockUser(String userId) =>
       _send('POST', '/api/users/me/blocks', body: {'userId': userId});
@@ -417,14 +434,17 @@ class ApiClient {
     required int moodScore,
     int? energyScore,
     String? reflection,
-  }) =>
-      _send('POST', '/api/checkins', body: {
-        'kind': kind,
-        'moodScore': moodScore,
-        'energyScore': ?energyScore,
-        if (reflection != null && reflection.trim().isNotEmpty)
-          'reflection': reflection.trim(),
-      });
+  }) => _send(
+    'POST',
+    '/api/checkins',
+    body: {
+      'kind': kind,
+      'moodScore': moodScore,
+      'energyScore': ?energyScore,
+      if (reflection != null && reflection.trim().isNotEmpty)
+        'reflection': reflection.trim(),
+    },
+  );
 
   Future<TrendData> checkInTrend() async {
     final map = await _send('GET', '/api/checkins/trend');
@@ -446,15 +466,17 @@ class ApiClient {
     String? title,
     required String body,
     int? mood,
-  }) =>
-      _send('POST', '/api/journals', body: {
-        if (title != null && title.trim().isNotEmpty) 'title': title.trim(),
-        'body': body.trim(),
-        'mood': ?mood,
-      });
+  }) => _send(
+    'POST',
+    '/api/journals',
+    body: {
+      if (title != null && title.trim().isNotEmpty) 'title': title.trim(),
+      'body': body.trim(),
+      'mood': ?mood,
+    },
+  );
 
-  Future<void> deleteJournal(String id) =>
-      _send('DELETE', '/api/journals/$id');
+  Future<void> deleteJournal(String id) => _send('DELETE', '/api/journals/$id');
 
   // ── AuraPoints ──────────────────────────────────────────────
 
@@ -524,14 +546,14 @@ class AppUser {
   final String? avatarUrl;
 
   factory AppUser.fromJson(Map<String, dynamic> json) => AppUser(
-        id: json['id'] as String,
-        email: json['email'] as String,
-        displayName: json['displayName'] as String,
-        role: json['role'] as String,
-        ageBand: json['ageBand'] as String,
-        emailVerified: json['emailVerified'] as bool? ?? false,
-        avatarUrl: json['avatarUrl'] as String?,
-      );
+    id: json['id'] as String,
+    email: json['email'] as String,
+    displayName: json['displayName'] as String,
+    role: json['role'] as String,
+    ageBand: json['ageBand'] as String,
+    emailVerified: json['emailVerified'] as bool? ?? false,
+    avatarUrl: json['avatarUrl'] as String?,
+  );
 }
 
 class AuthResult {
@@ -589,7 +611,8 @@ class DashboardData {
       lastCheckInAt: check['lastCheckInAt'] as String?,
       unreadNotifications: json['unreadNotifications'] as int? ?? 0,
       membershipTier: membership['tier'] as String? ?? 'free',
-      pricingLabel: membership['pricingLabel'] as String? ?? 'Pricing to be announced',
+      pricingLabel:
+          membership['pricingLabel'] as String? ?? 'Pricing to be announced',
       upcomingAppointments: appts['upcomingCount'] as int? ?? 0,
       circles: circles
           .map((e) => CircleSummary.fromJson(e as Map<String, dynamic>))
@@ -612,11 +635,11 @@ class CircleSummary {
   final String category;
 
   factory CircleSummary.fromJson(Map<String, dynamic> json) => CircleSummary(
-        id: json['id'] as String,
-        name: json['name'] as String,
-        slug: json['slug'] as String,
-        category: json['category'] as String? ?? '',
-      );
+    id: json['id'] as String,
+    name: json['name'] as String,
+    slug: json['slug'] as String,
+    category: json['category'] as String? ?? '',
+  );
 }
 
 class ProfileData {
@@ -637,15 +660,15 @@ class ProfileData {
   final List<String> interests;
 
   factory ProfileData.fromJson(Map<String, dynamic> json) => ProfileData(
-        displayName: json['displayName'] as String,
-        ageBand: json['ageBand'] as String,
-        pointsBalance: json['pointsBalance'] as int? ?? 0,
-        membershipTier: json['membershipTier'] as String? ?? 'free',
-        bio: json['bio'] as String?,
-        interests: (json['interests'] as List<dynamic>? ?? const [])
-            .map((e) => e as String)
-            .toList(growable: false),
-      );
+    displayName: json['displayName'] as String,
+    ageBand: json['ageBand'] as String,
+    pointsBalance: json['pointsBalance'] as int? ?? 0,
+    membershipTier: json['membershipTier'] as String? ?? 'free',
+    bio: json['bio'] as String?,
+    interests: (json['interests'] as List<dynamic>? ?? const [])
+        .map((e) => e as String)
+        .toList(growable: false),
+  );
 }
 
 class Community {
@@ -674,21 +697,21 @@ class Community {
   final List<String> guidelines;
 
   factory Community.fromJson(Map<String, dynamic> json) => Community(
-        id: json['id'] as String,
-        slug: json['slug'] as String,
-        name: json['name'] as String,
-        description: json['description'] as String? ?? '',
-        category: json['category'] as String? ?? '',
-        ageBands: (json['ageBands'] as List<dynamic>? ?? const [])
-            .map((e) => e as String)
-            .toList(growable: false),
-        memberCount: json['memberCount'] as int? ?? 0,
-        postCount: json['postCount'] as int? ?? 0,
-        isMember: json['isMember'] as bool? ?? false,
-        guidelines: (json['guidelines'] as List<dynamic>? ?? const [])
-            .map((e) => e as String)
-            .toList(growable: false),
-      );
+    id: json['id'] as String,
+    slug: json['slug'] as String,
+    name: json['name'] as String,
+    description: json['description'] as String? ?? '',
+    category: json['category'] as String? ?? '',
+    ageBands: (json['ageBands'] as List<dynamic>? ?? const [])
+        .map((e) => e as String)
+        .toList(growable: false),
+    memberCount: json['memberCount'] as int? ?? 0,
+    postCount: json['postCount'] as int? ?? 0,
+    isMember: json['isMember'] as bool? ?? false,
+    guidelines: (json['guidelines'] as List<dynamic>? ?? const [])
+        .map((e) => e as String)
+        .toList(growable: false),
+  );
 }
 
 class FeedPost {
@@ -717,17 +740,17 @@ class FeedPost {
   final DateTime createdAt;
 
   factory FeedPost.fromJson(Map<String, dynamic> json) => FeedPost(
-        id: json['id'] as String,
-        communityName: json['communityName'] as String? ?? '',
-        authorName: json['authorName'] as String? ?? 'AuraCare member',
-        title: json['title'] as String,
-        body: json['body'] as String,
-        supportPreference: json['supportPreference'] as String? ?? 'listen',
-        likeCount: json['likeCount'] as int? ?? 0,
-        commentCount: json['commentCount'] as int? ?? 0,
-        hasLiked: json['hasLiked'] as bool? ?? false,
-        createdAt: DateTime.parse(json['createdAt'] as String),
-      );
+    id: json['id'] as String,
+    communityName: json['communityName'] as String? ?? '',
+    authorName: json['authorName'] as String? ?? 'AuraCare member',
+    title: json['title'] as String,
+    body: json['body'] as String,
+    supportPreference: json['supportPreference'] as String? ?? 'listen',
+    likeCount: json['likeCount'] as int? ?? 0,
+    commentCount: json['commentCount'] as int? ?? 0,
+    hasLiked: json['hasLiked'] as bool? ?? false,
+    createdAt: DateTime.parse(json['createdAt'] as String),
+  );
 }
 
 class FeedPage {
@@ -775,18 +798,18 @@ class PostDetail {
   final DateTime createdAt;
 
   factory PostDetail.fromJson(Map<String, dynamic> json) => PostDetail(
-        id: json['id'] as String,
-        communityName: json['communityName'] as String? ?? '',
-        authorId: json['authorId'] as String? ?? '',
-        authorName: json['authorName'] as String? ?? 'AuraCare member',
-        title: json['title'] as String,
-        body: json['body'] as String,
-        supportPreference: json['supportPreference'] as String? ?? 'listen',
-        likeCount: json['likeCount'] as int? ?? 0,
-        commentCount: json['commentCount'] as int? ?? 0,
-        hasLiked: json['hasLiked'] as bool? ?? false,
-        createdAt: DateTime.parse(json['createdAt'] as String),
-      );
+    id: json['id'] as String,
+    communityName: json['communityName'] as String? ?? '',
+    authorId: json['authorId'] as String? ?? '',
+    authorName: json['authorName'] as String? ?? 'AuraCare member',
+    title: json['title'] as String,
+    body: json['body'] as String,
+    supportPreference: json['supportPreference'] as String? ?? 'listen',
+    likeCount: json['likeCount'] as int? ?? 0,
+    commentCount: json['commentCount'] as int? ?? 0,
+    hasLiked: json['hasLiked'] as bool? ?? false,
+    createdAt: DateTime.parse(json['createdAt'] as String),
+  );
 }
 
 class CommentData {
@@ -803,11 +826,11 @@ class CommentData {
   final DateTime createdAt;
 
   factory CommentData.fromJson(Map<String, dynamic> json) => CommentData(
-        id: json['id'] as String,
-        authorName: json['authorName'] as String? ?? 'AuraCare member',
-        body: json['body'] as String,
-        createdAt: DateTime.parse(json['createdAt'] as String),
-      );
+    id: json['id'] as String,
+    authorName: json['authorName'] as String? ?? 'AuraCare member',
+    body: json['body'] as String,
+    createdAt: DateTime.parse(json['createdAt'] as String),
+  );
 }
 
 class CheckInStatus {
@@ -817,9 +840,9 @@ class CheckInStatus {
   final bool weeklyDue;
 
   factory CheckInStatus.fromJson(Map<String, dynamic> json) => CheckInStatus(
-        dailyCompleted: json['dailyCompleted'] as bool? ?? false,
-        weeklyDue: json['weeklyDue'] as bool? ?? false,
-      );
+    dailyCompleted: json['dailyCompleted'] as bool? ?? false,
+    weeklyDue: json['weeklyDue'] as bool? ?? false,
+  );
 }
 
 class CheckIn {
@@ -840,13 +863,13 @@ class CheckIn {
   final DateTime createdAt;
 
   factory CheckIn.fromJson(Map<String, dynamic> json) => CheckIn(
-        id: json['id'] as String,
-        kind: json['kind'] as String,
-        moodScore: json['moodScore'] as int,
-        energyScore: json['energyScore'] as int?,
-        reflection: json['reflection'] as String?,
-        createdAt: DateTime.parse(json['createdAt'] as String),
-      );
+    id: json['id'] as String,
+    kind: json['kind'] as String,
+    moodScore: json['moodScore'] as int,
+    energyScore: json['energyScore'] as int?,
+    reflection: json['reflection'] as String?,
+    createdAt: DateTime.parse(json['createdAt'] as String),
+  );
 }
 
 class TrendData {
@@ -856,11 +879,11 @@ class TrendData {
   final List<TrendPoint> points;
 
   factory TrendData.fromJson(Map<String, dynamic> json) => TrendData(
-        disclaimer: json['disclaimer'] as String? ?? '',
-        points: (json['points'] as List<dynamic>? ?? const [])
-            .map((e) => TrendPoint.fromJson(e as Map<String, dynamic>))
-            .toList(growable: false),
-      );
+    disclaimer: json['disclaimer'] as String? ?? '',
+    points: (json['points'] as List<dynamic>? ?? const [])
+        .map((e) => TrendPoint.fromJson(e as Map<String, dynamic>))
+        .toList(growable: false),
+  );
 }
 
 class TrendPoint {
@@ -869,10 +892,8 @@ class TrendPoint {
   final String date;
   final int? mood;
 
-  factory TrendPoint.fromJson(Map<String, dynamic> json) => TrendPoint(
-        date: json['date'] as String,
-        mood: json['mood'] as int?,
-      );
+  factory TrendPoint.fromJson(Map<String, dynamic> json) =>
+      TrendPoint(date: json['date'] as String, mood: json['mood'] as int?);
 }
 
 class JournalEntry {
@@ -891,12 +912,12 @@ class JournalEntry {
   final DateTime createdAt;
 
   factory JournalEntry.fromJson(Map<String, dynamic> json) => JournalEntry(
-        id: json['id'] as String,
-        title: json['title'] as String?,
-        body: json['body'] as String? ?? '',
-        mood: json['mood'] as int?,
-        createdAt: DateTime.parse(json['createdAt'] as String),
-      );
+    id: json['id'] as String,
+    title: json['title'] as String?,
+    body: json['body'] as String? ?? '',
+    mood: json['mood'] as int?,
+    createdAt: DateTime.parse(json['createdAt'] as String),
+  );
 }
 
 class PointsData {
@@ -915,30 +936,34 @@ class PointsData {
   final String policy;
 
   factory PointsData.fromJson(Map<String, dynamic> json) => PointsData(
-        balance: json['balance'] as int? ?? 0,
-        lifetimeEarned: json['lifetimeEarned'] as int? ?? 0,
-        badges: (json['badges'] as List<dynamic>? ?? const [])
-            .map((e) => BadgeData.fromJson(e as Map<String, dynamic>))
-            .toList(growable: false),
-        recent: (json['recent'] as List<dynamic>? ?? const [])
-            .map((e) => PointsTransaction.fromJson(e as Map<String, dynamic>))
-            .toList(growable: false),
-        policy: (json['policy'] as Map<String, dynamic>?)?['note'] as String? ?? '',
-      );
+    balance: json['balance'] as int? ?? 0,
+    lifetimeEarned: json['lifetimeEarned'] as int? ?? 0,
+    badges: (json['badges'] as List<dynamic>? ?? const [])
+        .map((e) => BadgeData.fromJson(e as Map<String, dynamic>))
+        .toList(growable: false),
+    recent: (json['recent'] as List<dynamic>? ?? const [])
+        .map((e) => PointsTransaction.fromJson(e as Map<String, dynamic>))
+        .toList(growable: false),
+    policy: (json['policy'] as Map<String, dynamic>?)?['note'] as String? ?? '',
+  );
 }
 
 class BadgeData {
-  const BadgeData({required this.id, required this.name, required this.description});
+  const BadgeData({
+    required this.id,
+    required this.name,
+    required this.description,
+  });
 
   final String id;
   final String name;
   final String description;
 
   factory BadgeData.fromJson(Map<String, dynamic> json) => BadgeData(
-        id: json['id'] as String,
-        name: json['name'] as String,
-        description: json['description'] as String? ?? '',
-      );
+    id: json['id'] as String,
+    name: json['name'] as String,
+    description: json['description'] as String? ?? '',
+  );
 }
 
 class PointsTransaction {
@@ -984,17 +1009,16 @@ class MembershipData {
   final bool cancelAtPeriodEnd;
 
   factory MembershipData.fromJson(Map<String, dynamic> json) => MembershipData(
-        tier: json['tier'] as String? ?? 'free',
-        status: json['status'] as String? ?? 'active',
-        pricingLabel:
-            json['pricingLabel'] as String? ?? 'Pricing to be announced',
-        currentPeriodEnd: json['currentPeriodEnd'] as String?,
-        cancelAtPeriodEnd: json['cancelAtPeriodEnd'] as bool? ?? false,
-        features: (json['features'] as List<dynamic>? ?? const [])
-            .where((e) => (e as Map<String, dynamic>)['included'] == true)
-            .map((e) => (e as Map<String, dynamic>)['label'] as String)
-            .toList(growable: false),
-      );
+    tier: json['tier'] as String? ?? 'free',
+    status: json['status'] as String? ?? 'active',
+    pricingLabel: json['pricingLabel'] as String? ?? 'Pricing to be announced',
+    currentPeriodEnd: json['currentPeriodEnd'] as String?,
+    cancelAtPeriodEnd: json['cancelAtPeriodEnd'] as bool? ?? false,
+    features: (json['features'] as List<dynamic>? ?? const [])
+        .where((e) => (e as Map<String, dynamic>)['included'] == true)
+        .map((e) => (e as Map<String, dynamic>)['label'] as String)
+        .toList(growable: false),
+  );
 }
 
 class SpecialistDirectory {
@@ -1069,13 +1093,13 @@ class Appointment {
   final bool isDemonstration;
 
   factory Appointment.fromJson(Map<String, dynamic> json) => Appointment(
-        id: json['id'] as String,
-        specialistName: json['specialistName'] as String? ?? '',
-        status: json['status'] as String? ?? 'requested',
-        mode: json['mode'] as String? ?? 'video',
-        startsAt: DateTime.parse(json['startsAt'] as String),
-        isDemonstration: json['isDemonstration'] as bool? ?? false,
-      );
+    id: json['id'] as String,
+    specialistName: json['specialistName'] as String? ?? '',
+    status: json['status'] as String? ?? 'requested',
+    mode: json['mode'] as String? ?? 'video',
+    startsAt: DateTime.parse(json['startsAt'] as String),
+    isDemonstration: json['isDemonstration'] as bool? ?? false,
+  );
 }
 
 class AppNotification {

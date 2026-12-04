@@ -4,7 +4,7 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 import { pinoHttp } from "pino-http";
 import swaggerUi from "swagger-ui-express";
-import { corsOrigins, isProd } from "./config/env.js";
+import { corsOrigins, env, isProd } from "./config/env.js";
 import { logger } from "./lib/logger.js";
 import { generalLimiter } from "./middleware/rateLimit.js";
 import { errorHandler, notFoundHandler } from "./middleware/error.js";
@@ -31,7 +31,21 @@ import { contentRouter } from "./routes/content.routes.js";
 export function createApp() {
   const app = express();
 
-  app.set("trust proxy", 1);
+  /**
+   * Trust exactly one proxy hop by default (nginx, a PaaS load balancer, or
+   * Railway/Render's edge).
+   *
+   * Behind Cloudflare there are TWO hops: Cloudflare edge → origin. Trusting
+   * only one makes `req.ip` resolve to Cloudflare's own address, so every
+   * visitor shares a single rate-limit bucket and one person tripping the
+   * login limit would lock out everyone. Audit logs would also record
+   * Cloudflare's IP instead of the member's.
+   *
+   * Set TRUST_PROXY_HOPS=2 when the API sits behind Cloudflare (see
+   * docs/DEPLOYMENT.md). Never use `true` — that trusts any client-supplied
+   * X-Forwarded-For header and lets anyone spoof their IP.
+   */
+  app.set("trust proxy", env.TRUST_PROXY_HOPS);
 
   app.use(
     helmet({
@@ -85,16 +99,25 @@ export function createApp() {
     res.json({ status: "ok", service: "auracare-api", time: new Date().toISOString() });
   });
 
-  const openApiDocument = buildOpenApiDocument();
-  app.get("/api/openapi.json", (_req, res) => res.json(openApiDocument));
-  app.use(
-    "/api/docs",
-    swaggerUi.serve,
-    swaggerUi.setup(openApiDocument, {
-      customSiteTitle: "AuraCare API",
-      swaggerOptions: { persistAuthorization: true },
-    }),
-  );
+  /**
+   * API documentation is development-only.
+   *
+   * A public Swagger UI hands an attacker a complete, explorable map of every
+   * endpoint, parameter and response shape. Set ENABLE_API_DOCS=true to expose
+   * it deliberately (for example on an internal host behind access control).
+   */
+  if (!isProd || env.ENABLE_API_DOCS) {
+    const openApiDocument = buildOpenApiDocument();
+    app.get("/api/openapi.json", (_req, res) => res.json(openApiDocument));
+    app.use(
+      "/api/docs",
+      swaggerUi.serve,
+      swaggerUi.setup(openApiDocument, {
+        customSiteTitle: "AuraCare API",
+        swaggerOptions: { persistAuthorization: true },
+      }),
+    );
+  }
 
   app.use("/api", generalLimiter);
 

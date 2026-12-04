@@ -21,18 +21,23 @@ Future<void> pumpAura(WidgetTester tester, Widget child) {
 void main() {
   group('Support preference contract', () {
     test('every preference maps to a backend enum value', () {
-      expect(
-        SupportPreference.values.map((e) => e.value).toList(),
-        ['listen', 'suggestions', 'resources'],
-      );
+      expect(SupportPreference.values.map((e) => e.value).toList(), [
+        'listen',
+        'suggestions',
+        'resources',
+      ]);
     });
 
     test('unknown values fall back safely instead of throwing', () {
       expect(SupportPreference.fromValue('listen'), SupportPreference.listen);
-      expect(SupportPreference.fromValue('suggestions'),
-          SupportPreference.suggestions);
-      expect(SupportPreference.fromValue('resources'),
-          SupportPreference.resources);
+      expect(
+        SupportPreference.fromValue('suggestions'),
+        SupportPreference.suggestions,
+      );
+      expect(
+        SupportPreference.fromValue('resources'),
+        SupportPreference.resources,
+      );
       // A malformed server value must not crash the feed.
       expect(SupportPreference.fromValue('nonsense'), SupportPreference.listen);
     });
@@ -94,10 +99,7 @@ void main() {
 
     testWidgets('does not fire when disabled', (tester) async {
       var taps = 0;
-      await pumpAura(
-        tester,
-        AuraButton(label: 'Publish', onPressed: null),
-      );
+      await pumpAura(tester, AuraButton(label: 'Publish', onPressed: null));
 
       await tester.tap(find.text('Publish'));
       await tester.pump();
@@ -123,8 +125,9 @@ void main() {
   });
 
   group('AuraEmptyState', () {
-    testWidgets('explains what will appear rather than just saying none',
-        (tester) async {
+    testWidgets('explains what will appear rather than just saying none', (
+      tester,
+    ) async {
       await pumpAura(
         tester,
         const AuraEmptyState(
@@ -159,10 +162,7 @@ void main() {
       );
 
       // The label is a RichText (plain text + required marker span).
-      expect(
-        find.textContaining('Email', findRichText: true),
-        findsOneWidget,
-      );
+      expect(find.textContaining('Email', findRichText: true), findsOneWidget);
       expect(find.text('Enter a valid email address'), findsOneWidget);
       // The hint is suppressed while an error is showing.
       expect(find.text('We never share this.'), findsNothing);

@@ -25,7 +25,9 @@ void main() {
       apiUp = false;
     }
     if (!apiUp) {
-      stdout.writeln('SKIPPING live tests: API not reachable at ${ApiClient.baseUrl}');
+      stdout.writeln(
+        'SKIPPING live tests: API not reachable at ${ApiClient.baseUrl}',
+      );
     }
   });
 
@@ -49,7 +51,11 @@ void main() {
     final feed = await api.feed();
     expect(feed.items, isNotEmpty);
     for (final post in feed.items) {
-      expect(['listen', 'suggestions', 'resources'], contains(post.supportPreference));
+      expect([
+        'listen',
+        'suggestions',
+        'resources',
+      ], contains(post.supportPreference));
     }
 
     // Communities are age-filtered for an adult account
@@ -81,27 +87,36 @@ void main() {
     final communities = await api.communities();
     expect(communities, isNotEmpty);
     for (final community in communities) {
-      expect(community.ageBands, isNot(contains('adult')),
-          reason: 'A minor must never receive an adult community');
+      expect(
+        community.ageBands,
+        isNot(contains('adult')),
+        reason: 'A minor must never receive an adult community',
+      );
     }
 
     await api.logout();
   });
 
-  test('journal content round-trips through Flutter encryption boundary', () async {
-    if (!apiUp) return;
+  test(
+    'journal content round-trips through Flutter encryption boundary',
+    () async {
+      if (!apiUp) return;
 
-    final tokens = TokenStore(backend: MemoryTokenBackend());
-    final api = ApiClient(tokens: tokens);
-    await api.login('aria@example.com', 'AuraCare!Demo1');
+      final tokens = TokenStore(backend: MemoryTokenBackend());
+      final api = ApiClient(tokens: tokens);
+      await api.login('aria@example.com', 'AuraCare!Demo1');
 
-    const secret = 'flutter-journal-roundtrip-marker';
-    await api.createJournal(title: 'Flutter check', body: secret);
+      const secret = 'flutter-journal-roundtrip-marker';
+      await api.createJournal(title: 'Flutter check', body: secret);
 
-    final entries = await api.journals();
-    expect(entries.any((e) => e.body.contains(secret)), isTrue,
-        reason: 'Owner should read their own decrypted entry');
+      final entries = await api.journals();
+      expect(
+        entries.any((e) => e.body.contains(secret)),
+        isTrue,
+        reason: 'Owner should read their own decrypted entry',
+      );
 
-    await api.logout();
-  });
+      await api.logout();
+    },
+  );
 }

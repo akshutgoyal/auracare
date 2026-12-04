@@ -20,6 +20,25 @@ const envSchema = z.object({
     .regex(/^[0-9a-fA-F]{64}$/, "JOURNAL_ENCRYPTION_KEY must be 64 hex characters (32 bytes)"),
   AUDIT_HMAC_KEY: z.string().min(16, "AUDIT_HMAC_KEY is required"),
   COOKIE_DOMAIN: z.string().default("localhost"),
+  /**
+   * Number of trusted reverse-proxy hops in front of the API.
+   *
+   * 1 — a single nginx or PaaS load balancer.
+   * 2 — Cloudflare in front of that (the common production setup for this
+   *     project, since the domain is proxied through Cloudflare).
+   *
+   * Getting this wrong breaks per-IP rate limiting: too low and every visitor
+   * shares Cloudflare's IP; too high and X-Forwarded-For can be spoofed.
+   */
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(1).max(5).default(1),
+  /**
+   * Serve /api/docs and /api/openapi.json in production. Off by default: the
+   * docs are a complete map of the API surface and should not be public.
+   */
+  ENABLE_API_DOCS: z
+    .string()
+    .optional()
+    .transform((v) => v === "true"),
 
   ACCESS_TOKEN_TTL: z.string().default("15m"),
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(30),

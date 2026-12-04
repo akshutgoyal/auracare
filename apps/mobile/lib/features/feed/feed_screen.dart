@@ -66,8 +66,7 @@ class FeedScreen extends ConsumerWidget {
                 children: const [
                   AuraEmptyState(
                     title: 'Nothing here yet',
-                    description:
-                        'When people share in your circles, their posts appear here.',
+                    description: 'When people share in your circles, their posts appear here.',
                   ),
                 ],
               );
@@ -79,8 +78,9 @@ class FeedScreen extends ConsumerWidget {
               separatorBuilder: (_, _) => const SizedBox(height: AuraSpace.md),
               itemBuilder: (context, i) {
                 final post = page.items[i];
-                final preference =
-                    SupportPreference.fromValue(post.supportPreference);
+                final preference = SupportPreference.fromValue(
+                  post.supportPreference,
+                );
 
                 return AuraCard(
                   onTap: () => Navigator.of(context).push(
@@ -129,10 +129,7 @@ class FeedScreen extends ConsumerWidget {
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           AuraBadge(preference.shortLabel),
-                          Text(
-                            preference.hint,
-                            style: AuraText.tiny,
-                          ),
+                          Text(preference.hint, style: AuraText.tiny),
                         ],
                       ),
                       const SizedBox(height: AuraSpace.sm),
@@ -149,13 +146,19 @@ class FeedScreen extends ConsumerWidget {
                               ),
                             ),
                           ),
-                          Icon(Icons.chat_bubble_outline,
-                              size: 13, color: AuraColors.mutedForeground),
+                          Icon(
+                            Icons.chat_bubble_outline,
+                            size: 13,
+                            color: AuraColors.mutedForeground,
+                          ),
                           const SizedBox(width: 4),
                           Text('${post.commentCount}', style: AuraText.tiny),
                           const SizedBox(width: AuraSpace.md),
-                          Icon(Icons.favorite_border,
-                              size: 13, color: AuraColors.mutedForeground),
+                          Icon(
+                            Icons.favorite_border,
+                            size: 13,
+                            color: AuraColors.mutedForeground,
+                          ),
                           const SizedBox(width: 4),
                           Text('${post.likeCount}', style: AuraText.tiny),
                         ],

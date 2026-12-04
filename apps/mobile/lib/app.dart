@@ -20,8 +20,8 @@ class AuraCareApp extends ConsumerWidget {
       home: auth.isLoading
           ? const _BootSplash()
           : auth.isSignedIn
-              ? const HomeShell()
-              : const WelcomeScreen(),
+          ? const HomeShell()
+          : const WelcomeScreen(),
     );
   }
 }

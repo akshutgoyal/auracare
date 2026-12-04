@@ -1,0 +1,38 @@
+# Keep build contexts small and reproducible. Anything here is excluded from
+# every Docker build; the images install their own dependencies.
+
+node_modules
+**/node_modules
+.pnpm-store
+
+# Build output — always rebuilt inside the image.
+**/dist
+**/.next
+**/out
+**/build
+
+# Local env files must never enter an image. Secrets are injected at runtime.
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+
+# Flutter/Dart artifacts are irrelevant to the Node images.
+apps/mobile/.dart_tool
+apps/mobile/build
+apps/mobile/android
+apps/mobile/ios
+apps/mobile/web
+
+# Tooling / VCS noise
+.git
+.github
+**/.turbo
+**/coverage
+**/*.tsbuildinfo
+**/*.log
+.DS_Store
+.idea
+.vscode
+apps/mobile

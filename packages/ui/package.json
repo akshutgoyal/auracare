@@ -24,6 +24,7 @@
     "typescript": "5.9.3"
   },
   "scripts": {
-    "build": "tsc -p tsconfig.build.json"
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit"
   }
 }

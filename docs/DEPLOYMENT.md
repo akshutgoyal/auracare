@@ -1,5 +1,7 @@
 # AuraCare — Deployment Guide
 
+Target domain: **aura-care.xyz**, proxied through Cloudflare.
+
 ## Production checklist
 
 - [ ] All secrets generated fresh (`JWT_*`, `JOURNAL_ENCRYPTION_KEY`, `AUDIT_HMAC_KEY`)
@@ -9,15 +11,49 @@
 - [ ] `DATABASE_URL` points at managed PostgreSQL with TLS and automated backups
 - [ ] HTTPS terminated in front of every service
 - [ ] `WEB_ORIGIN` / `ADMIN_ORIGIN` set to the real domains (CORS is strict in production)
-- [ ] `COOKIE_DOMAIN` set to your registrable domain
+- [ ] `COOKIE_DOMAIN=.aura-care.xyz` (leading dot so the cookie spans the apex and subdomains)
+- [ ] `TRUST_PROXY_HOPS=2` when Cloudflare is proxying (see §6 — this is not optional)
+- [ ] `ENABLE_API_DOCS` left unset so Swagger is not public
 - [ ] SMTP configured
 - [ ] Demo data cleared (`FORCE_SEED` never run in production)
+
+Generate secrets with:
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"  # JWT / journal key
+node -e "console.log(require('crypto').randomBytes(24).toString('base64url'))"  # audit HMAC
+```
+
+---
+
+## 0. Domain and DNS
+
+1. Register `aura-care.xyz` and, in the registrar panel (gen.xyz), replace the default
+   nameservers with the two Cloudflare assigns. Nothing else resolves until this propagates.
+2. In Cloudflare DNS:
+
+| Type | Name  | Content                | Proxy    |
+|------|-------|------------------------|----------|
+| A    | `@`   | origin IPv4            | Proxied  |
+| CNAME| `www` | `aura-care.xyz`        | Proxied  |
+| A    | `api` | origin IPv4            | Proxied  |
+| A    | `admin`| origin IPv4           | Proxied  |
+
+3. TLS mode: **Full (strict)**. Never "Flexible" — it produces a redirect loop because the
+   origin believes the request arrived over HTTP.
+4. Turn on **Always Use HTTPS** and **Automatic HTTPS Rewrites**.
+
+### Origin firewall
+
+Allow inbound 80/443 only from Cloudflare's published ranges, so the origin cannot be
+reached directly by IP (which would bypass WAF rules and rate limiting). Block all other
+inbound except your SSH source.
 
 ---
 
 ## 1. Database
 
-Managed PostgreSQL 16 (RDS, Cloud SQL, Neon, Supabase, Railway…). Enable:
+Managed PostgreSQL 16 (Supabase, Neon, RDS, Railway…). Enable:
 
 - Automated daily backups + point-in-time recovery
 - Encryption at rest
@@ -102,7 +138,7 @@ pnpm --filter @auracare/admin start     # port 3001
 The app sends `X-Robots-Tag: noindex` and sets `robots: { index: false }`.
 
 Serve on a distinct hostname from the website so cookies and origins stay separate:
-`admin.auracare.app` vs `auracare.app`.
+`admin.aura-care.xyz` vs `aura-care.xyz`.
 
 ---
 
@@ -114,7 +150,7 @@ Serve on a distinct hostname from the website so cookies and origins stay separa
 cd apps/mobile
 flutter pub get
 flutter analyze          # should report no issues
-flutter build apk --release --dart-define=API_URL="https://api.auracare.app"
+flutter build apk --release --dart-define=API_URL="https://aura-care.xyz"
 ```
 
 Output: `build/app/outputs/flutter-apk/app-release.apk`. The release manifest sets
@@ -147,7 +183,7 @@ Then in `android/app/build.gradle.kts`, load the properties and set
 ### 5.3 Play Store bundle
 
 ```bash
-flutter build appbundle --release --dart-define=API_URL="https://api.auracare.app"
+flutter build appbundle --release --dart-define=API_URL="https://aura-care.xyz"
 # → build/app/outputs/bundle/release/app-release.aab
 ```
 
@@ -161,7 +197,10 @@ The base URL resolves in this order:
 2. `http://10.0.2.2:4000` on Android (emulator → host)
 3. `http://localhost:4000` elsewhere
 
-For release builds always pass `--dart-define=API_URL=https://api.auracare.app`.
+For release builds always pass `--dart-define=API_URL=https://aura-care.xyz`.
+
+The app now throws at startup if a release build has no `API_URL`, rather than silently
+defaulting to an emulator address. `pnpm mobile:build` fails unless `API_URL` is set.
 
 ### 5.5 iOS (later)
 
@@ -170,19 +209,85 @@ account:
 
 ```bash
 cd apps/mobile
-flutter build ios --release --dart-define=API_URL="https://api.auracare.app"
+flutter build ios --release --dart-define=API_URL="https://aura-care.xyz"
 ```
 
 No Dart changes are required. `flutter_secure_storage` maps to the iOS Keychain automatically.
 
-## 6. Connecting payments (when pricing is approved)
+## 6. Cloudflare specifics — read before going live
 
-1. Choose a provider. Razorpay suits Indian INR pricing and DPDP obligations; Stripe is the
-   alternative.
-2. Add `PAYMENT_PROVIDER_KEY` / `PAYMENT_PROVIDER_SECRET` to the environment.
-3. Update `pricingConfig` in `apps/api/src/config/env.ts` with approved amounts.
-4. Set `PlatformSetting.pricing` to `{ plusMonthlyInr, plusYearlyInr, label, paymentsEnabled: true }`.
-5. Implement the provider webhook to write `Payment` rows and update `Membership`.
+### 6.1 `TRUST_PROXY_HOPS=2`
+
+With Cloudflare proxying, requests arrive as `member → Cloudflare → origin`, which is **two**
+hops. Leave the default of `1` and `req.ip` resolves to a Cloudflare edge address, so
+every visitor shares one rate-limit bucket — a single person tripping the login limiter would
+lock out the whole platform, and audit logs would record Cloudflare's IP instead of the member's
+hashed IP.
+
+Set `TRUST_PROXY_HOPS=2` on the API and strip any inbound `X-Forwarded-For` / `CF-Connecting-IP`
+at the origin so a client cannot spoof them.
+
+### 6.2 The cookie problem — choose your URL layout carefully
+
+`refreshCookieOptions()` uses `sameSite: "lax"` with `path: "/api/auth"`. If the website is
+served from `aura-care.xyz` and the API from `api.aura-care.xyz`, those are **cross-site**, and
+a `lax` cookie is never sent. Login appears to succeed, then the next request 401s.
+
+Two workable layouts:
+
+**A. Same-origin API (recommended).** Serve the API under the apex domain:
+
+```
+aura-care.xyz          → website
+aura-care.xyz/api/*    → API (proxied to :4000)
+admin.aura-care.xyz    → admin panel
+```
+
+`sameSite: "lax"` stays valid and no cookie changes are needed. `NEXT_PUBLIC_API_URL` should be
+`https://aura-care.xyz` so the browser calls the same origin it loaded from.
+
+**B. Separate API subdomain.** Keep `api.aura-care.xyz` and change the cookie to
+`sameSite: "none"; secure: true`, with `COOKIE_DOMAIN=.aura-care.xyz`. This works but widens CSRF
+exposure, so the origin allowlist (`WEB_ORIGIN` / `ADMIN_ORIGIN`) must be exact.
+
+Do not mix the two — a `lax` cookie with a split domain fails silently.
+
+### 6.3 Protect the admin panel
+
+Put `admin.aura-care.xyz` behind **Cloudflare Access** (or an equivalent zero-trust proxy) so it
+is never publicly reachable. Application RBAC still applies, but the login form should not be
+internet-facing at all.
+
+### 6.4 Rate limiting across instances
+
+Rate limiters are in-memory. With more than one API instance, each keeps its own counters, so
+limits multiply. Move to `rate-limit-redis` before scaling horizontally.
+
+### 6.5 Rebuilding for a new API URL
+
+`NEXT_PUBLIC_API_URL` is inlined into the client bundle at build time. Changing it requires
+rebuilding the website and admin images — passing a different runtime env var does nothing.
+
+## 7. Connecting payments (when pricing is approved)
+
+The `Payment` model, `PaymentStatus` enum and membership tiers already exist; nothing writes to
+them yet.
+
+1. Use Razorpay in **test mode** first (`rzp_test_...`). Test credentials are issued per-account
+   in the Razorpay dashboard — they cannot be shared or hardcoded here.
+2. Add `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` / `RAZORPAY_WEBHOOK_SECRET` to the environment.
+3. `POST /api/memberships/checkout` creates an order and returns its id.
+4. Verify the payment signature with HMAC-SHA256 over `order_id|payment_id` using the key secret.
+   Without this step a client can forge a successful payment.
+5. **Webhook body handling:** the webhook signature is computed over the *raw* request body.
+   `app.ts` currently applies `express.json()` globally, so the webhook route must mount
+   `express.raw({ type: "application/json" })` **before** the JSON parser, or every signature
+   check fails.
+6. On a verified webhook, write a `Payment` row (`provider`, `providerRef`, `status`) and update
+   `Membership.tier`.
+7. Set `PlatformSetting.pricing` to `{ plusMonthlyInr, plusYearlyInr, label, paymentsEnabled: true }`
+   only once real prices are approved. Until then the API reports `paymentsEnabled: false` and
+   the honest "Pricing to be announced" label.
 6. Flip `paymentsEnabled` in `GET /api/memberships/plans` — the UI already renders prices when
    present and "Pricing to be announced" otherwise.
 
@@ -190,7 +295,52 @@ Revenue appears on the admin dashboard automatically once a `Payment` row has `s
 
 ---
 
-## 7. Onboarding real specialists
+## 8. Email (SMTP)
+
+Email is currently **stubbed**: `apps/api/src/lib/mailer.ts` logs messages to the console. Setting
+`SMTP_HOST` does not send anything — a real transport must be wired in first.
+
+### Gmail (testing only)
+
+1. Enable 2-Step Verification on the Google account.
+2. Create an App Password at `myaccount.google.com/apppasswords` (16 characters).
+3. Configure:
+
+```dotenv
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=587
+SMTP_USER=youraccount@gmail.com
+SMTP_PASSWORD=abcd efgh ijkl mnop    # the App Password, not the account password
+SMTP_FROM="AuraCare <youraccount@gmail.com>"
+```
+
+Port 587 uses STARTTLS. Port 465 needs `secure: true` instead.
+
+Gmail is fine for a smoke test and unsuitable for production: ~500 recipients/day, the `From`
+header is rewritten, deliverability is poor (password resets land in spam), and the account is a
+single point of failure. Use Resend, Brevo or Postmark in production — same four variables, no
+code change.
+
+### Two gaps that block the flows these emails serve
+
+Even with working SMTP these will dead-end:
+
+1. `sendEmailVerification` links to `/verify-email`, and `sendGuardianConsent` links to
+   `/guardian-consent`. **Neither page exists** in `apps/website`.
+2. There is no guardian-consent API endpoint, and `sendGuardianConsent` currently reuses
+   `emailVerifyToken` as the guardian token.
+
+Fix these before enabling email, or a 16-year-old's guardian will click a 404.
+
+### Safeguarding alerts must not depend on email alone
+
+`sendSafeguardingAlert` notifies moderators when a serious report is escalated. If SMTP is down,
+escalation silently reaches nobody. The report must also surface as a hard, blocking item in the
+admin moderation queue, independent of email delivery.
+
+---
+
+## 9. Onboarding real specialists
 
 1. Specialist registers a normal account.
 2. A Super Admin sets their role to `specialist`.
@@ -202,10 +352,10 @@ Revenue appears on the admin dashboard automatically once a `Payment` row has `s
 
 ---
 
-## 8. Post-deployment verification
+## 10. Post-deployment verification
 
 ```bash
-curl https://api.auracare.app/health
+curl https://aura-care.xyz/health
 ```
 
 1. Register on the website; sign in with the same credentials in the app.

@@ -58,7 +58,9 @@ class _PostScreenState extends ConsumerState<PostScreen> {
   Future<void> _report(ReportCategory category) async {
     setState(() => _showReports = false);
     try {
-      await ref.read(apiClientProvider).report(
+      await ref
+          .read(apiClientProvider)
+          .report(
             targetType: 'post',
             targetId: widget.postId,
             category: category.value,
@@ -157,7 +159,9 @@ class _PostScreenState extends ConsumerState<PostScreen> {
           ),
         ),
         data: (data) {
-          final preference = SupportPreference.fromValue(data.supportPreference);
+          final preference = SupportPreference.fromValue(
+            data.supportPreference,
+          );
 
           return ListView(
             padding: const EdgeInsets.all(AuraSpace.lg),
@@ -259,16 +263,15 @@ class _PostScreenState extends ConsumerState<PostScreen> {
                         InkWell(
                           onTap: () => _report(category),
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                              vertical: 10,
-                            ),
+                            padding: const EdgeInsets.symmetric(vertical: 10),
                             child: Row(
                               children: [
                                 Expanded(
                                   child: Text(
                                     category.label,
-                                    style: AuraText.small
-                                        .copyWith(color: AuraColors.mutedForeground),
+                                    style: AuraText.small.copyWith(
+                                      color: AuraColors.mutedForeground,
+                                    ),
                                   ),
                                 ),
                                 const Icon(
@@ -294,9 +297,8 @@ class _PostScreenState extends ConsumerState<PostScreen> {
 
               comments.when(
                 loading: () => const AuraSkeleton(height: 60),
-                error: (_, _) => const AuraErrorBanner(
-                  'Replies could not be loaded.',
-                ),
+                error: (_, _) =>
+                    const AuraErrorBanner('Replies could not be loaded.'),
                 data: (items) {
                   if (items.isEmpty) {
                     return Padding(
@@ -330,9 +332,8 @@ class _PostScreenState extends ConsumerState<PostScreen> {
                                     ),
                                   ),
                                   Text(
-                                    DateFormat('d MMM').format(
-                                      comment.createdAt,
-                                    ),
+                                    DateFormat('d MMM')
+                                        .format(comment.createdAt),
                                     style: AuraText.tiny,
                                   ),
                                 ],
@@ -369,9 +370,7 @@ class _PostScreenState extends ConsumerState<PostScreen> {
                     AuraButton(
                       label: 'Post reply',
                       isLoading: _sending,
-                      onPressed: _reply.text.trim().isEmpty
-                          ? null
-                          : _sendReply,
+                      onPressed: _reply.text.trim().isEmpty ? null : _sendReply,
                     ),
                   ],
                 ),
@@ -399,7 +398,9 @@ class _ActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = active ? AuraColors.accentForeground : AuraColors.mutedForeground;
+    final color = active
+        ? AuraColors.accentForeground
+        : AuraColors.mutedForeground;
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(AuraRadius.sm),

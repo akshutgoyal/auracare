@@ -135,7 +135,7 @@ flutter run -d chrome
 **Build an installable APK.**
 
 ```bash
-flutter build apk --release --dart-define=API_URL="https://api.auracare.app"
+flutter build apk --release --dart-define=API_URL="https://aura-care.xyz"
 # → build/app/outputs/flutter-apk/app-release.apk
 ```
 

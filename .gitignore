@@ -28,5 +28,15 @@ Thumbs.db
 !.vscode/extensions.json
 *.apk
 *.aab
-android/
-ios/
+
+# NOTE: apps/mobile/android and apps/mobile/ios are tracked on purpose.
+# They contain production configuration that cannot be regenerated:
+#   - applicationId (app.auracare.mobile)
+#   - INTERNET permission
+#   - android:usesCleartextTraffic="false"
+# Build artifacts inside them are excluded by apps/mobile/.gitignore, and
+# android/app/key.properties (signing secrets) is ignored separately.
+#
+# The Gradle wrapper jar is re-included because CI cannot run ./gradlew
+# without it, and relying on it being regenerated is fragile.
+!apps/mobile/android/gradle/wrapper/gradle-wrapper.jar

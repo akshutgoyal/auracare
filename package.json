@@ -7,7 +7,8 @@
     "node": ">=20"
   },
   "scripts": {
-    "build": "pnpm --filter @auracare/api build && pnpm --filter @auracare/website build && pnpm --filter @auracare/admin build",
+    "build": "pnpm --filter @auracare/shared-types --filter @auracare/config --filter @auracare/validation --filter @auracare/ui --filter @auracare/database build && pnpm --filter @auracare/api build && pnpm --filter @auracare/website build && pnpm --filter @auracare/admin build",
+    "build:packages": "pnpm --filter @auracare/shared-types --filter @auracare/config --filter @auracare/validation --filter @auracare/ui --filter @auracare/database build",
     "dev:api": "pnpm --filter @auracare/api dev",
     "dev:website": "pnpm --filter @auracare/website dev",
     "dev:admin": "pnpm --filter @auracare/admin dev",
@@ -19,12 +20,12 @@
     "db:reset": "pnpm --filter @auracare/database reset",
     "test": "pnpm --filter @auracare/api test",
     "test:watch": "pnpm --filter @auracare/api test:watch",
-    "typecheck": "pnpm -r typecheck",
-    "lint": "pnpm -r lint",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "lint": "pnpm -r --if-present lint",
     "format": "prettier --write \"**/*.{ts,tsx,md,json}\"",
     "mobile:analyze": "cd apps/mobile && flutter analyze",
     "mobile:test": "cd apps/mobile && flutter test",
-    "mobile:build": "cd apps/mobile && flutter build apk --release"
+    "mobile:build": "cd apps/mobile && flutter build apk --release --dart-define=API_URL=${API_URL:?set API_URL, e.g. https://aura-care.xyz}"
   },
   "devDependencies": {
     "prettier": "^3.6.2",

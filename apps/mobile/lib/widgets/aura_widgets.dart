@@ -745,8 +745,9 @@ class AuraSectionHeader extends StatelessWidget {
     final centered = align == TextAlign.center;
 
     return Column(
-      crossAxisAlignment:
-          centered ? CrossAxisAlignment.center : CrossAxisAlignment.start,
+      crossAxisAlignment: centered
+          ? CrossAxisAlignment.center
+          : CrossAxisAlignment.start,
       children: [
         if (eyebrow != null) AuraEyebrow(eyebrow!),
         const SizedBox(height: 10),

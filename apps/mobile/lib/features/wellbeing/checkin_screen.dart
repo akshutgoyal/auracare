@@ -39,7 +39,9 @@ class _CheckInScreenState extends ConsumerState<CheckInScreen> {
       _error = null;
     });
     try {
-      await ref.read(apiClientProvider).createCheckIn(
+      await ref
+          .read(apiClientProvider)
+          .createCheckIn(
             kind: 'daily',
             moodScore: _mood!,
             energyScore: _energy,
@@ -66,8 +68,7 @@ class _CheckInScreenState extends ConsumerState<CheckInScreen> {
     final trend = ref.watch(checkInTrendProvider);
     final history = ref.watch(checkInHistoryProvider);
 
-    final completed =
-        _justSaved || (status.value?.dailyCompleted ?? false);
+    final completed = _justSaved || (status.value?.dailyCompleted ?? false);
 
     return Scaffold(
       backgroundColor: AuraColors.background,
@@ -217,13 +218,14 @@ class _CheckInScreenState extends ConsumerState<CheckInScreen> {
                                     mainAxisAlignment: MainAxisAlignment.end,
                                     children: [
                                       Container(
-                                        height: ((point.mood ?? 0) / 5) * 84 + 6,
+                                        height:
+                                            ((point.mood ?? 0) / 5) * 84 + 6,
                                         decoration: BoxDecoration(
                                           color: AuraColors.lavender,
                                           borderRadius:
                                               const BorderRadius.vertical(
-                                            top: Radius.circular(4),
-                                          ),
+                                                top: Radius.circular(4),
+                                              ),
                                         ),
                                       ),
                                     ],
@@ -276,9 +278,7 @@ class _CheckInScreenState extends ConsumerState<CheckInScreen> {
                                   AuraBadge('Mood ${entry.moodScore}'),
                                   const SizedBox(width: AuraSpace.sm),
                                   Text(
-                                    DateFormat('d MMM').format(
-                                      entry.createdAt,
-                                    ),
+                                    DateFormat('d MMM').format(entry.createdAt),
                                     style: AuraText.tiny,
                                   ),
                                   const SizedBox(width: AuraSpace.sm),
@@ -326,9 +326,7 @@ class _ScalePicker extends StatelessWidget {
         for (var n = 1; n <= 5; n++) ...[
           Expanded(
             child: InkWell(
-              onTap: () => onChanged(
-                allowClear && value == n ? null : n,
-              ),
+              onTap: () => onChanged(allowClear && value == n ? null : n),
               borderRadius: BorderRadius.circular(AuraRadius.md),
               child: Container(
                 height: 46,
@@ -350,7 +348,9 @@ class _ScalePicker extends StatelessWidget {
                     fontFamily: 'Manrope',
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
-                    color: value == n ? Colors.white : AuraColors.mutedForeground,
+                    color: value == n
+                        ? Colors.white
+                        : AuraColors.mutedForeground,
                   ),
                 ),
               ),

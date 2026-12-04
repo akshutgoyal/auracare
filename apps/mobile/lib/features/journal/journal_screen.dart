@@ -46,11 +46,9 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
       _error = null;
     });
     try {
-      await ref.read(apiClientProvider).createJournal(
-            title: _title.text,
-            body: _body.text,
-            mood: _mood,
-          );
+      await ref
+          .read(apiClientProvider)
+          .createJournal(title: _title.text, body: _body.text, mood: _mood);
       _title.clear();
       _body.clear();
       _mood = null;
@@ -189,7 +187,8 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                   children: [
                     for (var n = 1; n <= 5; n++) ...[
                       InkWell(
-                        onTap: () => setState(() => _mood = _mood == n ? null : n),
+                        onTap: () =>
+                            setState(() => _mood = _mood == n ? null : n),
                         borderRadius: BorderRadius.circular(AuraRadius.pill),
                         child: Container(
                           width: 40,
@@ -212,7 +211,9 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                               fontFamily: 'Manrope',
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
-                              color: _mood == n ? Colors.white : AuraColors.mutedForeground,
+                              color: _mood == n
+                                  ? Colors.white
+                                  : AuraColors.mutedForeground,
                             ),
                           ),
                         ),
@@ -251,8 +252,7 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                 return const AuraEmptyState(
                   icon: Icons.menu_book_outlined,
                   title: 'Nothing written yet',
-                  description:
-                      'Your journal is entirely private. Start whenever you want to.',
+                  description: 'Your journal is entirely private. Start whenever you want to.',
                 );
               }
               return Column(
@@ -279,8 +279,9 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                               ],
                               InkWell(
                                 onTap: () => _delete(entry),
-                                borderRadius:
-                                    BorderRadius.circular(AuraRadius.sm),
+                                borderRadius: BorderRadius.circular(
+                                  AuraRadius.sm,
+                                ),
                                 child: const Padding(
                                   padding: EdgeInsets.all(4),
                                   child: Icon(

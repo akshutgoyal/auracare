@@ -55,7 +55,9 @@ class _ComposeScreenState extends ConsumerState<ComposeScreen> {
       _error = null;
     });
     try {
-      await ref.read(apiClientProvider).createPost(
+      await ref
+          .read(apiClientProvider)
+          .createPost(
             communityId: _communityId!,
             title: _title.text,
             body: _body.text,
@@ -96,8 +98,7 @@ class _ComposeScreenState extends ConsumerState<ComposeScreen> {
             const AuraEmptyState(
               icon: Icons.groups_outlined,
               title: 'Join a circle first',
-              description:
-                  'You can post inside circles you have joined. Browse Circles to find yours.',
+              description: 'You can post inside circles you have joined. Browse Circles to find yours.',
             )
           else ...[
             const AuraSectionTitle(
@@ -134,7 +135,8 @@ class _ComposeScreenState extends ConsumerState<ComposeScreen> {
                     required: true,
                     child: AuraInput(
                       controller: _body,
-                      placeholder: 'You do not need to make it neat. Just start.',
+                      placeholder:
+                          'You do not need to make it neat. Just start.',
                       maxLines: 7,
                       maxLength: 5000,
                       textCapitalization: TextCapitalization.sentences,
@@ -222,7 +224,9 @@ class _RadioTile extends StatelessWidget {
               child: Text(
                 title,
                 style: AuraText.label.copyWith(
-                  color: selected ? AuraColors.foreground : AuraColors.mutedForeground,
+                  color: selected
+                      ? AuraColors.foreground
+                      : AuraColors.mutedForeground,
                 ),
               ),
             ),

@@ -62,7 +62,9 @@ final appointmentsProvider = FutureProvider<List<Appointment>>((ref) async {
   return ref.watch(apiClientProvider).appointments();
 });
 
-final notificationsProvider = FutureProvider<List<AppNotification>>((ref) async {
+final notificationsProvider = FutureProvider<List<AppNotification>>((
+  ref,
+) async {
   return ref.watch(apiClientProvider).notifications();
 });
 
@@ -71,26 +73,23 @@ final postProvider = FutureProvider.family<PostDetail, String>((ref, id) async {
   return ref.watch(apiClientProvider).post(id);
 });
 
-final commentsProvider =
-    FutureProvider.family<List<CommentData>, String>((ref, postId) async {
+final commentsProvider = FutureProvider.family<List<CommentData>, String>((
+  ref,
+  postId,
+) async {
   return ref.watch(apiClientProvider).comments(postId);
 });
 
 /// Auth state: the signed-in member, or null.
 class AuthState {
-  const AuthState({
-    this.user,
-    this.isLoading = true,
-    this.error,
-  });
+  const AuthState({this.user, this.isLoading = true, this.error});
 
   final AppUser? user;
   final bool isLoading;
   final String? error;
 
   bool get isSignedIn => user != null;
-  bool get isStaff =>
-      user?.role == 'moderator' || user?.role == 'super_admin';
+  bool get isStaff => user?.role == 'moderator' || user?.role == 'super_admin';
 
   AuthState copyWith({
     AppUser? user,
@@ -142,8 +141,7 @@ class AuthController extends Notifier<AuthState> {
   Future<bool> signIn(String email, String password) async {
     state = state.copyWith(isLoading: true, clearError: true);
     try {
-      final result =
-          await ref.read(apiClientProvider).login(email, password);
+      final result = await ref.read(apiClientProvider).login(email, password);
       state = AuthState(user: result.user, isLoading: false);
       _invalidateAll();
       return true;
@@ -164,7 +162,9 @@ class AuthController extends Notifier<AuthState> {
   }) async {
     state = state.copyWith(isLoading: true, clearError: true);
     try {
-      final result = await ref.read(apiClientProvider).register(
+      final result = await ref
+          .read(apiClientProvider)
+          .register(
             email: email,
             password: password,
             displayName: displayName,
