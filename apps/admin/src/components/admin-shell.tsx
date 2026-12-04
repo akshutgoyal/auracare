@@ -8,6 +8,7 @@ import {
   BarChart3,
   Bell,
   CalendarClock,
+  CalendarDays,
   ChevronLeft,
   FileText,
   LayoutDashboard,
@@ -101,6 +102,7 @@ const NAV_GROUPS: NavGroup[] = [
     title: "Platform",
     items: [
       { href: "/admin/memberships", label: "AuraPlus", icon: Sparkles, roles: ["super_admin"] },
+      { href: "/admin/workshops", label: "Workshops", icon: CalendarDays, roles: ["super_admin"] },
       { href: "/admin/surveys", label: "Survey analytics", icon: BarChart3, roles: ["super_admin"] },
       { href: "/admin/content", label: "Website content", icon: FileText, roles: ["super_admin"] },
       { href: "/admin/notifications", label: "Notifications", icon: Bell, roles: ["super_admin"] },

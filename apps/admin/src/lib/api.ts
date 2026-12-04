@@ -385,6 +385,72 @@ export const api = {
       token,
     }),
 
+  faqs: (token: string) =>
+    apiRequest<
+      Envelope<
+        { id: string; question: string; answer: string; order: number; status: string; updatedAt: string }[]
+      >
+    >("/api/content/admin/faqs", { token }),
+
+  createFaq: (
+    token: string,
+    body: { question: string; answer: string; order: number; status: string },
+  ) =>
+    apiRequest<Envelope<{ id: string }>>("/api/content/admin/faqs", {
+      method: "POST",
+      body,
+      token,
+    }),
+
+  updateFaq: (
+    token: string,
+    id: string,
+    body: { question?: string; answer?: string; order?: number; status?: string },
+  ) =>
+    apiRequest<Envelope<{ id: string }>>(`/api/content/admin/faqs/${id}`, {
+      method: "PATCH",
+      body,
+      token,
+    }),
+
+  deleteFaq: (token: string, id: string) =>
+    apiRequest<unknown>(`/api/content/admin/faqs/${id}`, { method: "DELETE", token }),
+
+  allWorkshops: (token: string) =>
+    apiRequest<
+      Envelope<
+        {
+          id: string;
+          title: string;
+          description: string;
+          hostName: string;
+          startsAt: string;
+          endsAt: string;
+          capacity: number;
+          attendeeCount: number;
+          plusOnly: boolean;
+          isPast: boolean;
+        }[]
+      >
+    >("/api/workshops/admin/all", { token }),
+
+  createWorkshop: (
+    token: string,
+    body: {
+      title: string;
+      description: string;
+      hostName: string;
+      startsAt: string;
+      endsAt: string;
+      capacity: number;
+      plusOnly: boolean;
+    },
+  ) =>
+    apiRequest<Envelope<{ id: string }>>("/api/workshops", { method: "POST", body, token }),
+
+  deleteWorkshop: (token: string, id: string) =>
+    apiRequest<unknown>(`/api/workshops/${id}`, { method: "DELETE", token }),
+
   broadcast: (token: string, body: unknown) =>
     apiRequest<Envelope<{ delivered: number; audience: string }>>("/api/notifications/broadcast", {
       method: "POST",

@@ -4,8 +4,9 @@ import { workshopSchema } from "@auracare/validation";
 import { authenticate, requireActive } from "../middleware/auth.js";
 import { validate } from "../middleware/validate.js";
 import { asyncHandler } from "../middleware/error.js";
-import { ok, created } from "../lib/http.js";
+import { ok, created, noContent } from "../lib/http.js";
 import { badRequest, conflict, forbidden, notFound } from "../lib/errors.js";
+import { recordAudit } from "../lib/auditLog.js";
 import { seniorAdminOnly } from "./admin.helpers.js";
 
 export const workshopsRouter: Router = Router();
@@ -87,11 +88,40 @@ workshopsRouter.delete(
 );
 
 // Admin management
+workshopsRouter.get(
+  "/admin/all",
+  seniorAdminOnly,
+  asyncHandler(async (_req, res) => {
+    const workshops = await prisma.workshop.findMany({
+      include: { _count: { select: { registrations: true } } },
+      orderBy: { startsAt: "desc" },
+    });
+    return ok(
+      res,
+      workshops.map((w) => ({
+        id: w.id,
+        title: w.title,
+        description: w.description,
+        hostName: w.hostName,
+        startsAt: w.startsAt.toISOString(),
+        endsAt: w.endsAt.toISOString(),
+        capacity: w.capacity,
+        attendeeCount: w._count.registrations,
+        plusOnly: w.plusOnly,
+        isPast: w.startsAt < new Date(),
+      })),
+    );
+  }),
+);
+
 workshopsRouter.post(
   "/",
   seniorAdminOnly,
   validate(workshopSchema),
   asyncHandler(async (req, res) => {
+    if (new Date(req.body.endsAt) <= new Date(req.body.startsAt)) {
+      throw badRequest("The workshop must end after it starts.");
+    }
     const workshop = await prisma.workshop.create({
       data: {
         title: req.body.title,
@@ -103,6 +133,47 @@ workshopsRouter.post(
         plusOnly: req.body.plusOnly,
       },
     });
+    await recordAudit({
+      actorId: req.user!.id,
+      action: "workshop.created",
+      entityType: "Workshop",
+      entityId: workshop.id,
+    });
     return created(res, workshop);
+  }),
+);
+
+workshopsRouter.patch(
+  "/:id",
+  seniorAdminOnly,
+  validate(workshopSchema.partial()),
+  asyncHandler(async (req, res) => {
+    const data: Record<string, unknown> = { ...req.body };
+    if (req.body.startsAt) data.startsAt = new Date(req.body.startsAt);
+    if (req.body.endsAt) data.endsAt = new Date(req.body.endsAt);
+
+    const workshop = await prisma.workshop.update({ where: { id: req.params.id }, data });
+    await recordAudit({
+      actorId: req.user!.id,
+      action: "workshop.updated",
+      entityType: "Workshop",
+      entityId: workshop.id,
+    });
+    return ok(res, workshop);
+  }),
+);
+
+workshopsRouter.delete(
+  "/:id",
+  seniorAdminOnly,
+  asyncHandler(async (req, res) => {
+    const workshop = await prisma.workshop.delete({ where: { id: req.params.id } });
+    await recordAudit({
+      actorId: req.user!.id,
+      action: "workshop.deleted",
+      entityType: "Workshop",
+      entityId: workshop.id,
+    });
+    return noContent(res);
   }),
 );

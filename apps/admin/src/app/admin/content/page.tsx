@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Badge, Button, Card, Field, Input, Select, Skeleton, Textarea, formatDateTime } from "@auracare/ui";
+import { Badge, Button, Card, ConfirmDialog, Field, Input, Select, Skeleton, Textarea, formatDateTime } from "@auracare/ui";
 import { api, ApiClientError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { Eye, Save, Send } from "lucide-react";
@@ -14,12 +14,77 @@ export default function ContentPage() {
   const [draft, setDraft] = React.useState({ title: "", body: "", status: "draft" });
   const [message, setMessage] = React.useState<string | null>(null);
   const [error, setError] = React.useState<string | null>(null);
-  const [tab, setTab] = React.useState<"pages" | "contact">("pages");
+  const [tab, setTab] = React.useState<"pages" | "faqs" | "contact">("pages");
 
   const pages = useQuery({
     queryKey: ["admin-pages"],
     queryFn: () => api.pages(token!),
     enabled: Boolean(token),
+  });
+
+  const faqs = useQuery({
+    queryKey: ["admin-faqs"],
+    queryFn: () => api.faqs(token!),
+    enabled: Boolean(token && tab === "faqs"),
+  });
+
+  const [faqDraft, setFaqDraft] = React.useState<{
+    id: string | null;
+    question: string;
+    answer: string;
+    order: number;
+    status: string;
+  }>({ id: null, question: "", answer: "", order: 1, status: "published" });
+
+  const resetFaqDraft = () =>
+    setFaqDraft({ id: null, question: "", answer: "", order: 1, status: "published" });
+
+  const [faqPendingDelete, setFaqPendingDelete] = React.useState<{ id: string; question: string } | null>(
+    null,
+  );
+
+  const saveFaq = useMutation({
+    mutationFn: () => {
+      const body = {
+        question: faqDraft.question.trim(),
+        answer: faqDraft.answer.trim(),
+        order: faqDraft.order,
+        status: faqDraft.status,
+      };
+      return faqDraft.id
+        ? api.updateFaq(token!, faqDraft.id, body)
+        : api.createFaq(token!, body);
+    },
+    onSuccess: () => {
+      setMessage(
+        faqDraft.id
+          ? "FAQ updated. The public site reflects this on the next load."
+          : "FAQ added. The public site reflects this on the next load.",
+      );
+      setError(null);
+      resetFaqDraft();
+      void queryClient.invalidateQueries({ queryKey: ["admin-faqs"] });
+    },
+    onError: (err) => {
+      setMessage(null);
+      setError(err instanceof ApiClientError ? err.message : "Could not save that FAQ");
+    },
+  });
+
+  const deleteFaq = useMutation({
+    mutationFn: (id: string) => api.deleteFaq(token!, id),
+    onSuccess: () => {
+      setMessage("FAQ removed from the public site.");
+      setError(null);
+      setFaqPendingDelete(null);
+      resetFaqDraft();
+      void queryClient.invalidateQueries({ queryKey: ["admin-faqs"] });
+    },
+    onError: (err) => {
+      setMessage(null);
+      setFaqPendingDelete(null);
+      setError(err instanceof ApiClientError ? err.message : "Could not remove that FAQ");
+    },
   });
 
   const contacts = useQuery({
@@ -70,11 +135,12 @@ export default function ContentPage() {
         <div>
           <h1 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-[1.7rem]">Website content</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Draft and publish pages. Published changes appear on the public site immediately.
+            Draft and publish pages, manage the public FAQ, and read the contact inbox. Published
+            changes appear on the public site immediately.
           </p>
         </div>
         <div className="flex gap-1 rounded-full bg-card p-1 shadow-soft">
-          {(["pages", "contact"] as const).map((t) => (
+          {(["pages", "faqs", "contact"] as const).map((t) => (
             <button
               key={t}
               type="button"
@@ -83,7 +149,7 @@ export default function ContentPage() {
                 tab === t ? "bg-aura-primary text-muted-foreground-foreground" : "text-muted-foreground hover:text-foreground"
               }`}
             >
-              {t === "pages" ? "Pages" : "Contact inbox"}
+              {t === "pages" ? "Pages" : t === "faqs" ? "FAQs" : "Contact inbox"}
             </button>
           ))}
         </div>
@@ -195,6 +261,169 @@ export default function ContentPage() {
         </div>
       )}
 
+      {tab === "faqs" && (
+        <div className="grid gap-5 xl:grid-cols-[1fr_minmax(0,26rem)]">
+          <Card className="!p-0">
+            <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
+              <h2 className="font-display text-base font-semibold text-foreground">Questions</h2>
+              <span className="text-[11px] text-muted-foreground">
+                {faqs.data?.data.length ?? 0} total · shown on the public site in this order
+              </span>
+            </div>
+
+            {faqs.isLoading && <div className="p-4"><Skeleton className="h-24" /></div>}
+
+            {faqs.data?.data.length === 0 && (
+              <p className="px-4 py-12 text-center text-sm text-muted-foreground">
+                No questions yet. Add the first one on the right.
+              </p>
+            )}
+
+            <ul className="divide-y divide-border">
+              {faqs.data?.data.map((f) => (
+                <li key={f.id} className="px-4 py-3">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-sm font-semibold text-foreground">{f.question}</span>
+                        <Badge
+                          tone={f.status === "published" ? "success" : f.status === "draft" ? "warning" : "neutral"}
+                        >
+                          {f.status}
+                        </Badge>
+                        <span className="text-[11px] text-muted-foreground">#{f.order}</span>
+                      </div>
+                      <p className="mt-1 line-clamp-2 text-xs leading-5 text-muted-foreground">{f.answer}</p>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <Button
+                        variant="ghost"
+                        className="!px-2 !py-1 text-xs"
+                        onClick={() =>
+                          setFaqDraft({
+                            id: f.id,
+                            question: f.question,
+                            answer: f.answer,
+                            order: f.order,
+                            status: f.status,
+                          })
+                        }
+                      >
+                        Edit
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        className="!px-2 !py-1 text-xs"
+                        onClick={() =>
+                          api
+                            .updateFaq(token!, f.id, {
+                              status: f.status === "published" ? "draft" : "published",
+                            })
+                            .then(() => {
+                              setMessage(
+                                f.status === "published"
+                                  ? "Unpublished. It is hidden from the public site."
+                                  : "Published. The public site shows this on the next load.",
+                              );
+                              setError(null);
+                              void queryClient.invalidateQueries({ queryKey: ["admin-faqs"] });
+                            })
+                            .catch((err) =>
+                              setError(
+                                err instanceof ApiClientError ? err.message : "Could not update that FAQ",
+                              ),
+                            )
+                        }
+                      >
+                        {f.status === "published" ? "Unpublish" : "Publish"}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        className="!px-2 !py-1 text-xs text-destructive"
+                        onClick={() => setFaqPendingDelete({ id: f.id, question: f.question })}
+                      >
+                        Delete
+                      </Button>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </Card>
+
+          <Card>
+            <h2 className="font-display text-base font-semibold text-foreground">
+              {faqDraft.id ? "Edit question" : "Add a question"}
+            </h2>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Published questions appear on the homepage and the Safety page.
+            </p>
+
+            <div className="mt-4 space-y-3">
+              <Field label="Question" htmlFor="faq-question" required>
+                <Input
+                  id="faq-question"
+                  value={faqDraft.question}
+                  onChange={(e) => setFaqDraft({ ...faqDraft, question: e.target.value })}
+                  placeholder="How do I know this is private?"
+                />
+              </Field>
+
+              <Field label="Answer" htmlFor="faq-answer" required>
+                <Textarea
+                  id="faq-answer"
+                  rows={7}
+                  value={faqDraft.answer}
+                  onChange={(e) => setFaqDraft({ ...faqDraft, answer: e.target.value })}
+                  placeholder="Plain, honest language. No promises we cannot keep."
+                />
+              </Field>
+
+              <div className="grid grid-cols-2 gap-3">
+                <Field label="Order" htmlFor="faq-order" hint="Lower shows first">
+                  <Input
+                    id="faq-order"
+                    type="number"
+                    min={1}
+                    value={faqDraft.order}
+                    onChange={(e) =>
+                      setFaqDraft({ ...faqDraft, order: Number(e.target.value) || 1 })
+                    }
+                  />
+                </Field>
+                <Field label="Status" htmlFor="faq-status">
+                  <Select
+                    id="faq-status"
+                    value={faqDraft.status}
+                    onChange={(e) => setFaqDraft({ ...faqDraft, status: e.target.value })}
+                  >
+                    <option value="published">Published</option>
+                    <option value="draft">Draft</option>
+                    <option value="archived">Archived</option>
+                  </Select>
+                </Field>
+              </div>
+
+              <div className="flex gap-2">
+                <Button
+                  loading={saveFaq.isPending}
+                  disabled={!faqDraft.question.trim() || !faqDraft.answer.trim()}
+                  onClick={() => saveFaq.mutate()}
+                >
+                  <Save className="h-4 w-4" />
+                  {faqDraft.id ? "Save changes" : "Add question"}
+                </Button>
+                {faqDraft.id && (
+                  <Button variant="ghost" onClick={resetFaqDraft}>
+                    Cancel
+                  </Button>
+                )}
+              </div>
+            </div>
+          </Card>
+        </div>
+      )}
+
       {tab === "contact" && (
         <div className="space-y-3">
           {contacts.isLoading && <Skeleton className="h-40" />}
@@ -235,6 +464,21 @@ export default function ContentPage() {
           )}
         </div>
       )}
+
+      <ConfirmDialog
+        open={faqPendingDelete !== null}
+        onClose={() => setFaqPendingDelete(null)}
+        onConfirm={() => faqPendingDelete && deleteFaq.mutate(faqPendingDelete.id)}
+        title="Delete this question?"
+        description={
+          faqPendingDelete
+            ? `"${faqPendingDelete.question}" will be removed from the homepage and the Safety page. This cannot be undone — archive it instead if you only want to hide it.`
+            : ""
+        }
+        confirmLabel="Delete"
+        destructive
+        pending={deleteFaq.isPending}
+      />
     </div>
   );
 }

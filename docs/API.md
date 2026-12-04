@@ -198,7 +198,10 @@ disclosure, journaling or time spent.
 
 ## Workshops — `/api/workshops`
 `GET /` · `POST /:id/register` (Plus required when `plusOnly`) · `DELETE /:id/register` ·
-`POST /` (super_admin)
+`GET /admin/all` · `POST /` · `PATCH /:id` · `DELETE /:id` (super_admin)
+
+Members only see upcoming sessions; admins see every session including past ones. Create,
+update and delete are written to the audit chain.
 
 ---
 

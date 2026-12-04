@@ -192,6 +192,12 @@ contentRouter.patch(
   validate(faqSchema.partial()),
   asyncHandler(async (req, res) => {
     const faq = await prisma.faq.update({ where: { id: req.params.id }, data: req.body });
+    await recordAudit({
+      actorId: req.user!.id,
+      action: "content.faq_updated",
+      entityType: "Faq",
+      entityId: faq.id,
+    });
     return ok(res, faq);
   }),
 );
@@ -200,7 +206,13 @@ contentRouter.delete(
   "/admin/faqs/:id",
   seniorAdminOnly,
   asyncHandler(async (req, res) => {
-    await prisma.faq.delete({ where: { id: req.params.id } });
+    const faq = await prisma.faq.delete({ where: { id: req.params.id } });
+    await recordAudit({
+      actorId: req.user!.id,
+      action: "content.faq_deleted",
+      entityType: "Faq",
+      entityId: faq.id,
+    });
     return noContent(res);
   }),
 );

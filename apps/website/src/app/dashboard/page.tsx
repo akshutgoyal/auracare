@@ -23,6 +23,7 @@ import {
   ArrowRight,
   Bell,
   CalendarClock,
+  CalendarDays,
   Ear,
   Lock,
   MessageCircle,
@@ -135,6 +136,12 @@ export default function DashboardPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <Button asChild variant="secondary" size="sm">
+              <Link href="/dashboard/workshops">
+                <CalendarDays className="size-4" />
+                Workshops
+              </Link>
+            </Button>
             <Button asChild variant="secondary" size="sm">
               <Link href="/dashboard/notifications">
                 <Bell className="size-4" />

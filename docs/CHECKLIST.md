@@ -23,7 +23,7 @@ done (unsafe or unverifiable)
 - ✅ JWT access + rotating refresh tokens
 - ✅ PostgreSQL + Prisma ORM with migrations
 - ✅ Zod validation, centralised errors, structured Pino logging
-- ✅ Automated tests (51 passing)
+- ✅ Automated tests (61 passing)
 - 🟡 Cloudinary — env vars wired, upload route not implemented (avatars are URL-based)
 - ⚙️ Stack change disclosed: `node-linker: hoisted` is required for Metro (see `pnpm-workspace.yaml`)
 
@@ -53,6 +53,7 @@ done (unsafe or unverifiable)
 - ✅ Non-diagnostic framing; self-reported disclaimer on the trend endpoint
 - ✅ AuraPoints: badges and balance, policy explicitly excludes disclosure/usage rewards
 - ✅ AuraPlus: tier display, feature list, honest pricing label
+- ✅ Workshops: browse upcoming sessions, join/leave, AuraPlus gating enforced server-side
 - ✅ Specialist directory with demo labelling and disabled booking
 - ⛔ Password reset completion in-app (link opens the website — deliberate; reset requires a
   browser session for the token)
@@ -65,7 +66,7 @@ done (unsafe or unverifiable)
 - ✅ Hero with logo, tagline, Get Started
 - ✅ Five feature sections, three-step "How AuraCare Works"
 - ✅ Membership comparison with "Pricing to be announced"
-- ✅ Safety & privacy section, FAQ (served from the database)
+- ✅ Safety & privacy section, FAQ (served from the database on both the homepage and the Safety page)
 - ✅ Footer with emergency-service disclaimer
 - ✅ Functional contact form → persists to DB → visible in admin inbox
 - ✅ No unapproved personal contact details published
@@ -86,11 +87,12 @@ done (unsafe or unverifiable)
 - ✅ Specialist management: applications, credentials, approve/reject, suspend
 - ✅ Demo profiles kept separate and un-approvable
 - ✅ Appointment management (specialists see only their own)
+- ✅ Workshop management: schedule, list, delete, with capacity and Plus-only gating
 - ✅ AuraPlus management: tiers, status, cancellations, payment history, refund status
 - ✅ Never stores raw card data
 - ✅ Survey analytics: CSV import, aggregate charts, PII stripped, suggestions anonymised
 - ✅ AuraPoints: badge catalogue and reward rules
-- ✅ Website content: draft/publish workflow, contact inbox
+- ✅ Website content: draft/publish workflow, FAQ management (create/edit/reorder/publish/delete), contact inbox
 - ✅ Notifications: broadcast respecting member preferences
 
 ## 7. Role-based access control
@@ -178,7 +180,7 @@ done (unsafe or unverifiable)
 - ✅ Appointment booking and double-booking prevention
 - ✅ Admin dashboard access
 - ✅ Cross-platform synchronisation
-- ✅ 51 automated tests actually executed and passing
+- ✅ 61 automated tests actually executed and passing
 - ✅ 20 live integration checks actually executed and passing
 
 ## 14. Phases

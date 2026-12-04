@@ -273,7 +273,7 @@ converted from the brand's OKLCH values to hex so all three platforms render ide
 | Flutter contract | `apps/mobile/test/api_contract_test.dart` | Every Dart model parses the exact API payload shape; support/report enums match the backend |
 | Flutter live | `apps/mobile/test/live_api_test.dart` | Flutter client signs in, reads the dashboard, enforces age isolation, and round-trips an encrypted journal against the running API |
 
-**83 automated tests, all passing** (51 API + 32 Flutter). Plus `scripts/verify-integration.py`
+**93 automated tests, all passing** (61 API + 32 Flutter). Plus `scripts/verify-integration.py`
 — **20 live checks** against the running stack.
 
 The Flutter live suite skips automatically when the API is unreachable, so `flutter test` stays

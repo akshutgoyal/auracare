@@ -24,6 +24,7 @@ import {
   SectionHeading,
   StepCard,
 } from "@auracare/ui";
+import { api } from "@/lib/api";
 
 const features = [
   {
@@ -104,7 +105,7 @@ const values = [
   },
 ];
 
-const faqs = [
+const fallbackFaqs = [
   {
     q: "Is AuraCare therapy?",
     a: "No. AuraCare is a peer-support and wellbeing platform. We do not diagnose, treat or replace professional mental health care. AuraCheck is a private reflection tool, not a clinical assessment.",
@@ -127,7 +128,27 @@ const faqs = [
   },
 ];
 
-export default function HomePage() {
+/**
+ * FAQs are managed in the admin panel, so the homepage reads them from the
+ * API rather than keeping its own copy — otherwise editing a question would
+ * change the Safety page but not this one. The list above is only a fallback
+ * for when the API is unreachable, so the page still renders its content.
+ */
+async function loadFaqs(): Promise<{ q: string; a: string }[]> {
+  try {
+    const res = await api.faqs();
+    if (res.data.length === 0) return fallbackFaqs;
+    return res.data.map((f) => ({ q: f.question, a: f.answer }));
+  } catch {
+    return fallbackFaqs;
+  }
+}
+
+export const dynamic = "force-dynamic";
+
+export default async function HomePage() {
+  const faqs = await loadFaqs();
+
   return (
     <>
       {/* ── Hero ───────────────────────────────────────────── */}
@@ -505,9 +526,9 @@ export default function HomePage() {
 
           <Reveal delay={80}>
             <div className="space-y-2.5">
-              {faqs.map((f) => (
+              {faqs.map((f, i) => (
                 <details
-                  key={f.q}
+                  key={`${i}-${f.q}`}
                   className="group rounded-lg border border-border bg-card px-5 py-4 shadow-soft transition-shadow open:shadow-card"
                 >
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-sm font-semibold text-foreground">
