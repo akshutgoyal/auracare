@@ -130,6 +130,9 @@ async function main() {
     await prisma.notificationPreference.deleteMany();
     await prisma.surveyResponse.deleteMany();
     await prisma.surveyImport.deleteMany();
+    await prisma.faq.deleteMany();
+    await prisma.educationalResource.deleteMany();
+    await prisma.websitePage.deleteMany();
     await prisma.payment.deleteMany();
     await prisma.membership.deleteMany();
     await prisma.passwordResetToken.deleteMany();
@@ -702,23 +705,40 @@ async function main() {
     });
   }
 
-  await prisma.faq.createMany({
-    data: [
-      { question: "Is AuraCare a therapy service?", answer: "No. AuraCare is peer support and wellbeing reflection. It is not therapy, diagnosis or emergency care. Specialist sessions are a separate, clearly labelled service and are currently demonstration-only until verified professionals are onboarded.", order: 1, status: "published" },
-      { question: "Is my journal private?", answer: "Yes. Journals are encrypted at rest and are not visible to moderators, administrators or other members. They are never used for advertising or engagement scoring.", order: 2, status: "published" },
-      { question: "How much does AuraPlus cost?", answer: "Pricing to be announced. AuraPlus is being finalised. Essential safety features, reporting and blocking are free and will remain so.", order: 3, status: "published" },
-      { question: "Can I book a specialist today?", answer: "Not yet. Specialist profiles are currently demonstration profiles so you can see how it will work. Real bookings open only after professionals have been credential-verified and onboarded.", order: 4, status: "published" },
-      { question: "What happens if someone is in danger?", answer: "Use the Report button — safeguarding reports are escalated to our moderation team. AuraCare is not an emergency service; if there is immediate danger, contact local emergency services.", order: 5, status: "published" },
-    ],
-  });
+  // FAQs and resources have no natural unique key, so they are matched on their
+  // question/title instead of inserted blindly. `createMany` here used to append
+  // a fresh copy on every reseed, which showed up as every FAQ appearing twice.
+  // Matching first also leaves any FAQ an admin has added through the panel
+  // untouched, because we only ever update rows we seeded ourselves.
+  const faqDefs = [
+    { question: "Is AuraCare a therapy service?", answer: "No. AuraCare is peer support and wellbeing reflection. It is not therapy, diagnosis or emergency care. Specialist sessions are a separate, clearly labelled service and are currently demonstration-only until verified professionals are onboarded.", order: 1, status: "published" as const },
+    { question: "Is my journal private?", answer: "Yes. Journals are encrypted at rest and are not visible to moderators, administrators or other members. They are never used for advertising or engagement scoring.", order: 2, status: "published" as const },
+    { question: "How much does AuraPlus cost?", answer: "Pricing to be announced. AuraPlus is being finalised. Essential safety features, reporting and blocking are free and will remain so.", order: 3, status: "published" as const },
+    { question: "Can I book a specialist today?", answer: "Not yet. Specialist profiles are currently demonstration profiles so you can see how it will work. Real bookings open only after professionals have been credential-verified and onboarded.", order: 4, status: "published" as const },
+    { question: "What happens if someone is in danger?", answer: "Use the Report button — safeguarding reports are escalated to our moderation team. AuraCare is not an emergency service; if there is immediate danger, contact local emergency services.", order: 5, status: "published" as const },
+  ];
+  for (const f of faqDefs) {
+    const existing = await prisma.faq.findFirst({ where: { question: f.question }, orderBy: { createdAt: "asc" } });
+    if (existing) {
+      await prisma.faq.update({ where: { id: existing.id }, data: f });
+    } else {
+      await prisma.faq.create({ data: f });
+    }
+  }
 
-  await prisma.educationalResource.createMany({
-    data: [
-      { title: "Grounding when everything feels loud", description: "A short, practical guide to the 5-4-3-2-1 technique and when to use it.", category: "Everyday tools", body: "Demonstration resource content.", plusOnly: false, status: "published" },
-      { title: "Writing a check-in that actually helps you", description: "How to use AuraCheck reflections without turning them into a performance review.", category: "Reflection", body: "Demonstration resource content.", plusOnly: false, status: "published" },
-      { title: "Preparing for a specialist session", description: "What to bring, what to expect, and how to say what you actually mean.", category: "Specialist support", body: "Demonstration resource content.", plusOnly: true, status: "published" },
-    ],
-  });
+  const resourceDefs = [
+    { title: "Grounding when everything feels loud", description: "A short, practical guide to the 5-4-3-2-1 technique and when to use it.", category: "Everyday tools", body: "Demonstration resource content.", plusOnly: false, status: "published" as const },
+    { title: "Writing a check-in that actually helps you", description: "How to use AuraCheck reflections without turning them into a performance review.", category: "Reflection", body: "Demonstration resource content.", plusOnly: false, status: "published" as const },
+    { title: "Preparing for a specialist session", description: "What to bring, what to expect, and how to say what you actually mean.", category: "Specialist support", body: "Demonstration resource content.", plusOnly: true, status: "published" as const },
+  ];
+  for (const r of resourceDefs) {
+    const existing = await prisma.educationalResource.findFirst({ where: { title: r.title }, orderBy: { createdAt: "asc" } });
+    if (existing) {
+      await prisma.educationalResource.update({ where: { id: existing.id }, data: r });
+    } else {
+      await prisma.educationalResource.create({ data: r });
+    }
+  }
 
   // ── Platform settings ──────────────────────────────────────
   await prisma.platformSetting.upsert({
