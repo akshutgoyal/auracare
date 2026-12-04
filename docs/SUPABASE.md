@@ -1,11 +1,14 @@
-# Supabase — what is needed
+# Supabase — connection steps
 
-Two separate decisions. I recommend taking the first and **not** the second.
+Two separate decisions. Take the first; **do not** take the second.
 
 | Decision | Recommendation | Why |
 |---|---|---|
 | Supabase **Postgres** as the database | Yes | Plain Postgres. Prisma works unchanged. Near-zero migration cost. |
 | Supabase **Auth** instead of the current auth | No, not yet | Would discard the safeguarding logic and invalidate most of the test suite. |
+
+`directUrl` is already wired in `packages/database/prisma/schema.prisma`, so nothing needs
+changing in the schema — only the two environment variables.
 
 ---
 
@@ -13,28 +16,28 @@ Two separate decisions. I recommend taking the first and **not** the second.
 
 ### 1.1 Why this is low risk
 
-The schema uses `provider = "postgresql"`, and Supabase is Postgres 16. Prisma connects over the
+The schema uses `provider = "postgresql"` and Supabase is Postgres 16. Prisma connects over the
 normal wire protocol, so no model changes are needed. There is one migration and a small data
-set (29 users / 12 journals / 18 posts), so moving is cheap.
+set, so moving is cheap.
 
 ### 1.2 Create the project
 
-1. Create a project at supabase.com and choose a region close to your API (Mumbai for India).
+1. Create a project at supabase.com, region close to your API (Mumbai for India).
 2. Save the database password — it is shown once.
 3. From **Project Settings → Database → Connection string**, copy **two** strings:
 
 ```
-# Pooled — used by the application (pgbouncer, port 6543)
+# Pooled — the application uses this (pgbouncer, port 6543)
 DATABASE_URL="postgresql://postgres.PROJECT:PASSWORD@aws-0-ap-south-1.pooler.supabase.com:6543/postgres?schema=public&pgbouncer=true&connection_limit=1"
 
-# Direct — used ONLY by migrations (port 5432)
+# Direct — migrations ONLY (port 5432)
 DIRECT_URL="postgresql://postgres:PASSWORD@db.PROJECT.supabase.co:5432/postgres?schema=public"
 ```
 
-### 1.3 The pooled-vs-direct distinction is not optional
+### 1.3 Why both URLs are required
 
-`prisma migrate` issues DDL and long-lived advisory locks. pgbouncer in transaction mode does not
-support them reliably, so migrations fail in confusing ways. Prisma needs both URLs:
+`prisma migrate` issues DDL and advisory locks. pgbouncer in transaction mode does not support
+them reliably, so migrations fail with confusing errors. The schema already declares:
 
 ```prisma
 datasource db {
@@ -44,30 +47,36 @@ datasource db {
 }
 ```
 
-`directUrl` must be added to `schema.prisma`, otherwise `migrate deploy` in production will hit
-the pooler.
+Both variables are **required** — Prisma errors at startup if `DIRECT_URL` is missing, even when
+no migration is running. Locally both point at the same Docker Postgres.
 
-Also set `connection_limit=1` in the pooled URL. Without it, each API instance opens many
-connections and you exhaust the pooler's cap under load.
+Set `connection_limit=1` on the pooled URL. Without it each API instance opens many connections
+and exhausts the pooler's cap.
 
 ### 1.4 Network and TLS
 
-- Enable **SSL required**. `DATABASE_URL` should carry `sslmode=require`.
-- Restrict access to your API's egress IPs (Network Restrictions) so the database is not
-  reachable from the open internet.
-- Enable **Point-in-Time Recovery** and confirm daily backups exist before importing real data.
+- Enable **SSL required**; add `sslmode=require` to both URLs.
+- Restrict access to your API's egress IPs (Network Restrictions).
+- Enable **Point-in-Time Recovery** and confirm backups exist before importing real data.
 
 ### 1.5 Migration steps
 
 ```bash
-# 1. Point at Supabase (keep the old URL for rollback)
+# 1. Point at Supabase (keep the old values so you can roll back)
 export DATABASE_URL="<pooled>"
 export DIRECT_URL="<direct>"
 
-# 2. Apply the schema to a fresh Supabase database
+# 2. Apply the schema to the fresh Supabase database
 pnpm --filter @auracare/database deploy
 
-# 3. Copy data. Dump the old database and restore into Supabase.
+# 3. Copy data from the old database
+pg_dump --no-owner --no-privileges --clean --if-exists \
+  "postgresql://auracare:auracare_dev_pw@localhost:5433/auracare_dev" \
+  > /tmp/auracare.sql
+psql "$DIRECT_URL" -f /tmp/auracare.sql
+
+# 4. Never run the seed script in production.
+```
 pg_dump --no-owner --no-privileges --clean --if-exists \
   "postgresql://auracare:auracare_dev_pw@localhost:5433/auracare_dev" \
   > /tmp/auracare.sql

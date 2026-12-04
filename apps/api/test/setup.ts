@@ -14,6 +14,9 @@ const TEST_DATABASE_URL =
   "postgresql://auracare:auracare_dev_pw@localhost:5433/auracare_test?schema=public";
 
 process.env.DATABASE_URL = TEST_DATABASE_URL;
+// The schema declares a required `directUrl` for migrations. The test database
+// has no pooler in front of it, so both point at the same server.
+process.env.DIRECT_URL = TEST_DATABASE_URL;
 process.env.NODE_ENV = "development"; // keep error details visible in tests
 process.env.JWT_ACCESS_SECRET = "test-access-secret-that-is-long-enough-32";
 process.env.JWT_REFRESH_SECRET = "test-refresh-secret-that-is-long-enough-32";

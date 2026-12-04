@@ -5,6 +5,12 @@ generator client {
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
+  // Unpooled connection used only by migrations. Required when the app
+  // connects through a pooler (Supabase pgbouncer, Neon, PgBouncer):
+  // `migrate deploy` issues DDL and advisory locks that a transaction-mode
+  // pooler does not support, and fails in confusing ways without a direct
+  // connection. Locally it points at the same Docker Postgres.
+  directUrl = env("DIRECT_URL")
 }
 
 // ─────────────────────────────────────────────
