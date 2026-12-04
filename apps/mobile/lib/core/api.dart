@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart'
     show kIsWeb, kReleaseMode, defaultTargetPlatform, TargetPlatform;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart' show MediaType;
 
 /// Raised for every non-success API response so callers can branch on [code].
 class ApiException implements Exception {
@@ -322,6 +323,112 @@ class ApiClient {
   Future<ProfileData> profile() async {
     final map = await _send('GET', '/api/users/me/profile');
     return ProfileData.fromJson(map['data'] as Map<String, dynamic>);
+  }
+
+  // ── Avatar uploads ──────────────────────────────────────────
+
+  /// Whether this deployment accepts uploads. Used to hide the control
+  /// entirely rather than offering an action that would fail.
+  Future<bool> avatarUploadEnabled() async {
+    final map = await _send('GET', '/api/uploads/capabilities');
+    final data = map['data'] as Map<String, dynamic>;
+    return data['avatarUpload'] == true;
+  }
+
+  /// Upload a new avatar. Returns the stored URL.
+  Future<String> uploadAvatar({
+    required List<int> bytes,
+    required String filename,
+    required String contentType,
+  }) async {
+    final uri = Uri.parse('$baseUrl/api/uploads/avatar');
+    final request = http.MultipartRequest('POST', uri)
+      ..headers['X-Client'] = 'auracare-mobile'
+      ..files.add(
+        http.MultipartFile.fromBytes(
+          'avatar',
+          bytes,
+          filename: filename,
+          contentType: MediaType.parse(contentType),
+        ),
+      );
+
+    if (tokens.accessToken != null) {
+      request.headers['Authorization'] = 'Bearer ${tokens.accessToken}';
+    }
+
+    final response = await _sendMultipart(request);
+    final data = response['data'] as Map<String, dynamic>;
+    return data['avatarUrl'] as String;
+  }
+
+  Future<void> removeAvatar() async {
+    await _send('DELETE', '/api/uploads/avatar');
+  }
+
+  /// Send a multipart request, reusing the same error and refresh handling as
+  /// [_send]. Kept separate because http.MultipartRequest cannot be replayed
+  /// after the stream has been consumed, so a 401 has to be handled by
+  /// rebuilding the request.
+  Future<Map<String, dynamic>> _sendMultipart(
+    http.MultipartRequest request, {
+    bool retryOn401 = true,
+  }) async {
+    late http.Response response;
+    try {
+      final streamed = await _http.send(request);
+      response = await http.Response.fromStream(streamed);
+    } on TimeoutException {
+      throw ApiException(
+        'The upload took too long. Please try again.',
+        'TIMEOUT',
+        0,
+      );
+    } on Exception catch (error) {
+      if (error is ApiException) rethrow;
+      throw ApiException(
+        'We couldn\'t reach AuraCare. Check your connection and try again.',
+        'NETWORK_ERROR',
+        0,
+      );
+    }
+
+    if (response.statusCode == 401 && retryOn401) {
+      final refreshed = await _tryRefresh();
+      if (refreshed) {
+        throw ApiException(
+          'Your session was refreshed. Please select the photo again.',
+          'RETRY_NEEDED',
+          401,
+        );
+      }
+      await tokens.clear();
+      onSessionExpired?.call();
+      throw ApiException(
+        'Your session has expired. Please sign in again.',
+        'TOKEN_EXPIRED',
+        401,
+      );
+    }
+
+    if (response.statusCode == 204) return const {};
+
+    final decoded = jsonDecode(response.body);
+    final map = decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
+
+    if (response.statusCode >= 200 &&
+        response.statusCode < 300 &&
+        map['success'] == true) {
+      return map;
+    }
+
+    final error = map['error'] as Map<String, dynamic>?;
+    throw ApiException(
+      error?['message'] as String? ?? 'Something went wrong. Please try again.',
+      error?['code'] as String? ?? 'INTERNAL_ERROR',
+      response.statusCode,
+      details: error?['details'],
+    );
   }
 
   // ── Communities ─────────────────────────────────────────────
@@ -648,6 +755,7 @@ class ProfileData {
     required this.ageBand,
     required this.pointsBalance,
     required this.membershipTier,
+    this.avatarUrl,
     this.bio,
     this.interests = const [],
   });
@@ -656,6 +764,7 @@ class ProfileData {
   final String ageBand;
   final int pointsBalance;
   final String membershipTier;
+  final String? avatarUrl;
   final String? bio;
   final List<String> interests;
 
@@ -664,6 +773,7 @@ class ProfileData {
     ageBand: json['ageBand'] as String,
     pointsBalance: json['pointsBalance'] as int? ?? 0,
     membershipTier: json['membershipTier'] as String? ?? 'free',
+    avatarUrl: json['avatarUrl'] as String?,
     bio: json['bio'] as String?,
     interests: (json['interests'] as List<dynamic>? ?? const [])
         .map((e) => e as String)

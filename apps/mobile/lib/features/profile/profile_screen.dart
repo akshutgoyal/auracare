@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/api.dart';
 import '../../core/auth_constants.dart';
 import '../../core/providers.dart';
 import '../../core/support_mode.dart';
@@ -10,6 +12,63 @@ import '../../widgets/aura_widgets.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
+
+  /// Pick an image and upload it.
+  ///
+  /// The server re-validates size and format, so this only catches the common
+  /// mistakes early to save a round trip.
+  Future<void> _changeAvatar(BuildContext context, WidgetRef ref) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final picked = await ImagePicker().pickImage(
+        source: ImageSource.gallery,
+        maxWidth: 1024,
+        maxHeight: 1024,
+        imageQuality: 90,
+      );
+      if (picked == null) return;
+
+      final bytes = await picked.readAsBytes();
+      if (bytes.length > 5 * 1024 * 1024) {
+        messenger.showSnackBar(
+          const SnackBar(
+            content: Text('That image is larger than 5 MB. Pick a smaller one.'),
+          ),
+        );
+        return;
+      }
+
+      await ref
+          .read(apiClientProvider)
+          .uploadAvatar(
+            bytes: bytes,
+            filename: picked.name,
+            contentType: picked.mimeType ?? 'image/jpeg',
+          );
+
+      ref.invalidate(profileProvider);
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Photo updated.')),
+      );
+    } on ApiException catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text(error.message)));
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Could not upload that photo.')),
+      );
+    }
+  }
+
+  Future<void> _removeAvatar(BuildContext context, WidgetRef ref) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref.read(apiClientProvider).removeAvatar();
+      ref.invalidate(profileProvider);
+      messenger.showSnackBar(const SnackBar(content: Text('Photo removed.')));
+    } on ApiException catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text(error.message)));
+    }
+  }
 
   Future<void> _confirmSignOut(BuildContext context, WidgetRef ref) async {
     final confirmed = await showDialog<bool>(
@@ -88,9 +147,75 @@ class ProfileScreen extends ConsumerWidget {
             AuraCard(
               child: Row(
                 children: [
-                  AuraAvatar(
-                    name: data?.displayName ?? user?.displayName ?? 'A',
-                    size: 56,
+                  GestureDetector(
+                    onTap: () => _changeAvatar(context, ref),
+                    onLongPress: () async {
+                      if (!context.mounted) return;
+                      final confirm = await showDialog<bool>(
+                        context: context,
+                        builder: (context) => AlertDialog(
+                          backgroundColor: AuraColors.card,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(AuraRadius.lg),
+                          ),
+                          title: const Text(
+                            'Remove photo?',
+                            style: TextStyle(
+                              fontFamily: 'Manrope',
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          content: const Text(
+                            'Your initials will be shown instead.',
+                            style: TextStyle(
+                              fontFamily: 'Manrope',
+                              fontSize: 13,
+                            ),
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.of(context).pop(false),
+                              child: const Text('Keep'),
+                            ),
+                            TextButton(
+                              onPressed: () => Navigator.of(context).pop(true),
+                              child: const Text(
+                                'Remove',
+                                style: TextStyle(color: AuraColors.destructive),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+                      if (confirm == true && context.mounted) {
+                        await _removeAvatar(context, ref);
+                      }
+                    },
+                    child: Stack(
+                      children: [
+                        AuraAvatar(
+                          name: data?.displayName ?? user?.displayName ?? 'A',
+                          size: 56,
+                          imageUrl: data?.avatarUrl ?? user?.avatarUrl,
+                        ),
+                        Positioned(
+                          right: 0,
+                          bottom: 0,
+                          child: Container(
+                            padding: const EdgeInsets.all(3),
+                            decoration: const BoxDecoration(
+                              color: AuraColors.card,
+                              shape: BoxShape.circle,
+                            ),
+                            child: const Icon(
+                              Icons.photo_camera_outlined,
+                              size: 12,
+                              color: AuraColors.accentForeground,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                   const SizedBox(width: AuraSpace.md),
                   Expanded(

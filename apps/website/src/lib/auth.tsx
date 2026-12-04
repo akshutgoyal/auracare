@@ -11,6 +11,8 @@ interface AuthState {
   register: (payload: RegisterPayload) => Promise<SessionUser>;
   signOut: () => Promise<void>;
   refreshSession: () => Promise<void>;
+  /** Patch the cached session user after a profile change (e.g. a new avatar). */
+  updateUser: (patch: Partial<SessionUser>) => void;
 }
 
 export interface RegisterPayload {
@@ -40,6 +42,7 @@ const NOOP_AUTH: AuthState = {
   },
   signOut: async () => {},
   refreshSession: async () => {},
+  updateUser: () => {},
 };
 
 const AuthContext = React.createContext<AuthState>(NOOP_AUTH);
@@ -142,9 +145,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     persist(res.data.tokens.accessToken, res.data.user);
   }, []);
 
+  const updateUser = React.useCallback(
+    (patch: Partial<SessionUser>) => {
+      setUser((current) => {
+        if (!current) return current;
+        const next = { ...current, ...patch };
+        // Keep the stored copy in step so a reload does not resurrect the old
+        // value before the API call resolves.
+        persist(token, next);
+        return next;
+      });
+    },
+    [token],
+  );
+
   const value = React.useMemo(
-    () => ({ user, token, loading, signIn, register, signOut, refreshSession }),
-    [user, token, loading, signIn, register, signOut, refreshSession],
+    () => ({ user, token, loading, signIn, register, signOut, refreshSession, updateUser }),
+    [user, token, loading, signIn, register, signOut, refreshSession, updateUser],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -57,6 +57,48 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   return json as T;
 }
 
+/**
+ * Multipart upload.
+ *
+ * Separate from `apiRequest` because that helper JSON-encodes the body and
+ * sets `Content-Type: application/json`. A FormData body must be sent as-is:
+ * the browser has to add its own multipart boundary, and setting the header
+ * manually would break the request.
+ */
+export async function apiUpload<T>(
+  path: string,
+  form: FormData,
+  token: string | null,
+  method: "POST" | "DELETE" = "POST",
+): Promise<T> {
+  const res = await fetch(`${API_URL}${path}`, {
+    method,
+    credentials: "include",
+    headers: {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      "X-Client": "auracare-website",
+    },
+    body: method === "DELETE" ? undefined : form,
+    cache: "no-store",
+  });
+
+  if (res.status === 204) return undefined as T;
+
+  const json = await res.json().catch(() => null);
+
+  if (!res.ok || !json?.success) {
+    const error = json?.error;
+    throw new ApiClientError(
+      error?.message ?? "Something went wrong. Please try again.",
+      error?.code ?? "INTERNAL_ERROR",
+      res.status,
+      error?.details,
+    );
+  }
+
+  return json as T;
+}
+
 export interface SessionUser {
   id: string;
   email: string;
@@ -133,6 +175,29 @@ export const api = {
       success: true;
       data: { id: string; question: string; answer: string; order: number }[];
     }>("/api/content/faqs"),
+
+  /**
+   * Whether this deployment accepts avatar uploads. When false the UI hides
+   * the control entirely rather than showing a button that would 503.
+   */
+  uploadCapabilities: (token: string) =>
+    apiRequest<{ success: true; data: { avatarUpload: boolean } }>(
+      "/api/uploads/capabilities",
+      { token },
+    ),
+
+  uploadAvatar: (token: string, file: File) => {
+    const form = new FormData();
+    form.append("avatar", file);
+    return apiUpload<{ success: true; data: { avatarUrl: string } }>(
+      "/api/uploads/avatar",
+      form,
+      token,
+    );
+  },
+
+  removeAvatar: (token: string) =>
+    apiUpload<undefined>("/api/uploads/avatar", new FormData(), token, "DELETE"),
 
   resources: (token?: string | null) =>
     apiRequest<{

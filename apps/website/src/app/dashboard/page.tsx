@@ -8,7 +8,6 @@ import {
   Alert,
   AuraBlob,
   AuraIconTile,
-  Avatar,
   Badge,
   Button,
   Card,
@@ -19,6 +18,7 @@ import {
 } from "@auracare/ui";
 import { api, ApiClientError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { AvatarUploader } from "@/components/avatar-uploader";
 import {
   ArrowRight,
   Bell,
@@ -114,7 +114,7 @@ export default function DashboardPage() {
         {/* Welcome */}
         <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
           <div className="flex items-center gap-4">
-            <Avatar name={user.displayName} src={user.avatarUrl} size="lg" />
+            <AvatarUploader />
             <div>
               <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-primary">
                 {new Date().toLocaleDateString("en-IN", {

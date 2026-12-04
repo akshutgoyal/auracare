@@ -531,17 +531,23 @@ class AuraSkeleton extends StatelessWidget {
 
 /// Circular avatar with initials fallback.
 class AuraAvatar extends StatelessWidget {
-  const AuraAvatar({super.key, required this.name, this.size = 42});
+  const AuraAvatar({
+    super.key,
+    required this.name,
+    this.size = 42,
+    this.imageUrl,
+  });
 
   final String name;
   final double size;
 
+  /// Remote avatar. Falls back to the initial when null or while loading.
+  final String? imageUrl;
+
   @override
   Widget build(BuildContext context) {
     final initial = name.trim().isEmpty ? 'A' : name.trim()[0].toUpperCase();
-    return Container(
-      width: size,
-      height: size,
+    final fallback = Container(
       decoration: const BoxDecoration(
         color: AuraColors.lavenderSoft,
         shape: BoxShape.circle,
@@ -555,6 +561,27 @@ class AuraAvatar extends StatelessWidget {
           fontWeight: FontWeight.w700,
           color: AuraColors.accentForeground,
         ),
+      ),
+    );
+
+    final url = imageUrl;
+    return SizedBox(
+      width: size,
+      height: size,
+      child: ClipOval(
+        child: url == null || url.isEmpty
+            ? fallback
+            : Image.network(
+                url,
+                width: size,
+                height: size,
+                fit: BoxFit.cover,
+                // A broken or slow image must not leave a blank circle: the
+                // initial is shown until the bytes arrive, and again on error.
+                loadingBuilder: (context, child, progress) =>
+                    progress == null ? child : fallback,
+                errorBuilder: (_, _, _) => fallback,
+              ),
       ),
     );
   }
