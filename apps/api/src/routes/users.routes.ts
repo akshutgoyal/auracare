@@ -9,6 +9,7 @@ import { notFound, badRequest, unauthorized } from "../lib/errors.js";
 import { recordAudit } from "../lib/auditLog.js";
 import { verifyPassword, logoutAllDevices } from "../services/auth.service.js";
 import { hashIdentifier } from "../lib/crypto.js";
+import { deleteAvatar } from "../lib/media.js";
 
 export const usersRouter: Router = Router();
 
@@ -210,6 +211,11 @@ usersRouter.delete(
         data: { deletedAt: new Date() },
       }),
     ]);
+
+    // The avatar lives in external object storage and is not covered by the
+    // soft delete above, so it has to be destroyed explicitly. Leaving it would
+    // keep a former member's photograph publicly reachable after deletion.
+    await deleteAvatar(user.id);
 
     await recordAudit({
       actorId: user.id,

@@ -43,3 +43,7 @@ export const ageRestricted = (message = "This content isn't available for your a
 
 export const consentRequired = (message = "Consent is required before continuing.") =>
   new AppError(403, "CONSENT_REQUIRED", message);
+
+/** An optional integration is not configured on this deployment. */
+export const notConfigured = (message = "This feature is not available on this server.") =>
+  new AppError(503, "NOT_CONFIGURED", message);

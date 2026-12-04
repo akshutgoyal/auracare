@@ -196,6 +196,16 @@ disclosure, journaling or time spent.
 
 ---
 
+## Uploads — `/api/uploads`
+`GET /capabilities` · `POST /avatar` (multipart, field `avatar`) · `DELETE /avatar`
+
+Avatars are member-only: staff cannot change them. Images are capped at 5 MB, their format is
+sniffed from the bytes (JPEG/PNG/WebP only), and metadata is stripped locally before upload.
+Returns `503 NOT_CONFIGURED` when no Cloudinary credentials are set, and `capabilities` reports
+`avatarUpload: false` so clients can hide the control. See `docs/CLOUDINARY.md`.
+
+---
+
 ## Workshops — `/api/workshops`
 `GET /` · `POST /:id/register` (Plus required when `plusOnly`) · `DELETE /:id/register` ·
 `GET /admin/all` · `POST /` · `PATCH /:id` · `DELETE /:id` (super_admin)

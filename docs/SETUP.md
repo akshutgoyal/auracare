@@ -152,7 +152,7 @@ flutter test          # 16 widget and contract tests
 ## 7. Tests
 
 ```bash
-pnpm test          # 61 API tests (needs auracare_test to exist)
+pnpm test          # 70 API tests (needs auracare_test to exist)
 pnpm typecheck     # every workspace package
 ```
 

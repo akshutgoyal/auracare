@@ -106,7 +106,7 @@ The current implementation is roughly 1,100 lines and is where the safeguarding 
 - `ageBand` derivation feeding community isolation
 - audit chain entries on registration and login events
 
-Most of the 61 API tests exercise this behaviour.
+Most of the 70 API tests exercise this behaviour.
 
 ### 2.2 What it would gain
 

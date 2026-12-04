@@ -27,6 +27,7 @@ import { notificationsRouter } from "./routes/notifications.routes.js";
 import { surveysRouter } from "./routes/surveys.routes.js";
 import { adminRouter } from "./routes/admin.routes.js";
 import { contentRouter } from "./routes/content.routes.js";
+import { uploadsRouter } from "./routes/uploads.routes.js";
 
 export function createApp() {
   const app = express();
@@ -139,6 +140,7 @@ export function createApp() {
   app.use("/api/surveys", surveysRouter);
   app.use("/api/admin", adminRouter);
   app.use("/api/content", contentRouter);
+  app.use("/api/uploads", uploadsRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

@@ -1,75 +1,99 @@
-# Cloudinary — what is needed
+# Cloudinary — setup steps
 
-Avatar uploads. Currently `UserProfile.avatarUrl` exists and is rendered by the shared
-`Avatar` component, but **nothing writes to it** — there is no upload route, no client
-instructions, and no UI. The `multer` dependency is installed and unused.
+AuraCare stores member avatars in Cloudinary. The upload route and the metadata stripping are
+implemented; all that is missing is an account.
 
-## 1. Account setup
+## Where things stand
 
-1. Create a free account at cloudinary.com (25 GB storage / 25 GB bandwidth on the free tier).
-2. From **Dashboard → Product Environment Credentials**, copy:
-   - Cloud name
-   - API key
-   - API secret
-3. Put them in the API environment:
+| Piece | Status |
+|---|---|
+| `POST /api/uploads/avatar` | Implemented — 5 MB cap, single file, format sniffed from bytes |
+| `DELETE /api/uploads/avatar` | Implemented |
+| `GET /api/uploads/capabilities` | Implemented — clients use this to hide the control when unconfigured |
+| Metadata stripping (EXIF/GPS) | Implemented with sharp, before the file leaves the server |
+| Asset deletion on account deletion | Implemented |
+| Cloudinary account + credentials | **Missing — yours to create** |
+| Upload UI (website, mobile) | Not built yet |
+
+With no credentials the route returns `503 NOT_CONFIGURED` and `capabilities.avatarUpload` is
+`false`. Nothing pretends to work.
+
+---
+
+## 1. Create the account
+
+1. Sign up at cloudinary.com (free tier: 25 GB storage, 25 GB bandwidth).
+2. Open **Dashboard → Product Environment Credentials** and copy the three values.
+
+## 2. Add the credentials
+
+In the API environment (locally `.env`, in production your secret manager):
 
 ```dotenv
-CLOUDINARY_CLOUD_NAME=your-cloud
+CLOUDINARY_CLOUD_NAME=your-cloud-name
 CLOUDINARY_API_KEY=123456789012345
-CLOUDINARY_API_SECRET=your-secret
+CLOUDINARY_API_SECRET=your-api-secret
 ```
 
-The secret stays **server-side only**. It must never appear in `NEXT_PUBLIC_*` variables or the
-Flutter binary — a leaked secret lets anyone upload to, or delete from, your account.
+Restart the API. `GET /api/uploads/capabilities` should then report `avatarUpload: true`.
 
-## 2. Upload route
+**The secret is server-side only.** Never put it in a `NEXT_PUBLIC_*` variable or the Flutter
+binary — a leaked secret allows anyone to upload to, and delete from, your account.
 
-`POST /api/uploads/avatar`, authenticated, using `multer` with a memory store:
+## 3. Verify it works
 
-- **Size cap:** 5 MB.
-- **MIME allowlist:** `image/jpeg`, `image/png`, `image/webp`. Reject by inspecting actual
-  file bytes, not just the `Content-Type` header the client sends.
-- **Server-signed upload:** use the Cloudinary SDK's `upload_stream`, never an unsigned preset.
-- **Deterministic public id:** `auracare/avatars/{userId}` so repeated uploads replace the
-  previous image instead of accumulating orphans.
-- **Store the result:** write `secure_url` to `UserProfile.avatarUrl`, and delete the previous
-  asset if the public id changed.
+```bash
+TOKEN=$(curl -s -X POST http://localhost:4000/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"aria@example.com","password":"AuraCare!Demo1"}' \
+  | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>console.log(JSON.parse(s).data.tokens.accessToken))")
 
-## 3. Privacy requirements specific to this product
+# capabilities should now be true
+curl -s -H "Authorization: Bearer $TOKEN" http://localhost:4000/api/uploads/capabilities
 
-This is a mental-health platform for young people, so media handling is not cosmetic:
+# upload any phone photo; the response returns the stored URL
+curl -s -X POST -H "Authorization: Bearer $TOKEN" \
+  -F "avatar=@/path/to/photo.jpg" http://localhost:4000/api/uploads/avatar
+```
 
-1. **Strip EXIF metadata.** A phone photo usually carries GPS coordinates, device model and a
-   timestamp. Uploading a face plus a home location would be a genuine safeguarding incident.
-   Strip on upload (`image_metadata: false` / `strip_metadata`) — do not rely on the client.
-2. **No original-file retention.** Deliver a resized variant (`w_256,h_256,c_fill,g_face`) so the
-   full-resolution original is never served.
-3. **Delete on account deletion.** The account-deletion flow currently soft-deletes the user; it
-   must also destroy the Cloudinary asset.
-4. **Do not enable auto-moderation that stores images for review** unless that storage is covered
-   by your retention policy.
+Then confirm the stored asset carries no GPS data. Download the returned `avatarUrl` and run:
 
-## 4. UI wiring (three surfaces)
+```bash
+curl -s "<avatarUrl>" -o /tmp/check.jpg
+node -e "require('sharp')('/tmp/check.jpg').metadata().then(m=>console.log('exif:', m.exif))"
+```
+
+`exif: undefined` is the correct result.
+
+## 4. How the implementation behaves
+
+- **Format is sniffed from the bytes**, not the declared `Content-Type`. JPEG, PNG and WebP are
+  accepted; anything else is rejected. An SVG or HTML file renamed to `.png` would otherwise be
+  stored and served as a document that can execute script.
+- **The image is re-encoded locally with sharp** before upload: auto-oriented, cropped to a
+  512×512 square, JPEG at quality 88. Re-encoding is what removes metadata — a Cloudinary
+  transformation would leave the original untouched.
+- **One asset per member.** The public id is `auracare/avatars/{userId}`, with `overwrite` and
+  `invalidate` set, so replacing an avatar overwrites rather than orphaning the old file.
+- **Account deletion destroys the asset.** Soft-deleting the user row does not touch object
+  storage, so `DELETE /api/users/me` explicitly deletes the image.
+
+A note on a common misconception: Cloudinary's `image_metadata` upload parameter does **not**
+strip metadata — it asks the API to *return* metadata in the response. Stripping has to happen
+before upload, which is why sharp is used. The test suite asserts this against a real EXIF-bearing
+JPEG containing GPS coordinates.
+
+## 5. UI still to build
 
 | Surface | Where |
 |---|---|
-| Website | `/dashboard` profile area — file input + crop preview |
+| Website | `/dashboard` profile area — file input; read `capabilities` first |
 | Mobile | `apps/mobile/lib/features/profile/profile_screen.dart` — `image_picker`, then multipart POST |
-| Admin | Member detail panel — read-only display plus a moderation remove action |
+| Admin | Member detail panel — display only; staff must never change an avatar |
 
-Uploads are member-initiated only. Staff must never be able to change a member's avatar.
+## 6. Before going live
 
-## 5. Testing without an account
-
-Because the route is only mounted when the credentials are present, the app degrades honestly:
-no credentials means no upload endpoint, and the UI should hide the upload control rather than
-show a button that fails. Do not add a fake success path.
-
-## 6. Verification checklist
-
-- [ ] Upload a JPEG with GPS EXIF → confirm the stored asset has no metadata
-- [ ] Upload a 6 MB file → rejected with a clear error
-- [ ] Upload a `.txt` renamed to `.png` → rejected
-- [ ] Replace an avatar → old asset deleted, no orphans
-- [ ] Delete an account → asset destroyed
-- [ ] Request an avatar as another member → only the resized URL is returned
+- [ ] Restrict the API key in Cloudinary to upload/delete only, not full account access
+- [ ] Confirm the free-tier limits are acceptable, or set a usage alert in the console
+- [ ] Decide whether to enable signed-URL delivery (not needed for avatars, which are only shown
+      to signed-in members)
