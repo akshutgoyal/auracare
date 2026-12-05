@@ -6,6 +6,9 @@ Region is **Singapore** for all three services. Render has no Sydney region, so 
 co-located with the Supabase project in `ap-southeast-2`; expect roughly 100–150 ms per database
 query.
 
+All three services use `plan: free`. See §7 for what that costs in practice — the hour budget is
+the constraint that actually matters.
+
 ---
 
 ## 0. Prerequisites
@@ -14,6 +17,10 @@ query.
 - Supabase project is reachable from IPv4 — the **pooled** host, not the direct one. See
   `docs/SUPABASE.md` §1.5.
 - Cloudinary credentials to hand.
+- **A payment method is required even for Free instances.** This is Render's abuse prevention, not
+  a charge — Free instances bill $0. Without a card on file the dashboard blocks Blueprint creation
+  with an "Add Card" prompt. If you cannot add a card, use the split in §7 instead: host the two
+  Next.js apps elsewhere and keep only the API on Render, or move everything to Vercel.
 
 ---
 
@@ -147,7 +154,7 @@ set on `aura-care.onrender.com`, not on the API host. That is what makes `SameSi
 | Email is not wired | Verification and guardian-consent emails still log to the server console. The `/verify-email` and `/guardian-consent` pages also do not exist yet. |
 | Payments disabled | `paymentsEnabled: false`, pricing shows "Pricing to be announced". |
 | Admin is publicly reachable | Nothing sits in front of it. Put Cloudflare Access or an IP allowlist in front before real data. |
-| Free plan | Spins down when idle; first request takes 30–50 s. The blueprint uses `starter`. |
+| Free plan | Spins down after 15 min idle; first request takes ~1 min and shows a loading page. All three use `plan: free` — see §7 for the 750-hour budget. |
 | Rate limits are in-memory | Fine for one instance. Scale past one and limits multiply per instance. |
 
 ---
@@ -157,3 +164,71 @@ set on `aura-care.onrender.com`, not on the API host. That is what makes `SameSi
 Add `aura-care.xyz` to the website service in Render → Settings → Custom Domains, then point DNS
 at the target Render gives you. If you front it with Cloudflare, set `TRUST_PROXY_HOPS=2` on the
 API and switch `COOKIE_SAME_SITE` back to `lax` once the site and API share the registrable domain.
+
+---
+
+## 7. Running on the Free plan
+
+The blueprint originally used `plan: starter` ($7/month per service, $21 for all three), which is
+why Render asks for payment details during setup. `plan: free` removes that charge.
+
+### The hour budget is the real limit
+
+A workspace gets **750 Free instance hours per calendar month**. A month is ~730 hours, so:
+
+| Services always on | Hours needed | Result |
+|---|---|---|
+| 1 | ~730 | Fits |
+| 2 | ~1,460 | Suspended around day 15 |
+| 3 | ~2,190 | Suspended around day 10 |
+
+Suspension is workspace-wide and lasts until the month rolls over — every Free service goes down,
+not just the one that consumed the hours.
+
+Spun-down services consume **no** hours, and Free services spin down after 15 minutes without
+traffic. So with genuinely sporadic use all three stay under 750. **Keep-alive pings are the trap**:
+warming all three around the clock guarantees suspension.
+
+### Why Render Free is a poor fit for this specific app
+
+Render's own Free-tier documentation warns a service may be suspended for "initiating an uncommonly
+high volume of traffic over the public internet", naming three examples:
+
+- accessing an external database ← Supabase
+- invoking external APIs
+- transferring data to or from external object storage ← Cloudinary
+
+AuraCare does all three on every authenticated request. That is precisely the shape of traffic the
+heuristic looks for, so expect suspension under real load.
+
+### Outbound SMTP is blocked
+
+Ports `25`, `465` and `587` are blocked for Free services. This directly affects the outstanding
+email work: a Gmail or Brevo **SMTP** integration cannot work here. The provider must be called over
+**HTTPS** instead (Resend, Brevo's HTTP API, Postmark).
+
+### Recommended split if all three must be reliably up
+
+| Component | Host | Why |
+|---|---|---|
+| `aura-care` (website) | Vercel Hobby | Free, no card, no spin-down, no hour cap |
+| `auracare-admin` | Vercel Hobby | same |
+| `auracare-api` | Render Free | only one service, so ~730h fits inside 750h |
+
+Both Next.js apps are stateless — they call the API over HTTP and store nothing locally — so they
+move cleanly. The API has to stay on a long-running host because Express plus Prisma holds a
+connection pool open between requests.
+
+Two caveats on the alternatives:
+
+- **Vercel Hobby is non-commercial use only.** If AuraPlus ever takes money, Hobby is not permitted
+  and Pro ($20/user/month) is required.
+- **Cloudflare** needs the OpenNext adapter for a Next.js app with rewrites. Viable, but a real
+  migration rather than a settings change.
+
+### Free-tier features that do not apply here
+
+- No `preDeployCommand` (paid only) — migrations therefore run inside `startCommand`, which works.
+- No scaling past one instance, no shell access, no persistent disk, no backups.
+- Free services cannot **receive** private-network traffic. Irrelevant: Supabase and Cloudinary are
+  reached over the public internet.

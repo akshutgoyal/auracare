@@ -17,13 +17,41 @@
 # Supabase project (ap-southeast-2). Singapore is the closest available:
 # roughly 100-150ms to Sydney. Keep all three services in the same region so
 # website -> API calls stay on Render's internal network.
+#
+# ── Free tier: the hour budget is the binding constraint ──────────────
+#
+# A workspace gets 750 Free instance hours per calendar month. A month is ~730
+# hours, so exactly ONE always-on service fits; two need ~1,460 and three need
+# ~2,190, which exhausts the allowance around day 10 and suspends every Free
+# service until the month rolls over.
+#
+# Spun-down services do not consume hours, and Free services spin down after 15
+# minutes without traffic. So with genuinely sporadic traffic all three can sit
+# under 750. The trap is keep-alive pings: warming all three 24/7 guarantees
+# suspension.
+#
+# Recommended if you need all three reliably up: move the two Next.js apps to
+# Vercel's Hobby plan (free, no card, no hour cap, no spin-down) and leave only
+# `auracare-api` here. One service at ~730h/month fits the 750h allowance.
+# Both reach Supabase and Cloudinary over the public internet, which is what
+# Vercel expects anyway.
+#
+# Other Free-tier limits that matter for this app:
+#   - Outbound SMTP on ports 25/465/587 is BLOCKED. Any email integration must
+#     use a provider's HTTPS API (Resend, Brevo) rather than SMTP.
+#   - Render may suspend a Free service that initiates unusually high outbound
+#     traffic — including heavy external-database or object-storage use. Trivial
+#     for a demo, a risk under real load.
+#   - No scaling beyond one instance, no shell access, no persistent disk.
+#   - `preDeployCommand` is paid-only. Migrations therefore run inside
+#     startCommand below, which works on Free.
 
 services:
   # ── API ────────────────────────────────────────────────────
   - type: web
     name: auracare-api
     runtime: node
-    plan: starter
+    plan: free
     region: singapore
     branch: master
     # Render runs this from the repo root so pnpm can see the workspace.
@@ -96,7 +124,7 @@ services:
   - type: web
     name: aura-care
     runtime: node
-    plan: starter
+    plan: free
     region: singapore
     branch: master
     buildCommand: |
@@ -128,7 +156,7 @@ services:
   - type: web
     name: auracare-admin
     runtime: node
-    plan: starter
+    plan: free
     region: singapore
     branch: master
     buildCommand: |
