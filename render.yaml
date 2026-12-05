@@ -61,6 +61,12 @@ services:
       # rejected by browsers. Leave empty so it binds to the API hostname.
       - key: COOKIE_DOMAIN
         value: ""
+      # Both must be Supabase POOLER endpoints. The direct db.* host is
+      # IPv6-only and Render's egress is IPv4, so it is unreachable here:
+      #   DATABASE_URL  -> pooler :6543  (transaction mode, for the app)
+      #   DIRECT_URL    -> pooler :5432  (session mode, for migrate deploy)
+      # `prisma migrate deploy` needs session mode because transaction-mode
+      # pooling cannot run the DDL and advisory locks it uses.
       - key: DATABASE_URL
         sync: false
       - key: DIRECT_URL
