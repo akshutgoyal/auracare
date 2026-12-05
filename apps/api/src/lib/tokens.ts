@@ -50,13 +50,34 @@ export function verifyRefreshToken(token: string): RefreshTokenClaims {
 
 export const REFRESH_COOKIE = "auracare_rt";
 
+/**
+ * Refresh cookie attributes.
+ *
+ * Two deployment shapes have to work:
+ *
+ * 1. Same site (website and API share a registrable domain, e.g.
+ *    aura-care.xyz and aura-care.xyz/api). `lax` is correct and safest.
+ * 2. Different sites (aura-care.onrender.com calling auracare-api.onrender.com).
+ *    A `lax` cookie is simply not sent on that cross-site request, so refresh
+ *    silently fails. Those deployments need `none` + `secure`.
+ *
+ * Configured rather than hardcoded because getting it wrong fails silently:
+ * login appears to succeed and the next request 401s. See
+ * docs/DEPLOYMENT.md §6.2.
+ *
+ * Note: `*.<platform>.com` hosts such as onrender.com are on the public suffix
+ * list, so browsers reject a `domain` scoped to that apex. Leave COOKIE_DOMAIN
+ * empty there and let the cookie bind to the API's own hostname.
+ */
 export function refreshCookieOptions() {
   return {
     httpOnly: true,
     secure: env.NODE_ENV === "production",
-    sameSite: "lax" as const,
+    sameSite: env.COOKIE_SAME_SITE,
     path: "/api/auth",
     maxAge: env.REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000,
-    domain: env.NODE_ENV === "production" ? env.COOKIE_DOMAIN : undefined,
+    ...(env.NODE_ENV === "production" && env.COOKIE_DOMAIN
+      ? { domain: env.COOKIE_DOMAIN }
+      : {}),
   };
 }

@@ -31,6 +31,10 @@ WORKDIR /repo
 
 ARG NEXT_PUBLIC_API_URL
 ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
+# When set, /api/* is proxied to this origin so the browser stays same-origin
+# and the refresh cookie remains first-party.
+ARG API_PROXY_TARGET
+ENV API_PROXY_TARGET=${API_PROXY_TARGET}
 ENV NEXT_TELEMETRY_DISABLED=1
 
 COPY packages/shared-types ./packages/shared-types
@@ -66,4 +70,5 @@ WORKDIR /app/apps/website
 
 EXPOSE 3000
 ENTRYPOINT ["dumb-init", "--"]
-CMD ["../../node_modules/.bin/next", "start", "-p", "3000"]
+# $PORT is injected by hosts such as Render; 3000 is the local default.
+CMD ["sh", "-c", "../../node_modules/.bin/next start -p ${PORT:-3000}"]

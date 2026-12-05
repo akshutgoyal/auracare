@@ -1,0 +1,140 @@
+# Render blueprint for AuraCare.
+#
+# Three services: the API, the public website, and the admin panel.
+#
+# The API is mounted as a subpath of the website host (aura-care.onrender.com/api)
+# by a Next.js rewrite, so the browser sees a single origin. That keeps the
+# refresh cookie on `SameSite=Lax` — which is both safer and immune to the
+# cross-site cookie behaviour of *.onrender.com. The API is also exposed on its
+# own hostname for the mobile app and for admin.
+#
+# Secrets are NOT defined here. Set them in the Render dashboard
+# (Environment → Add from .env, or Secret Files). Values marked
+# `sync: false` are prompted for on first deploy.
+
+services:
+  # ── API ────────────────────────────────────────────────────
+  - type: web
+    name: auracare-api
+    runtime: node
+    plan: starter
+    region: singapore
+    branch: master
+    # Render runs this from the repo root so pnpm can see the workspace.
+    buildCommand: |
+      corepack enable &&
+      corepack prepare pnpm@12.11.2 --activate &&
+      pnpm install --frozen-lockfile &&
+      pnpm --filter @auracare/database build &&
+      pnpm --filter @auracare/shared-types build &&
+      pnpm --filter @auracare/config build &&
+      pnpm --filter @auracare/validation build &&
+      pnpm --filter @auracare/ui build &&
+      pnpm --filter @auracare/api build
+    # Migrations run before the process starts, then exec so Render can signal
+    # the process directly. Never seed: that writes demonstration data.
+    startCommand: |
+      pnpm --filter @auracare/database deploy &&
+      node apps/api/dist/server.js
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 4000
+      # Cloudflare is not in front of Render, so one hop (Render's proxy).
+      - key: TRUST_PROXY_HOPS
+        value: 1
+      # Website and admin are separate sites, so the refresh cookie must be
+      # SameSite=None. The website proxies /api/* same-origin, so this only
+      # matters for the mobile app and admin panel.
+      - key: COOKIE_SAME_SITE
+        value: none
+      # onrender.com is on the public suffix list — a cookie scoped to it is
+      # rejected by browsers. Leave empty so it binds to the API hostname.
+      - key: COOKIE_DOMAIN
+        value: ""
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_URL
+        sync: false
+      - key: JWT_ACCESS_SECRET
+        sync: false
+      - key: JWT_REFRESH_SECRET
+        sync: false
+      - key: JOURNAL_ENCRYPTION_KEY
+        sync: false
+      - key: AUDIT_HMAC_KEY
+        sync: false
+      - key: WEB_ORIGIN
+        value: https://aura-care.onrender.com
+      - key: ADMIN_ORIGIN
+        value: https://auracare-admin.onrender.com
+      - key: API_BASE_URL
+        value: https://auracare-api.onrender.com
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+
+  # ── Website ────────────────────────────────────────────────
+  - type: web
+    name: aura-care
+    runtime: node
+    plan: starter
+    region: singapore
+    branch: master
+    buildCommand: |
+      corepack enable &&
+      corepack prepare pnpm@12.11.2 --activate &&
+      pnpm install --frozen-lockfile &&
+      pnpm --filter @auracare/shared-types build &&
+      pnpm --filter @auracare/config build &&
+      pnpm --filter @auracare/validation build &&
+      pnpm --filter @auracare/ui build &&
+      pnpm --filter @auracare/website build
+    startCommand: pnpm --filter @auracare/website start
+    healthCheckPath: /
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NEXT_TELEMETRY_DISABLED
+        value: "1"
+      # Relative on purpose: empty means requests go to the same origin and
+      # are proxied to the API, keeping cookies first-party.
+      - key: NEXT_PUBLIC_API_URL
+        value: ""
+      # Consumed by next.config.mjs at build time to install the /api rewrite.
+      - key: API_PROXY_TARGET
+        value: https://auracare-api.onrender.com
+
+  # ── Admin panel ────────────────────────────────────────────
+  - type: web
+    name: auracare-admin
+    runtime: node
+    plan: starter
+    region: singapore
+    branch: master
+    buildCommand: |
+      corepack enable &&
+      corepack prepare pnpm@12.11.2 --activate &&
+      pnpm install --frozen-lockfile &&
+      pnpm --filter @auracare/shared-types build &&
+      pnpm --filter @auracare/config build &&
+      pnpm --filter @auracare/validation build &&
+      pnpm --filter @auracare/ui build &&
+      pnpm --filter @auracare/admin build
+    startCommand: pnpm --filter @auracare/admin start
+    healthCheckPath: /login
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NEXT_TELEMETRY_DISABLED
+        value: "1"
+      - key: NEXT_PUBLIC_API_URL
+        value: https://auracare-api.onrender.com

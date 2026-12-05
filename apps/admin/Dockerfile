@@ -64,4 +64,5 @@ WORKDIR /app/apps/admin
 
 EXPOSE 3001
 ENTRYPOINT ["dumb-init", "--"]
-CMD ["../../node_modules/.bin/next", "start", "-p", "3001"]
+# $PORT is injected by hosts such as Render; 3001 is the local default.
+CMD ["sh", "-c", "../../node_modules/.bin/next start -p ${PORT:-3001}"]

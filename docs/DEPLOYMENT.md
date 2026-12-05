@@ -216,6 +216,51 @@ flutter build ios --release --dart-define=API_URL="https://aura-care.xyz"
 
 No Dart changes are required. `flutter_secure_storage` maps to the iOS Keychain automatically.
 
+## 5.6 Render
+
+`render.yaml` defines three services: `auracare-api`, `aura-care` (website) and
+`auracare-admin`. Create a Blueprint in Render and point it at the repo; it reads the file.
+
+### The cookie decision that drives the layout
+
+Two options exist for the website/API relationship:
+
+| Layout | Cookie | Trade-off |
+|---|---|---|
+| Website proxies `/api/*` to the API (used here) | `SameSite=Lax` | Same origin, so cookies are first-party and never cross-site. Requires `API_PROXY_TARGET`. |
+| Website calls `auracare-api.onrender.com` directly | `SameSite=None` | Simpler, but every API call is cross-site, so CSRF exposure widens and some browsers block third-party cookies outright. |
+
+The blueprint takes the first option. `next.config.mjs` installs the rewrite only when
+`API_PROXY_TARGET` is set, so local development is unaffected.
+
+`COOKIE_DOMAIN` must stay **empty** on Render: `onrender.com` is on the public suffix list, so a
+cookie scoped to it is rejected by the browser. Empty means the cookie binds to the API's own
+hostname.
+
+### Ports
+
+Render assigns `$PORT` at runtime. Both Next.js start scripts and the Dockerfiles read it, falling
+back to 3000/3001 locally. A hardcoded port causes a deploy to fail its health check.
+
+### Migrations on deploy
+
+The API's start command runs `prisma migrate deploy` before `node dist/server.js`, so schema
+changes apply on each release. `DIRECT_URL` must be set, because the schema requires it and Prisma
+does not fall back to `DATABASE_URL`.
+
+### Free vs paid
+
+The free plan spins services down after inactivity and does not support pre-deploy commands or
+persistent disks. A cold start of roughly 30-50 seconds is normal on free. Use `starter` or above
+for anything a member will actually use.
+
+### Custom domain
+
+Add `aura-care.xyz` to the website service in Render, then point DNS at it. If you front it with
+Cloudflare, set `TRUST_PROXY_HOPS=2`; with Render's proxy alone it stays `1`.
+
+---
+
 ## 6. Cloudflare specifics — read before going live
 
 ### 6.1 `TRUST_PROXY_HOPS=2`

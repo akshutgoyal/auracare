@@ -19,7 +19,21 @@ const envSchema = z.object({
     .string()
     .regex(/^[0-9a-fA-F]{64}$/, "JOURNAL_ENCRYPTION_KEY must be 64 hex characters (32 bytes)"),
   AUDIT_HMAC_KEY: z.string().min(16, "AUDIT_HMAC_KEY is required"),
-  COOKIE_DOMAIN: z.string().default("localhost"),
+  /**
+   * Cookie `domain`. Empty means the cookie is bound to the API's own
+   * hostname, which is what hosted platforms need: `onrender.com` and similar
+   * are on the public suffix list, so a cookie scoped to the apex is rejected
+   * by browsers.
+   */
+  COOKIE_DOMAIN: z.string().optional(),
+  /**
+   * SameSite policy for the refresh cookie.
+   *
+   * `lax` — the website and API share a registrable domain (recommended).
+   * `none` — they are on different sites (e.g. separate *.onrender.com hosts).
+   *          Requires `secure`, which production already sets.
+   */
+  COOKIE_SAME_SITE: z.enum(["lax", "strict", "none"]).default("lax"),
   /**
    * Number of trusted reverse-proxy hops in front of the API.
    *
