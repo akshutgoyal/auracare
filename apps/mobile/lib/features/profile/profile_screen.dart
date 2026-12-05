@@ -32,7 +32,9 @@ class ProfileScreen extends ConsumerWidget {
       if (bytes.length > 5 * 1024 * 1024) {
         messenger.showSnackBar(
           const SnackBar(
-            content: Text('That image is larger than 5 MB. Pick a smaller one.'),
+            content: Text(
+              'That image is larger than 5 MB. Pick a smaller one.',
+            ),
           ),
         );
         return;
@@ -47,9 +49,7 @@ class ProfileScreen extends ConsumerWidget {
           );
 
       ref.invalidate(profileProvider);
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Photo updated.')),
-      );
+      messenger.showSnackBar(const SnackBar(content: Text('Photo updated.')));
     } on ApiException catch (error) {
       messenger.showSnackBar(SnackBar(content: Text(error.message)));
     } catch (_) {
