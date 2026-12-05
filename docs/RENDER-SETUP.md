@@ -48,10 +48,17 @@ JWT_ACCESS_SECRET=<64 hex chars>
 JWT_REFRESH_SECRET=<64 hex chars>
 AUDIT_HMAC_KEY=<32+ chars>
 
-# CRITICAL: must be the same value as your existing data was encrypted with.
-# Changing it makes every stored journal entry permanently unreadable, because
-# the ciphertext lives in the database and only this key can decrypt it.
-JOURNAL_ENCRYPTION_KEY=<the 64 hex chars already in your .env>
+# 64 hex chars (32 bytes) — AES-256-GCM.
+#
+# Generate a FRESH one for production while the database still holds only demo
+# data. The current local value is the literal "0123456789abcdef..." placeholder,
+# which is trivially guessable and must not protect real journals.
+#
+# Once real members exist, this value becomes permanent and unrecoverable:
+# ciphertext lives in the database and only this key decrypts it. Changing it
+# later makes every journal unreadable. Back it up in a secret manager before
+# the first real signup.
+JOURNAL_ENCRYPTION_KEY=<64 hex chars, generated fresh>
 
 CLOUDINARY_CLOUD_NAME=mymlb1jk
 CLOUDINARY_API_KEY=896957795394261
