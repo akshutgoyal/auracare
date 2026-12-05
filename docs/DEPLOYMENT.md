@@ -53,7 +53,9 @@ inbound except your SSH source.
 
 ## 1. Database
 
-Managed PostgreSQL 16 (Supabase, Neon, RDS, Railway…). Enable:
+Managed PostgreSQL 16 or newer (Supabase, Neon, RDS, Railway…). Supabase currently provisions
+17.x; the schema and migrations are not version-specific, and the data was verified against a
+Supabase 17 project. Enable:
 
 - Automated daily backups + point-in-time recovery
 - Encryption at rest

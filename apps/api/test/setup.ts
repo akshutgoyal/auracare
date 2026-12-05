@@ -24,6 +24,18 @@ process.env.JOURNAL_ENCRYPTION_KEY =
   "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 process.env.AUDIT_HMAC_KEY = "test-audit-hmac-key";
 
+/**
+ * Never talk to a real Cloudinary account during tests.
+ *
+ * Without this, a developer with working credentials in their shell makes the
+ * upload tests depend on the network and — worse — push test images into a
+ * live account. The tests assert the "not configured" behaviour, so the
+ * variables are cleared rather than replaced.
+ */
+delete process.env.CLOUDINARY_CLOUD_NAME;
+delete process.env.CLOUDINARY_API_KEY;
+delete process.env.CLOUDINARY_API_SECRET;
+
 beforeAll(async () => {
   const dbRoot = path.resolve(__dirname, "../../../packages/database");
   execSync("npx prisma migrate deploy --schema=prisma/schema.prisma", {

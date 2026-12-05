@@ -55,50 +55,92 @@ and exhausts the pooler's cap.
 
 ### 1.4 Network and TLS
 
-- Enable **SSL required**; add `sslmode=require` to both URLs.
+- Enable **SSL required**. Prisma works with `sslmode=require`; some Node builds need
+  `sslmode=no-verify` because the Supabase certificate chain is self-signed. Prefer pinning the
+  CA certificate over disabling verification.
 - Restrict access to your API's egress IPs (Network Restrictions).
 - Enable **Point-in-Time Recovery** and confirm backups exist before importing real data.
 
-### 1.5 Migration steps
+### 1.5 Deployment prerequisite: IPv4 reachability
+
+This is the detail that decides whether your API can connect at all.
+
+Supabase's direct host (`db.<project-ref>.supabase.co`, port 5432) is **IPv6-only** on newer
+projects — it has no A record, only AAAA. It works from a machine with an IPv6 route and fails from
+anywhere else with `Network unreachable`.
+
+Your API host must therefore be either:
+
+1. **IPv6-capable** (most PaaS and cloud VMs are), or
+2. using the **pooled** endpoint on port 6543, which does have IPv4. The pooled hostname is
+   region-specific (`aws-<n>-<region>.pooler.supabase.com`) and must be copied from the Supabase
+   dashboard: **Project Settings → Database → Connection string → Connection pooling**. The user
+   component also changes to `postgres.<project-ref>`.
+
+Consequences for the Docker images in this repo: the container needs IPv6 enabled, or it must use
+the pooled URL. Verify before deploying with:
+
+```bash
+getent ahostsv4 db.<project-ref>.supabase.co   # empty output means IPv6-only
+```
+
+### 1.6 Migration steps
 
 ```bash
 # 1. Point at Supabase (keep the old values so you can roll back)
-export DATABASE_URL="<pooled>"
-export DIRECT_URL="<direct>"
+export DATABASE_URL="<pooled or direct, per 1.5>"
+export DIRECT_URL="<direct, port 5432>"
 
-# 2. Apply the schema to the fresh Supabase database
+# 2. Apply the schema
 pnpm --filter @auracare/database deploy
 
-# 3. Copy data from the old database
-pg_dump --no-owner --no-privileges --clean --if-exists \
+# 3. Copy data. Both steps run from a host that can reach the database.
+pg_dump --no-owner --no-privileges --data-only --inserts \
   "postgresql://auracare:auracare_dev_pw@localhost:5433/auracare_dev" \
-  > /tmp/auracare.sql
-psql "$DIRECT_URL" -f /tmp/auracare.sql
-
-# 4. Never run the seed script in production.
-```
-pg_dump --no-owner --no-privileges --clean --if-exists \
-  "postgresql://auracare:auracare_dev_pw@localhost:5433/auracare_dev" \
-  > /tmp/auracare.sql
-psql "$DIRECT_URL" -f /tmp/auracare.sql
+  > /tmp/auracare-data.sql
+psql "$DIRECT_URL" -f /tmp/auracare-data.sql
 
 # 4. Never run the seed script in production.
 ```
 
-### 1.6 A trap worth knowing
+**Two gotchas that cost real time during the first migration:**
+
+- Prisma's CLI loads `.env` from the working directory and **overrides exported variables**. If
+  `.env` still points at localhost, `prisma migrate deploy` silently targets the local database
+  even with `DATABASE_URL` exported. Move `.env` aside, or edit it in place.
+- Importing row-by-row over a high-latency IPv6 link takes minutes and can be cut off mid-way.
+  Import the whole dump in one statement, with
+  `SET session_replication_role = replica` so foreign-key ordering does not matter.
+
+### 1.7 A trap worth knowing
 
 **Journal entries are encrypted with `JOURNAL_ENCRYPTION_KEY`, not by the database.** A dump
 contains ciphertext. If that key is lost, every journal becomes permanently unreadable — moving
 the database does not change this. Back the key up in a secret manager before the move, and
 verify you can decrypt one journal row afterwards.
 
-### 1.7 Do not enable Row Level Security for this architecture
+### 1.8 Do not enable Row Level Security for this architecture
 
 Prisma connects with the service/owner role, so RLS is bypassed by design. Enabling RLS would
 give a false sense of protection while changing nothing, because the Express API — not
 `supabase-js` — is the enforcement point. Authorisation already lives in middleware
 (`authenticate`, `seniorAdminOnly`, `canAccessCommunity`). If RLS ever appears in the security
 story, it must come with moving reads to the client, which this project deliberately does not do.
+
+### 1.9 State of the current migration
+
+The `aura-care` project has been migrated and verified:
+
+- All 40 tables created from `20261203141417_init`; Supabase reported PostgreSQL 17.12.
+- All 39 data tables match the local database row-for-row (29 users, 18 posts, 12 journals,
+  14 check-ins, 182 audit entries).
+- The API was run against Supabase and authenticated a real login, listed communities, decrypted
+  journal entries, and wrote a new journal that round-tripped and decrypted correctly.
+- Journals are stored as `v1:` AES-256-GCM ciphertext there, as locally.
+
+**Not done:** the local `.env` still points at the Docker database, and the pooled connection
+string was not located — the project's pooler region could not be guessed from the direct host.
+Copy it from the Supabase dashboard when deploying, per 1.5.
 
 ---
 
