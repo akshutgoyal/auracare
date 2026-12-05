@@ -12,6 +12,12 @@
 # (Environment → Add from .env, or Secret Files). Values marked
 # `sync: false` are prompted for on first deploy.
 
+# Region: singapore. Render offers only Oregon, Ohio, Virginia, Frankfurt and
+# Singapore — there is no Sydney region, so it cannot be co-located with the
+# Supabase project (ap-southeast-2). Singapore is the closest available:
+# roughly 100-150ms to Sydney. Keep all three services in the same region so
+# website -> API calls stay on Render's internal network.
+
 services:
   # ── API ────────────────────────────────────────────────────
   - type: web

@@ -248,6 +248,21 @@ The API's start command runs `prisma migrate deploy` before `node dist/server.js
 changes apply on each release. `DIRECT_URL` must be set, because the schema requires it and Prisma
 does not fall back to `DATABASE_URL`.
 
+### Region
+
+Render offers **Oregon, Ohio, Virginia, Frankfurt and Singapore** only — there is no Sydney
+region. The Supabase project is in `ap-southeast-2` (Sydney), so co-location is impossible;
+Singapore is the closest option at roughly 100-150 ms per query. Keep all three services in one
+region so website → API traffic stays on Render's internal network instead of crossing the public
+internet.
+
+### Health check
+
+The API answers on both `/health` and `/api/health`. The bare path is what the blueprint checks;
+the `/api` form is reachable through the website's proxy, so an external monitor can probe the
+public hostname. Neither touches the database on purpose — a liveness probe that fails during a
+brief Postgres hiccup would cause the platform to kill a healthy process.
+
 ### Free vs paid
 
 The free plan spins services down after inactivity and does not support pre-deploy commands or

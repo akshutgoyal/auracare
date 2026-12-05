@@ -96,9 +96,21 @@ export function createApp() {
   app.use(cookieParser());
   app.use(pinoHttp({ logger, autoLogging: isProd ? { ignore: (req) => req.url === "/health" } : false }));
 
-  app.get("/health", (_req, res) => {
+  /**
+   * Health check.
+   *
+   * Served at both `/health` and `/api/health`. The bare path is what the
+   * Render blueprint checks; the /api form exists because the website proxies
+   * everything under /api/* to this service, so a monitor pointed at the
+   * website's own hostname can reach it too. Neither path touches the
+   * database: a liveness probe should not fail because Postgres is briefly
+   * unavailable, which would cause the platform to kill a working process.
+   */
+  const health = (_req: express.Request, res: express.Response) => {
     res.json({ status: "ok", service: "auracare-api", time: new Date().toISOString() });
-  });
+  };
+  app.get("/health", health);
+  app.get("/api/health", health);
 
   /**
    * API documentation is development-only.
