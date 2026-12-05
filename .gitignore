@@ -40,3 +40,6 @@ Thumbs.db
 # The Gradle wrapper jar is re-included because CI cannot run ./gradlew
 # without it, and relying on it being regenerated is fragile.
 !apps/mobile/android/gradle/wrapper/gradle-wrapper.jar
+
+# Local agent/tooling state — not part of the project
+.commandcode/
