@@ -67,8 +67,8 @@ AUDIT_HMAC_KEY=<32+ chars>
 # the first real signup.
 JOURNAL_ENCRYPTION_KEY=<64 hex chars, generated fresh>
 
-CLOUDINARY_CLOUD_NAME=mymlb1jk
-CLOUDINARY_API_KEY=896957795394261
+CLOUDINARY_CLOUD_NAME=<your cloud name>
+CLOUDINARY_API_KEY=<your API key>
 CLOUDINARY_API_SECRET=<your secret>
 ```
 

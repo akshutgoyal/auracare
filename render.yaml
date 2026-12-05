@@ -116,6 +116,16 @@ services:
         value: https://auracare-admin.vercel.app
       - key: API_BASE_URL
         value: https://auracare-api.onrender.com
+      # Email over the Resend HTTPS API. SMTP is not an option on Free
+      # instances: outbound 25/465/587 is blocked.
+      - key: RESEND_API_KEY
+        sync: false
+      # Must be an address on a domain verified in Resend. The shared
+      # onboarding@resend.dev sender only delivers to the Resend account owner
+      # and 403s every other recipient, so verification email would fail for
+      # real members without a verified domain.
+      - key: EMAIL_FROM
+        sync: false
       - key: CLOUDINARY_CLOUD_NAME
         sync: false
       - key: CLOUDINARY_API_KEY

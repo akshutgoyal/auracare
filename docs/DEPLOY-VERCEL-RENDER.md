@@ -179,3 +179,71 @@ Vercel domain exactly (scheme and host, no trailing slash).
 | Vercel function region | Defaults to `iad1` (US East) — far from the Sydney database. Set the region to `syd1` for the Next.js server-side calls. |
 | Proxy hop | Each browser request passes through Vercel's CDN before the API. Adds latency but no correctness risk. |
 | Uploads bypass the proxy | Cross-origin but bearer-authenticated; requires `NEXT_PUBLIC_UPLOAD_API_URL`. |
+
+---
+
+## 7. Email (Resend)
+
+The API sends through Resend's HTTPS API, not SMTP. That is not a preference: **Render's Free
+plan blocks outbound traffic on ports 25, 465 and 587**, so an SMTP integration cannot deliver
+from the deployment target at all.
+
+### How delivery behaves
+
+| `RESEND_API_KEY` | Behaviour |
+|---|---|
+| unset or empty | Message is logged to the server console; nothing is sent |
+| set | Sent via Resend |
+| set + `DISABLE_EMAIL_DELIVERY=true` | Logged only — used by the test suite |
+
+A failed send **throws**, and the callers handle it differently on purpose:
+
+- **Registration** logs the failure and completes anyway. The account already exists at that point,
+  so returning an error would produce a 500 for a registration that actually succeeded, and a retry
+  would be rejected as a duplicate email. `/auth/resend-verification` is the recovery path.
+- **Forgot password** propagates the error, because the member explicitly asked for a message and
+  must not be told to check an inbox that will stay empty.
+
+### Sandbox limitation — read before testing with real users
+
+Resend's shared sender `onboarding@resend.dev` **only delivers to the email address that owns the
+Resend account**. Every other recipient is rejected with HTTP 403:
+
+> You can only send testing emails to your own email address.
+
+This was confirmed against the live key. So while `EMAIL_FROM` uses the shared sender, verification
+email works for the account owner and fails for everyone else.
+
+### Sending to real members
+
+1. Resend dashboard → **Domains → Add Domain** → `aura-care.xyz`.
+2. Publish the DNS records Resend gives you (SPF, DKIM, and DMARC if you do not already have one).
+   If the domain's DNS is on Cloudflare, set those records to **DNS only** (grey cloud) — a proxied
+   record breaks DKIM verification.
+3. Wait for Resend to report the domain **Verified**.
+4. Set `EMAIL_FROM` to an address on that domain, for example:
+
+```
+EMAIL_FROM=AuraCare <no-reply@aura-care.xyz>
+```
+
+5. Redeploy or restart the API.
+
+Until step 4 is done, verification and password-reset email will fail for every member except the
+Resend account owner.
+
+### Environment variables
+
+```dotenv
+RESEND_API_KEY=re_...
+EMAIL_FROM=AuraCare <no-reply@aura-care.xyz>
+```
+
+`RESEND_API_KEY` is a secret — set it in the Render dashboard, never in the repository. Treat any
+key pasted into a chat or ticket as compromised and rotate it.
+
+### What is still unfinished
+
+`/verify-email` now exists and works (single-use token, confirmed end to end). Guardian consent does
+**not**: `/guardian-consent` has no page and there is no API endpoint behind it, so the guardian
+email links to a 404. That flow must be built before onboarding members under 18.

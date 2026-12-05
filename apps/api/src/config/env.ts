@@ -63,6 +63,37 @@ const envSchema = z.object({
   SMTP_PASSWORD: z.string().optional(),
   SMTP_FROM: z.string().default("AuraCare <no-reply@auracare.app>"),
 
+  /**
+   * Resend (HTTPS API).
+   *
+   * Preferred over SMTP: Render's Free plan blocks outbound SMTP on ports
+   * 25/465/587, so an SMTP transport cannot work on the deployment target.
+   */
+  RESEND_API_KEY: z.string().optional(),
+  /**
+   * Hard switch that forces email to log-only even when a provider is configured.
+   *
+   * Needed because ambient credentials leak into the test run: Prisma Client
+   * loads `apps/api/.env` (a symlink to the repository root `.env`) when the
+   * database package is imported, so a developer with a live Resend key caused
+   * the suite to send real messages. Deleting the variable in test setup does
+   * not hold, because that import happens afterwards.
+   *
+   * This flag is absent from `.env`, so nothing overwrites it.
+   */
+  DISABLE_EMAIL_DELIVERY: z
+    .string()
+    .optional()
+    .transform((v) => v === "true"),
+  /**
+   * Verified sending address.
+   *
+   * Resend's shared `onboarding@resend.dev` sender only delivers to the email
+   * address that owns the Resend account and rejects everything else with a
+   * 403. Reaching real members therefore requires a verified domain.
+   */
+  EMAIL_FROM: z.string().optional(),
+
   CLOUDINARY_CLOUD_NAME: z.string().optional(),
   CLOUDINARY_API_KEY: z.string().optional(),
   CLOUDINARY_API_SECRET: z.string().optional(),

@@ -10,6 +10,7 @@ import { computeModerationHash } from "../lib/audit.js";
 import { recordAudit } from "../lib/auditLog.js";
 import { hashIdentifier } from "../lib/crypto.js";
 import { mailer } from "../lib/mailer.js";
+import { logger } from "../lib/logger.js";
 
 export const moderationRouter: Router = Router();
 
@@ -187,6 +188,17 @@ moderationRouter.post(
       createdAt: createdAt.toISOString(),
     });
 
+    /**
+     * Recipients for the safeguarding email, collected inside the transaction
+     * and sent after it commits.
+     *
+     * Sending inside the transaction would mean a mail outage rolls back the
+     * moderation decision — losing a safeguarding escalation because an email
+     * provider was down. The notification rows are the durable record; email is
+     * a convenience on top.
+     */
+    const safeguardingEmails: string[] = [];
+
     const result = await prisma.$transaction(async (tx) => {
       // Apply content action
       if (action === "content_removed") {
@@ -248,7 +260,7 @@ moderationRouter.post(
             })),
           });
           for (const admin of admins) {
-            await mailer.sendSafeguardingAlert(admin.email, reportId, report.category);
+            safeguardingEmails.push(admin.email);
           }
         }
       }
@@ -286,6 +298,19 @@ moderationRouter.post(
       metadata: { status, escalation: isSafeguarding },
       ipHash: hashIdentifier(req.ip),
     });
+
+    /**
+     * Best-effort: the decision is already committed, and the in-app
+     * notifications carry the same information. A failure here must not turn a
+     * completed moderation action into a 500.
+     */
+    for (const email of safeguardingEmails) {
+      try {
+        await mailer.sendSafeguardingAlert(email, reportId, report.category);
+      } catch (err) {
+        logger.error({ err, reportId }, "[moderation] safeguarding email failed; in-app notification stands");
+      }
+    }
 
     return created(res, {
       id: result.id,

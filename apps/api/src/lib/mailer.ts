@@ -1,3 +1,4 @@
+import { Resend } from "resend";
 import { env } from "../config/env.js";
 import { logger } from "./logger.js";
 
@@ -9,26 +10,92 @@ export interface MailMessage {
 }
 
 /**
- * Development mailer. When SMTP is not configured, messages are logged instead
- * of silently discarded so developers can complete verification/reset flows.
+ * Email delivery.
  *
- * Production wiring: set SMTP_HOST/PORT/USER/PASSWORD and replace deliver()
- * with your provider's SDK or nodemailer transport.
+ * Resend over HTTPS, because the deployment target blocks outbound SMTP: Render
+ * Free blocks ports 25/465/587 outright, so an SMTP transport would fail there
+ * regardless of credentials.
+ *
+ * When no API key is configured nothing is sent and the message is logged
+ * instead. That is deliberate — a mailer that reports success while silently
+ * dropping the message would hide a broken verification flow, and members would
+ * wait for an email that never arrives.
  */
+
+let client: Resend | null = null;
+
+function resend(): Resend {
+  if (!client) client = new Resend(env.RESEND_API_KEY);
+  return client;
+}
+
+export function isEmailConfigured(): boolean {
+  if (env.DISABLE_EMAIL_DELIVERY) return false;
+  return Boolean(env.RESEND_API_KEY);
+}
+
+/**
+ * Sending address.
+ *
+ * Defaults to Resend's shared test sender, which only delivers to the address
+ * that owns the Resend account — every other recipient gets a 403. Anything
+ * member-facing needs EMAIL_FROM on a verified domain.
+ */
+function fromAddress(): string {
+  return env.EMAIL_FROM ?? env.SMTP_FROM;
+}
+
 async function deliver(message: MailMessage): Promise<void> {
-  if (!env.SMTP_HOST) {
-    logger.info(
-      { to: message.to, subject: message.subject },
-      `[mail:dev] ${message.text}`,
-    );
+  if (!isEmailConfigured()) {
+    logger.info({ to: message.to, subject: message.subject }, `[mail:dev] ${message.text}`);
     return;
   }
-  // A real transport belongs here. We deliberately do not pretend to send mail
-  // without configured credentials.
-  logger.warn(
-    { to: message.to, subject: message.subject },
-    "[mail] SMTP is configured but no transport is wired in this build. Configure a provider before enabling email delivery.",
-  );
+
+  const { error } = await resend().emails.send({
+    from: fromAddress(),
+    to: message.to,
+    subject: message.subject,
+    text: message.text,
+    ...(message.html ? { html: message.html } : {}),
+  });
+
+  if (error) {
+    // Surfaced to the caller: a caller that ignores this must not report the
+    // action as completed.
+    logger.error({ err: error, to: message.to, subject: message.subject }, "[mail] delivery failed");
+    throw new Error(`Email delivery failed: ${error.message}`);
+  }
+
+  logger.info({ to: message.to, subject: message.subject }, "[mail] sent");
+}
+
+/** Minimal shared shell: inline styles, because email clients ignore most CSS. */
+function layout(body: string): string {
+  return `<!doctype html><html><body style="margin:0;padding:0;background:#f7f5fb">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="padding:32px 16px">
+    <tr><td align="center">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:16px;padding:32px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;color:#2b2543">
+        ${body}
+      </table>
+      <p style="max-width:560px;margin:20px auto 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;font-size:12px;line-height:18px;color:#8b86a0;text-align:center">
+        AuraCare — you deserve to be heard.<br>
+        Not an emergency service. If you are in immediate danger, contact your local emergency number.
+      </p>
+    </td></tr>
+  </table>
+  </body></html>`;
+}
+
+function button(href: string, label: string): string {
+  return `<a href="${href}" style="display:inline-block;background:#8264c8;color:#ffffff;text-decoration:none;padding:14px 26px;border-radius:999px;font-weight:600;font-size:15px">${label}</a>`;
+}
+
+function heading(text: string): string {
+  return `<h1 style="margin:0 0 16px;font-size:22px;line-height:1.3">${text}</h1>`;
+}
+
+function para(text: string): string {
+  return `<p style="margin:0 0 16px;font-size:15px;line-height:1.7;color:#4b4560">${text}</p>`;
 }
 
 export const mailer = {
@@ -38,6 +105,14 @@ export const mailer = {
       to,
       subject: "Confirm your AuraCare email",
       text: `Hi ${displayName},\n\nWelcome to AuraCare. Confirm your email address to activate your account:\n${link}\n\nThis link expires in 24 hours. If you didn't create an AuraCare account, you can ignore this message.\n\nYou deserve to be heard.\n— AuraCare`,
+      html: layout(
+        heading(`Welcome, ${displayName}`) +
+          para("Confirm your email address to finish setting up your account.") +
+          `<p style="margin:0 0 24px">${button(link, "Confirm my email")}</p>` +
+          para(
+            "This link expires in 24 hours. If you didn't create an AuraCare account, you can ignore this message.",
+          ),
+      ),
     });
   },
 
@@ -47,6 +122,14 @@ export const mailer = {
       to,
       subject: "Reset your AuraCare password",
       text: `Hi ${displayName},\n\nWe received a request to reset your password:\n${link}\n\nThis link expires in 60 minutes and can only be used once. If this wasn't you, no action is needed — your password is unchanged.\n\n— AuraCare`,
+      html: layout(
+        heading("Reset your password") +
+          para(`Hi ${displayName}, we received a request to reset your AuraCare password.`) +
+          `<p style="margin:0 0 24px">${button(link, "Choose a new password")}</p>` +
+          para(
+            "This link expires in 60 minutes and can only be used once. If this wasn't you, no action is needed — your password is unchanged.",
+          ),
+      ),
     });
   },
 
@@ -56,6 +139,17 @@ export const mailer = {
       to,
       subject: `Guardian consent for ${displayName}'s AuraCare account`,
       text: `Hello,\n\n${displayName} has asked to join AuraCare, a peer-support platform for young people.\n\nWe ask guardians to review and approve accounts for members under 18. AuraCare provides moderated, age-restricted communities, private reflection tools, and no direct messaging between members.\n\nReview and provide consent:\n${link}\n\nIf you have questions, please use our website contact form.\n\n— AuraCare`,
+      html: layout(
+        heading("Guardian consent needed") +
+          para(
+            `${displayName} has asked to join AuraCare, a peer-support platform for young people.`,
+          ) +
+          para(
+            "We ask guardians to review and approve accounts for members under 18. AuraCare provides moderated, age-restricted communities, private reflection tools, and no direct messaging between members.",
+          ) +
+          `<p style="margin:0 0 24px">${button(link, "Review and give consent")}</p>` +
+          para("If you have questions, please use our website contact form."),
+      ),
     });
   },
 
@@ -64,6 +158,14 @@ export const mailer = {
       to,
       subject: `[Safeguarding] Report ${reportId} requires review`,
       text: `A ${category} report has been escalated and requires immediate moderator review in the admin panel.\n\nReport ID: ${reportId}`,
+      html: layout(
+        heading("A report needs review") +
+          para(
+            `A <strong>${category}</strong> report has been escalated and requires immediate moderator review.`,
+          ) +
+          para(`Report ID: <code>${reportId}</code>`) +
+          para("Open the moderation queue in the admin panel to review it."),
+      ),
     });
   },
 };

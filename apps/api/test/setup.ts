@@ -36,6 +36,16 @@ delete process.env.CLOUDINARY_CLOUD_NAME;
 delete process.env.CLOUDINARY_API_KEY;
 delete process.env.CLOUDINARY_API_SECRET;
 
+/**
+ * Never send real email during tests.
+ *
+ * Enforced by `DISABLE_EMAIL_DELIVERY` in vitest.config.ts rather than by
+ * deleting the key here: Prisma Client loads `apps/api/.env` when the database
+ * package is imported, which re-populates these variables afterwards. A delete
+ * at this point looks correct but does not hold.
+ */
+delete process.env.SMTP_HOST;
+
 beforeAll(async () => {
   const dbRoot = path.resolve(__dirname, "../../../packages/database");
   execSync("npx prisma migrate deploy --schema=prisma/schema.prisma", {

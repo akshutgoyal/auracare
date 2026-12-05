@@ -102,9 +102,28 @@ export async function register(input: RegisterInput): Promise<AuthSession> {
     include: { profile: true },
   });
 
-  await mailer.sendEmailVerification(user.email, emailVerifyToken, input.displayName);
-  if (isMinor && input.guardianEmail) {
-    await mailer.sendGuardianConsent(input.guardianEmail, input.displayName, emailVerifyToken);
+  /**
+   * Email is best-effort here on purpose.
+   *
+   * The account is already committed at this point. Letting a delivery failure
+   * propagate would return a 500 for a registration that actually succeeded,
+   * and a retry would then be rejected as a duplicate email — the member would
+   * have an account they cannot verify and no way to discover why.
+   *
+   * The account is unusable until verified, and `/auth/resend-verification`
+   * exists to recover from exactly this, so the correct behaviour is to log
+   * loudly and complete the registration.
+   */
+  try {
+    await mailer.sendEmailVerification(user.email, emailVerifyToken, input.displayName);
+    if (isMinor && input.guardianEmail) {
+      await mailer.sendGuardianConsent(input.guardianEmail, input.displayName, emailVerifyToken);
+    }
+  } catch (err) {
+    logger.error(
+      { err, userId: user.id },
+      "[auth] verification email failed; account created, member can request a resend",
+    );
   }
 
   await recordAudit({
