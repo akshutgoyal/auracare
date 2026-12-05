@@ -107,10 +107,13 @@ services:
         sync: false
       - key: AUDIT_HMAC_KEY
         sync: false
+      # Origins moved off onrender.com when the Next.js apps went to Vercel.
+      # Replace these with the real Vercel domains after the first deploy;
+      # the API rejects browser requests from any origin not listed here.
       - key: WEB_ORIGIN
-        value: https://aura-care.onrender.com
+        value: https://aura-care.vercel.app
       - key: ADMIN_ORIGIN
-        value: https://auracare-admin.onrender.com
+        value: https://auracare-admin.vercel.app
       - key: API_BASE_URL
         value: https://auracare-api.onrender.com
       - key: CLOUDINARY_CLOUD_NAME
@@ -119,62 +122,3 @@ services:
         sync: false
       - key: CLOUDINARY_API_SECRET
         sync: false
-
-  # ── Website ────────────────────────────────────────────────
-  - type: web
-    name: aura-care
-    runtime: node
-    plan: free
-    region: singapore
-    branch: master
-    buildCommand: |
-      corepack enable &&
-      corepack prepare pnpm@12.11.2 --activate &&
-      pnpm install --frozen-lockfile &&
-      pnpm --filter @auracare/shared-types build &&
-      pnpm --filter @auracare/config build &&
-      pnpm --filter @auracare/validation build &&
-      pnpm --filter @auracare/ui build &&
-      pnpm --filter @auracare/website build
-    startCommand: pnpm --filter @auracare/website start
-    healthCheckPath: /
-    autoDeploy: true
-    envVars:
-      - key: NODE_ENV
-        value: production
-      - key: NEXT_TELEMETRY_DISABLED
-        value: "1"
-      # Relative on purpose: empty means requests go to the same origin and
-      # are proxied to the API, keeping cookies first-party.
-      - key: NEXT_PUBLIC_API_URL
-        value: ""
-      # Consumed by next.config.mjs at build time to install the /api rewrite.
-      - key: API_PROXY_TARGET
-        value: https://auracare-api.onrender.com
-
-  # ── Admin panel ────────────────────────────────────────────
-  - type: web
-    name: auracare-admin
-    runtime: node
-    plan: free
-    region: singapore
-    branch: master
-    buildCommand: |
-      corepack enable &&
-      corepack prepare pnpm@12.11.2 --activate &&
-      pnpm install --frozen-lockfile &&
-      pnpm --filter @auracare/shared-types build &&
-      pnpm --filter @auracare/config build &&
-      pnpm --filter @auracare/validation build &&
-      pnpm --filter @auracare/ui build &&
-      pnpm --filter @auracare/admin build
-    startCommand: pnpm --filter @auracare/admin start
-    healthCheckPath: /login
-    autoDeploy: true
-    envVars:
-      - key: NODE_ENV
-        value: production
-      - key: NEXT_TELEMETRY_DISABLED
-        value: "1"
-      - key: NEXT_PUBLIC_API_URL
-        value: https://auracare-api.onrender.com

@@ -1,4 +1,52 @@
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
+/**
+ * API base URL.
+ *
+ * Two different values are needed, and conflating them breaks either cookies or
+ * server rendering:
+ *
+ * - **In the browser**, production uses a relative base (empty string) so
+ *   requests go to the same origin and the host proxies them to the API. That
+ *   keeps the refresh cookie first-party; a cross-site cookie is dropped by
+ *   Safari's default tracking prevention, and login would appear to succeed
+ *   while every following request 401s.
+ * - **On the server** (React Server Components rendering at request time) fetch
+ *   cannot resolve a relative URL, and `NODE_ENV` is always "production" during
+ *   `next build`, so the browser rule cannot be reused. Server-side calls need
+ *   an absolute URL, which is what `API_INTERNAL_URL` provides. Those calls are
+ *   server-to-server, so cookies are irrelevant and CORS does not apply.
+ *
+ * Getting this wrong is silent: the FAQ loader catches its errors and would
+ * quietly serve the hardcoded fallback forever, so admin edits would never
+ * appear on the homepage.
+ */
+function resolveApiBase(): string {
+  const configured = process.env.NEXT_PUBLIC_API_URL;
+  if (configured) return configured;
+
+  const isServer = typeof window === "undefined";
+  if (isServer) {
+    return process.env.API_INTERNAL_URL ?? "http://localhost:4000";
+  }
+  return process.env.NODE_ENV === "production" ? "" : "http://localhost:4000";
+}
+
+const API_URL = resolveApiBase();
+
+/**
+ * Absolute base for uploads only.
+ *
+ * Uploads run only in the browser and must bypass the host proxy on purpose:
+ * Vercel caps proxied request bodies at 4.5 MB, below the 5 MB the API accepts,
+ * so a legitimate photo would fail with a 413 unrelated to our own limits.
+ *
+ * This therefore needs an absolute URL even though `API_URL` is deliberately
+ * relative in production. Uploads authenticate with a bearer token rather than
+ * the cookie, so crossing origins is safe here.
+ */
+const UPLOAD_API_URL =
+  process.env.NEXT_PUBLIC_UPLOAD_API_URL ??
+  process.env.NEXT_PUBLIC_API_URL ??
+  "http://localhost:4000";
 
 export class ApiClientError extends Error {
   code: string;
@@ -71,9 +119,8 @@ export async function apiUpload<T>(
   token: string | null,
   method: "POST" | "DELETE" = "POST",
 ): Promise<T> {
-  const res = await fetch(`${API_URL}${path}`, {
+  const res = await fetch(`${UPLOAD_API_URL}${path}`, {
     method,
-    credentials: "include",
     headers: {
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       "X-Client": "auracare-website",

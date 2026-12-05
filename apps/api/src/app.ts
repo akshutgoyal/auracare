@@ -94,6 +94,25 @@ export function createApp() {
   app.use(express.json({ limit: "1mb" }));
   app.use(express.urlencoded({ extended: true, limit: "1mb" }));
   app.use(cookieParser());
+
+  /**
+   * Never let an intermediary cache an API response.
+   *
+   * The website is hosted separately and proxies /api/* through its own CDN.
+   * Vercel caches external rewrites by default and honours upstream caching
+   * headers, so without this a response for one member — an authenticated
+   * `GET /api/users/me`, a journal, a notification list — could be served to a
+   * different member from cache. Every response is per-user or public content
+   * that is cheap to regenerate, so caching here buys nothing.
+   *
+   * `Vary: Authorization` is belt-and-braces for anything that ignores no-store.
+   */
+  app.use((_req, res, next) => {
+    res.setHeader("Cache-Control", "no-store");
+    res.setHeader("Vary", "Authorization");
+    next();
+  });
+
   app.use(pinoHttp({ logger, autoLogging: isProd ? { ignore: (req) => req.url === "/health" } : false }));
 
   /**

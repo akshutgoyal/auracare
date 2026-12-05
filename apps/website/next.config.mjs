@@ -1,11 +1,13 @@
 /**
- * When `API_PROXY_TARGET` is set (production on Render), requests to /api/*
- * are proxied to the API service. The browser then talks to a single origin,
- * which keeps the refresh cookie first-party on SameSite=Lax and avoids the
- * cross-site cookie problems of separate *.onrender.com hosts.
+ * The `/api/*` proxy to the API is configured in `vercel.json`, not here.
  *
- * In development the variable is unset, so requests go straight to the local
- * API and Next.js does no proxying.
+ * Host platforms read `vercel.json` themselves; Next.js rewrites do not
+ * reliably proxy to an absolute external origin under `next start`, and mixing
+ * both sources of routing truth makes it ambiguous which one is active.
+ *
+ * `API_PROXY_TARGET` is therefore unused on Vercel. It remains supported for
+ * self-hosting behind a Node server, where the rewrite below is what keeps the
+ * refresh cookie first-party.
  */
 const proxyTarget = process.env.API_PROXY_TARGET;
 

@@ -1,3 +1,11 @@
+/**
+ * API base URL.
+ *
+ * The admin panel is deployed on its own host, so API calls are cross-site and
+ * this must be an absolute URL (set NEXT_PUBLIC_API_URL at build time). The API
+ * allows it via ADMIN_ORIGIN and issues the refresh cookie with
+ * SameSite=None, which is what makes cross-site refresh work at all.
+ */
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:4000";
 
 export class ApiClientError extends Error {
