@@ -50,6 +50,21 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
     }
   }
 
+  /**
+   * A rejected CORS origin arrives here as a plain Error thrown by the `cors`
+   * middleware. Reporting it as a 500 was actively misleading: the client sees
+   * "something went wrong on our side" and assumes the server is broken, when
+   * the cause is a configuration mismatch in the origin allowlist. 403 names
+   * the real problem, and stays vague enough not to confirm what is allowed.
+   */
+  if (err instanceof Error && err.message === "Not allowed by CORS") {
+    logger.warn({ path: req.path, method: req.method, origin: req.headers.origin }, "Blocked by CORS");
+    return res.status(403).json({
+      success: false,
+      error: { code: "ORIGIN_NOT_ALLOWED", message: "This origin is not allowed to access the API." },
+    });
+  }
+
   logger.error({ err, path: req.path, method: req.method }, "Unhandled error");
   return res.status(500).json({
     success: false,

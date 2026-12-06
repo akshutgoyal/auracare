@@ -6,7 +6,7 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://auracare-api.onrender.com/api/:path*"
+      "destination": "https://auracare-api-zbf6.onrender.com/api/:path*"
     }
   ],
   "headers": [

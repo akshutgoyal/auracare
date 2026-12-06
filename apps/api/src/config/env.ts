@@ -114,12 +114,22 @@ export const env = loadEnv();
 export const isProd = env.NODE_ENV === "production";
 export const isTest = env.NODE_ENV === "test";
 
+/**
+ * Origins permitted to make browser requests.
+ *
+ * Normalised because the value is compared exactly against the `Origin` header,
+ * and browsers never send a trailing slash. A single pasted
+ * "https://example.vercel.app/" therefore rejects every request from that site
+ * — and because the CORS rejection surfaces as an error, the symptom is a 500
+ * rather than anything that points at the configuration. Trailing slashes and
+ * surrounding quotes are stripped so neither can silently break the allowlist.
+ */
 export const corsOrigins = [
   env.WEB_ORIGIN,
   env.ADMIN_ORIGIN,
   ...(env.EXTRA_CORS_ORIGINS?.split(",") ?? []),
 ]
-  .map((origin) => origin?.trim())
+  .map((origin) => origin?.trim().replace(/^["']|["']$/g, "").replace(/\/+$/, ""))
   .filter(Boolean) as string[];
 
 export const pricingConfig = {
