@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Adaptive launcher icon (API 26+).
+
+  The gradient tile lives in the background layer and the mark in the
+  foreground, so launchers can apply their own shape mask instead of clipping a
+  pre-rounded square. Both layers are 108dp with the mark kept inside the 66dp
+  safe zone, so circular and squircle masks both work.
+-->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@mipmap/ic_launcher_background" />
+    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+</adaptive-icon>

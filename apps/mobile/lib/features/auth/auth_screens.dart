@@ -170,7 +170,25 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   bool _busy = false;
 
   @override
+  void initState() {
+    super.initState();
+    /*
+     * The submit button is disabled while either field is empty, but that
+     * condition is read during build. Without a listener nothing rebuilds as
+     * the member types, so the button stayed at its first-render state —
+     * disabled — and the form could never be submitted.
+     */
+    for (final controller in [_email, _password]) {
+      controller.addListener(_refresh);
+    }
+  }
+
+  void _refresh() => setState(() {});
+
+  @override
   void dispose() {
+    _email.removeListener(_refresh);
+    _password.removeListener(_refresh);
     _email.dispose();
     _password.dispose();
     super.dispose();
@@ -380,8 +398,21 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
   @override
   void initState() {
     super.initState();
-    // Rebuild as the member types so the guardian field appears at the right moment.
-    for (final controller in [_displayName, _email, _password, _dob]) {
+    /*
+     * Rebuild as the member types: the submit button's enabled state and the
+     * guardian field both depend on current input.
+     *
+     * `_guardian` is included because `_canSubmit` reads it for under-18s.
+     * Omitting it left the button disabled for a minor who filled the guardian
+     * email last, with no visible reason why.
+     */
+    for (final controller in [
+      _displayName,
+      _email,
+      _password,
+      _dob,
+      _guardian,
+    ]) {
       controller.addListener(_refresh);
     }
   }
@@ -397,6 +428,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       _dob,
       _guardian,
     ]) {
+      controller.removeListener(_refresh);
       controller.dispose();
     }
     super.dispose();
