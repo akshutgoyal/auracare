@@ -57,7 +57,7 @@ export const REFRESH_COOKIE = "auracare_rt";
  *
  * 1. Same site (website and API share a registrable domain, e.g.
  *    aura-care.xyz and aura-care.xyz/api). `lax` is correct and safest.
- * 2. Different sites (aura-care.onrender.com calling auracare-api.onrender.com).
+ * 2. Different sites (aura-care.xyz calling auracare-api-*.onrender.com).
  *    A `lax` cookie is simply not sent on that cross-site request, so refresh
  *    silently fails. Those deployments need `none` + `secure`.
  *

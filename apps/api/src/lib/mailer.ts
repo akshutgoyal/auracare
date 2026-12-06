@@ -45,6 +45,23 @@ function fromAddress(): string {
   return env.EMAIL_FROM ?? env.SMTP_FROM;
 }
 
+/**
+ * Public origin for links inside emails.
+ *
+ * Normalised because `WEB_ORIGIN` is also used as a CORS allowlist entry, where
+ * a trailing slash is tolerated (browsers never send one, and the allowlist
+ * strips it). Links do not tolerate it: `https://aura-care.xyz/` + `/verify-email`
+ * yields `//verify-email`, which some hosts 404 and which looks like a phishing
+ * URL to members and spam filters.
+ *
+ * This also means a stale `WEB_ORIGIN` is not a cosmetic problem — it silently
+ * redirects every verification, reset and guardian-consent link to the wrong
+ * deployment.
+ */
+function webOrigin(): string {
+  return env.WEB_ORIGIN.trim().replace(/\/+$/, "");
+}
+
 async function deliver(message: MailMessage): Promise<void> {
   if (!isEmailConfigured()) {
     logger.info({ to: message.to, subject: message.subject }, `[mail:dev] ${message.text}`);
@@ -100,7 +117,7 @@ function para(text: string): string {
 
 export const mailer = {
   async sendEmailVerification(to: string, token: string, displayName: string) {
-    const link = `${env.WEB_ORIGIN}/verify-email?token=${encodeURIComponent(token)}`;
+    const link = `${webOrigin()}/verify-email?token=${encodeURIComponent(token)}`;
     await deliver({
       to,
       subject: "Confirm your AuraCare email",
@@ -117,7 +134,7 @@ export const mailer = {
   },
 
   async sendPasswordReset(to: string, token: string, displayName: string) {
-    const link = `${env.WEB_ORIGIN}/reset-password?token=${encodeURIComponent(token)}`;
+    const link = `${webOrigin()}/reset-password?token=${encodeURIComponent(token)}`;
     await deliver({
       to,
       subject: "Reset your AuraCare password",
@@ -134,7 +151,7 @@ export const mailer = {
   },
 
   async sendGuardianConsent(to: string, displayName: string, token: string) {
-    const link = `${env.WEB_ORIGIN}/guardian-consent?token=${encodeURIComponent(token)}`;
+    const link = `${webOrigin()}/guardian-consent?token=${encodeURIComponent(token)}`;
     await deliver({
       to,
       subject: `Guardian consent for ${displayName}'s AuraCare account`,

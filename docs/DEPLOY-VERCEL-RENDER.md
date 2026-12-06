@@ -3,9 +3,9 @@
 Three services, two platforms, one database (Supabase).
 
 ```
-aura-care.vercel.app      → website   ─┐
-aura-care.vercel.app/api/* → proxy ────┼─→ auracare-api.onrender.com → Supabase
-auracare-admin.vercel.app → admin ─────┘
+aura-care.xyz      → website   ─┐
+aura-care.xyz/api/* → proxy ────┼─→ auracare-api-zbf6.onrender.com → Supabase
+admin.aura-care.xyz → admin ─────┘
 ```
 
 `render.yaml` no longer defines the two Next.js services — they live on Vercel.
@@ -15,7 +15,7 @@ auracare-admin.vercel.app → admin ─────┘
 ## Why the website keeps `/api/*` on the same origin
 
 The website reaches the API through a **rewrite on its own host**, not by calling
-`auracare-api.onrender.com` directly. That matters for one concrete reason:
+`auracare-api-zbf6.onrender.com` directly. That matters for one concrete reason:
 
 The refresh token lives in an `httpOnly` cookie with `SameSite=Lax`. If the browser called the API
 host directly, that request would be **cross-site**, and Safari's default tracking prevention
@@ -53,11 +53,11 @@ Do this first — the Vercel apps need its hostname.
    domains, which you will not know until step 2. Either deploy Vercel first, or come back and update:
 
 ```
-WEB_ORIGIN=https://aura-care.vercel.app
-ADMIN_ORIGIN=https://auracare-admin.vercel.app
+WEB_ORIGIN=https://aura-care.xyz
+ADMIN_ORIGIN=https://admin.aura-care.xyz
 ```
 
-4. Confirm `GET https://auracare-api.onrender.com/health` returns 200.
+4. Confirm `GET https://auracare-api-zbf6.onrender.com/health` returns 200.
 
 **Render Free** spins down after 15 minutes idle; the first request afterwards takes ~1 minute and
 shows a loading page. That is expected, not a bug.
@@ -74,8 +74,8 @@ shows a loading page. That is expected, not a bug.
 
 ```
 NEXT_PUBLIC_API_URL=                  # empty ON PURPOSE — same-origin proxy
-NEXT_PUBLIC_UPLOAD_API_URL=https://auracare-api.onrender.com
-API_INTERNAL_URL=https://auracare-api.onrender.com
+NEXT_PUBLIC_UPLOAD_API_URL=https://auracare-api-zbf6.onrender.com
+API_INTERNAL_URL=https://auracare-api-zbf6.onrender.com
 ```
 
 `NEXT_PUBLIC_API_URL` must be present but **empty**. Empty means the browser uses relative URLs and
@@ -100,7 +100,7 @@ them at build time. Changing one requires a redeploy.
 3. Environment variable:
 
 ```
-NEXT_PUBLIC_API_URL=https://auracare-api.onrender.com
+NEXT_PUBLIC_API_URL=https://auracare-api-zbf6.onrender.com
 ```
 
 No proxy here — the admin panel calls the API cross-site, which is why the API needs
@@ -118,7 +118,7 @@ looking at cached output.
 **1. API is alive**
 
 ```bash
-curl https://auracare-api.onrender.com/health
+curl https://auracare-api-zbf6.onrender.com/health
 ```
 
 **2. The proxy reaches the API**

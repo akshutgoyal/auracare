@@ -106,14 +106,14 @@ looking at stale output.
 **1. API is alive**
 
 ```bash
-curl https://auracare-api.onrender.com/health
+curl https://auracare-api-zbf6.onrender.com/health
 # {"status":"ok","service":"auracare-api",...}
 ```
 
 **2. It reaches Supabase**
 
 ```bash
-curl -X POST https://auracare-api.onrender.com/api/auth/login \
+curl -X POST https://auracare-api-zbf6.onrender.com/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{"email":"aria@example.com","password":"AuraCare!Demo1"}'
 ```
@@ -125,7 +125,7 @@ always a bad `DATABASE_URL`.
 
 ```bash
 curl -H "Authorization: Bearer <token>" \
-  https://auracare-api.onrender.com/api/uploads/capabilities
+  https://auracare-api-zbf6.onrender.com/api/uploads/capabilities
 # {"success":true,"data":{"avatarUpload":true}}
 ```
 

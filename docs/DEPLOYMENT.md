@@ -228,7 +228,7 @@ Two options exist for the website/API relationship:
 | Layout | Cookie | Trade-off |
 |---|---|---|
 | Website proxies `/api/*` to the API (used here) | `SameSite=Lax` | Same origin, so cookies are first-party and never cross-site. Requires `API_PROXY_TARGET`. |
-| Website calls `auracare-api.onrender.com` directly | `SameSite=None` | Simpler, but every API call is cross-site, so CSRF exposure widens and some browsers block third-party cookies outright. |
+| Website calls the API host directly | `SameSite=None` | Simpler, but every API call is cross-site, so CSRF exposure widens and some browsers block third-party cookies outright. |
 
 The blueprint takes the first option. `next.config.mjs` installs the rewrite only when
 `API_PROXY_TARGET` is set, so local development is unaffected.

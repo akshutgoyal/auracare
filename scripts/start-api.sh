@@ -14,6 +14,11 @@ unset CLOUDINARY_CLOUD_NAME CLOUDINARY_API_KEY CLOUDINARY_API_SECRET
 unset SMTP_HOST SMTP_PORT SMTP_USER SMTP_PASSWORD
 unset RAZORPAY_KEY_ID RAZORPAY_KEY_SECRET RAZORPAY_WEBHOOK_SECRET
 unset TRUST_PROXY_HOPS ENABLE_API_DOCS
+# Origins and the sender are the same hazard: a stale value in the shell wins over
+# .env, and WEB_ORIGIN also decides where every emailed link points. A leftover
+# preview URL here sends members to the wrong deployment while .env looks right.
+unset WEB_ORIGIN ADMIN_ORIGIN API_BASE_URL EMAIL_FROM SMTP_FROM
+unset DISABLE_EMAIL_DELIVERY
 
 # shellcheck disable=SC1091
 set -a

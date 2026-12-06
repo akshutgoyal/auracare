@@ -114,15 +114,19 @@ services:
         sync: false
       - key: AUDIT_HMAC_KEY
         sync: false
-      # Origins moved off onrender.com when the Next.js apps went to Vercel.
-      # Replace these with the real Vercel domains after the first deploy;
-      # the API rejects browser requests from any origin not listed here.
+      # Production origins on the custom domain, not the Vercel preview hosts.
+      #
+      # WEB_ORIGIN is not only a CORS allowlist entry: the mailer builds every
+      # emailed link from it (`/verify-email`, `/reset-password`,
+      # `/guardian-consent`). A stale value here sends members to a dead
+      # preview deployment, and the failure looks like a broken email rather
+      # than a misconfiguration.
       - key: WEB_ORIGIN
-        value: https://aura-care.vercel.app
+        value: https://aura-care.xyz
       - key: ADMIN_ORIGIN
-        value: https://auracare-admin.vercel.app
+        value: https://admin.aura-care.xyz
       - key: API_BASE_URL
-        value: https://auracare-api.onrender.com
+        value: https://auracare-api-zbf6.onrender.com
       # Email over the Resend HTTPS API. SMTP is not an option on Free
       # instances: outbound 25/465/587 is blocked.
       - key: RESEND_API_KEY
