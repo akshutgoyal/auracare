@@ -28,7 +28,7 @@ set, so moving is cheap.
 
 ```
 # Pooled — the application uses this (pgbouncer, port 6543)
-DATABASE_URL="postgresql://postgres.PROJECT:PASSWORD@aws-0-ap-south-1.pooler.supabase.com:6543/postgres?schema=public&pgbouncer=true&connection_limit=1"
+DATABASE_URL="postgresql://postgres.PROJECT:PASSWORD@aws-0-ap-south-1.pooler.supabase.com:6543/postgres?schema=public&pgbouncer=true&connection_limit=10"
 
 # Direct — migrations ONLY (port 5432)
 DIRECT_URL="postgresql://postgres:PASSWORD@db.PROJECT.supabase.co:5432/postgres?schema=public"
@@ -50,8 +50,13 @@ datasource db {
 Both variables are **required** — Prisma errors at startup if `DIRECT_URL` is missing, even when
 no migration is running. Locally both point at the same Docker Postgres.
 
-Set `connection_limit=1` on the pooled URL. Without it each API instance opens many connections
-and exhausts the pooler's cap.
+Set `connection_limit=100` on the pooled URL.
+
+The value matters more than it looks. Prisma will not parallelise queries beyond the
+connection count, so `connection_limit=10` turns every `Promise.all` into a serial loop —
+measured on this project, a 7-query dashboard took 10.6s at limit 1 and 3.5s at limit 10.
+Too high and a single instance can exhaust the pooler's cap, so keep it modest and scale
+the number with instances, not with concurrency.
 
 ### 1.4 Network and TLS
 

@@ -3,7 +3,7 @@
 Repo: `github.com/akshutgoyal/auracare` (private). Blueprint: `render.yaml`.
 
 Region is **Singapore** for all three services. Render has no Sydney region, so the API cannot be
-co-located with the Supabase project in `ap-southeast-2`; expect roughly 100–150 ms per database
+co-located with the Supabase project in `ap-south-1`; expect roughly 30–60 ms per database
 query.
 
 All three services use `plan: free`. See §7 for what that costs in practice — the hour budget is
@@ -47,8 +47,8 @@ slow and error-prone.
 # for migrations. Use the pooler on two ports:
 #   :6543 transaction mode -> the running app
 #   :5432 session mode     -> `prisma migrate deploy` (needs DDL + advisory locks)
-DATABASE_URL=postgresql://postgres.ahxvtsqmosegosprofmu:YOUR_PASSWORD@aws-0-ap-southeast-2.pooler.supabase.com:6543/postgres?sslmode=require&pgbouncer=true&connection_limit=1
-DIRECT_URL=postgresql://postgres.ahxvtsqmosegosprofmu:YOUR_PASSWORD@aws-0-ap-southeast-2.pooler.supabase.com:5432/postgres?sslmode=require
+DATABASE_URL=postgresql://postgres.YOUR_PROJECT_REF:YOUR_PASSWORD@aws-0-ap-south-1.pooler.supabase.com:6543/postgres?sslmode=require&pgbouncer=true&connection_limit=10
+DIRECT_URL=postgresql://postgres.YOUR_PROJECT_REF:YOUR_PASSWORD@aws-0-ap-south-1.pooler.supabase.com:5432/postgres?sslmode=require
 
 # Generate fresh ones for production — do not reuse the dev placeholders.
 JWT_ACCESS_SECRET=<64 hex chars>

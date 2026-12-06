@@ -251,7 +251,7 @@ does not fall back to `DATABASE_URL`.
 ### Region
 
 Render offers **Oregon, Ohio, Virginia, Frankfurt and Singapore** only — there is no Sydney
-region. The Supabase project is in `ap-southeast-2` (Sydney), so co-location is impossible;
+region. The Supabase project is in `ap-south-1` (Mumbai), so co-location is impossible;
 Singapore is the closest option at roughly 100-150 ms per query. Keep all three services in one
 region so website → API traffic stays on Render's internal network instead of crossing the public
 internet.

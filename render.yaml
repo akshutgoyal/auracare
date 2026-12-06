@@ -15,7 +15,7 @@
 
 # Region: singapore. Render offers only Oregon, Ohio, Virginia, Frankfurt and
 # Singapore — there is no Sydney region, so it cannot be co-located with the
-# Supabase project (ap-southeast-2). Singapore is the closest available:
+# Supabase project (ap-south-1, Mumbai). Singapore is Render's closest region:
 # roughly 100-150ms to Sydney. Keep all three services in the same region so
 # website -> API calls stay on Render's internal network.
 #
