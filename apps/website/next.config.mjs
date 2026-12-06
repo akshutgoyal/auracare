@@ -1,13 +1,16 @@
 /**
- * The `/api/*` proxy to the API is configured in `vercel.json`, not here.
+ * The `/api/*` proxy to the API.
  *
- * Host platforms read `vercel.json` themselves; Next.js rewrites do not
- * reliably proxy to an absolute external origin under `next start`, and mixing
- * both sources of routing truth makes it ambiguous which one is active.
+ * On Vercel this is declared in `vercel.json`, because that file is what the
+ * platform reads for routing — Next.js rewrites are not reliable for proxying
+ * to an absolute external origin there.
  *
- * `API_PROXY_TARGET` is therefore unused on Vercel. It remains supported for
- * self-hosting behind a Node server, where the rewrite below is what keeps the
- * refresh cookie first-party.
+ * The rewrite below is the equivalent for self-hosting behind a Node server,
+ * where it is what keeps the refresh cookie first-party.
+ *
+ * Keep the target in one place: `vercel.json` cannot read environment
+ * variables, so its destination is literal and must be edited when the API
+ * hostname changes.
  */
 const proxyTarget = process.env.API_PROXY_TARGET;
 
