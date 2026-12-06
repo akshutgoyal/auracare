@@ -26,10 +26,7 @@ void main() {
   /// renders by wrapping in an Opacity of 0.5.
   bool buttonEnabled(WidgetTester tester, String label) {
     final opacity = tester.widget<Opacity>(
-      find.ancestor(
-        of: find.text(label),
-        matching: find.byType(Opacity),
-      ),
+      find.ancestor(of: find.text(label), matching: find.byType(Opacity)),
     );
     return opacity.opacity == 1.0;
   }
@@ -179,8 +176,7 @@ void main() {
       expect(
         buttonEnabled(tester, 'Create account'),
         isTrue,
-        reason:
-            'a minor with a guardian email and consent should be able to submit',
+        reason: 'a minor with a guardian email and consent should be able to submit',
       );
     });
   });
