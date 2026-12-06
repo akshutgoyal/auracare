@@ -55,22 +55,28 @@ services:
     plan: free
     region: singapore
     branch: master
-    # Render runs this from the repo root so pnpm can see the workspace.
+    # Root Directory: apps/api (set in the Render dashboard).
+    #
+    # pnpm walks up to the workspace root on its own, so the filter commands
+    # below still see every package, and `install` still covers all 9 projects.
+    # Dist paths are therefore relative to apps/api, not the repo root.
+    #
+    # `corepack enable` is NOT used: it tries to symlink into /usr/bin, which is
+    # read-only on Render, and fails with EROFS before the install starts. npx
+    # pins the same pnpm version without touching system paths.
     buildCommand: |
-      corepack enable &&
-      corepack prepare pnpm@12.11.2 --activate &&
-      pnpm install --frozen-lockfile &&
-      pnpm --filter @auracare/database build &&
-      pnpm --filter @auracare/shared-types build &&
-      pnpm --filter @auracare/config build &&
-      pnpm --filter @auracare/validation build &&
-      pnpm --filter @auracare/ui build &&
-      pnpm --filter @auracare/api build
-    # Migrations run before the process starts, then exec so Render can signal
-    # the process directly. Never seed: that writes demonstration data.
+      npx --yes pnpm@12.11.2 install --frozen-lockfile &&
+      npx --yes pnpm@12.11.2 --filter @auracare/database build &&
+      npx --yes pnpm@12.11.2 --filter @auracare/shared-types build &&
+      npx --yes pnpm@12.11.2 --filter @auracare/config build &&
+      npx --yes pnpm@12.11.2 --filter @auracare/validation build &&
+      npx --yes pnpm@12.11.2 --filter @auracare/ui build &&
+      npx --yes pnpm@12.11.2 --filter @auracare/api build
+    # Migrations run before the process starts. Never seed: that writes
+    # demonstration data.
     startCommand: |
-      pnpm run --filter @auracare/database deploy &&
-      node apps/api/dist/server.js
+      npx --yes pnpm@12.11.2 run --filter @auracare/database deploy &&
+      node dist/server.js
     healthCheckPath: /health
     autoDeploy: true
     envVars:
