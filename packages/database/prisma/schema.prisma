@@ -243,6 +243,17 @@ model UserProfile {
   isMinor     Boolean  @default(false)
   guardianEmail String?
   guardianConsentGivenAt DateTime?
+  /**
+   * Dedicated guardian-consent token, hashed (SHA-256).
+   *
+   * Previously the guardian link reused the member's own email-verification
+   * token. That token is single-use and is spent when the member clicks their
+   * own link, so whichever party clicked second was always rejected — and it
+   * also meant the member held a credential that could grant their own
+   * guardian's consent. A separate token keeps the two flows independent.
+   */
+  guardianConsentToken String?
+  guardianConsentExpires DateTime?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 

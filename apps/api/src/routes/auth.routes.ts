@@ -13,7 +13,7 @@ import { asyncHandler } from "../middleware/error.js";
 import { authenticate } from "../middleware/auth.js";
 import { authLimiter, registerLimiter } from "../middleware/rateLimit.js";
 import { ok, created, noContent } from "../lib/http.js";
-import { unauthorized } from "../lib/errors.js";
+import { badRequest, unauthorized } from "../lib/errors.js";
 import { REFRESH_COOKIE, refreshCookieOptions } from "../lib/tokens.js";
 import { toPublicUser } from "../lib/serializers.js";
 import {
@@ -25,6 +25,9 @@ import {
   resetPassword,
   verifyEmail,
   resendVerification,
+  describeGuardianConsent,
+  grantGuardianConsent,
+  resendGuardianConsent,
 } from "../services/auth.service.js";
 
 export const authRouter: Router = Router();
@@ -135,6 +138,38 @@ authRouter.post(
   }),
 );
 
+/**
+ * Guardian consent, opened from the email link.
+ *
+ * `authLimiter` guards both routes: the token is a bearer credential in a URL,
+ * so unlimited guesses must not be possible. Neither route is authenticated —
+ * the guardian is a third party with no AuraCare account, and the token is what
+ * authorises the action.
+ */
+authRouter.get(
+  "/guardian-consent",
+  authLimiter,
+  asyncHandler(async (req, res) => {
+    const token = typeof req.query.token === "string" ? req.query.token : "";
+    if (!token) throw badRequest("This consent link is missing its token.");
+    return ok(res, await describeGuardianConsent(token));
+  }),
+);
+
+authRouter.post(
+  "/guardian-consent",
+  authLimiter,
+  asyncHandler(async (req, res) => {
+    const token = typeof req.body?.token === "string" ? req.body.token : "";
+    if (!token) throw badRequest("This consent link is missing its token.");
+    const result = await grantGuardianConsent(token, req.ip);
+    return ok(res, {
+      ...result,
+      message: `Thank you. Consent has been recorded for ${result.displayName}.`,
+    });
+  }),
+);
+
 authRouter.post(
   "/resend-verification",
   authenticate,
@@ -142,5 +177,15 @@ authRouter.post(
   asyncHandler(async (req, res) => {
     await resendVerification(req.user!.id);
     return ok(res, { message: "Verification email sent." });
+  }),
+);
+
+authRouter.post(
+  "/resend-guardian-consent",
+  authenticate,
+  authLimiter,
+  asyncHandler(async (req, res) => {
+    await resendGuardianConsent(req.user!.id);
+    return ok(res, { message: "If the account is eligible, a consent email has been sent." });
   }),
 );

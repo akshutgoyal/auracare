@@ -9,6 +9,7 @@ import {
   unauthorized,
   badRequest,
   accountSuspended,
+  AppError,
 } from "../lib/errors.js";
 import { hashIdentifier, randomToken, sha256 } from "../lib/crypto.js";
 import { signAccessToken, signRefreshToken, verifyRefreshToken } from "../lib/tokens.js";
@@ -60,6 +61,14 @@ export async function register(input: RegisterInput): Promise<AuthSession> {
 
   const passwordHash = await hashPassword(input.password);
   const emailVerifyToken = randomToken(32);
+  /*
+   * The guardian gets their own single-use token.
+   *
+   * This previously reused `emailVerifyToken`, which meant whichever party
+   * clicked first spent it and the second was rejected — and it handed the
+   * member a credential capable of granting their own guardian's consent.
+   */
+  const guardianConsentToken = isMinor ? randomToken(32) : null;
 
   const user = await prisma.user.create({
     data: {
@@ -75,7 +84,19 @@ export async function register(input: RegisterInput): Promise<AuthSession> {
           ageBand,
           isMinor,
           guardianEmail: isMinor ? input.guardianEmail : null,
-          guardianConsentGivenAt: isMinor && input.isGuardianConsent ? new Date() : null,
+          /*
+           * Always null at registration, regardless of `input.isGuardianConsent`.
+           *
+           * That flag came straight from the request body, so a minor could
+           * assert their own guardian's consent and the server would record it
+           * as given without the guardian ever being contacted. Consent is now
+           * only ever written by the guardian opening the emailed link.
+           */
+          guardianConsentGivenAt: null,
+          guardianConsentToken: guardianConsentToken ? sha256(guardianConsentToken) : null,
+          guardianConsentExpires: guardianConsentToken
+            ? new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+            : null,
         },
       },
       memberships: { create: { tier: "free", status: "active" } },
@@ -88,8 +109,10 @@ export async function register(input: RegisterInput): Promise<AuthSession> {
             ...(isMinor
               ? [
                   {
+                    // Pending, not granted. The guardian's own action flips
+                    // this; see grantGuardianConsent().
                     kind: "guardian" as const,
-                    granted: Boolean(input.isGuardianConsent),
+                    granted: false,
                     documentVersion: "2026-01",
                     ipHash: hashIdentifier(input.ip),
                   },
@@ -117,7 +140,13 @@ export async function register(input: RegisterInput): Promise<AuthSession> {
   try {
     await mailer.sendEmailVerification(user.email, emailVerifyToken, input.displayName);
     if (isMinor && input.guardianEmail) {
-      await mailer.sendGuardianConsent(input.guardianEmail, input.displayName, emailVerifyToken);
+      if (guardianConsentToken) {
+        await mailer.sendGuardianConsent(
+          input.guardianEmail,
+          input.displayName,
+          guardianConsentToken,
+        );
+      }
     }
   } catch (err) {
     logger.error(
@@ -428,4 +457,161 @@ export async function changePassword(userId: string, currentPassword: string, ne
   const passwordHash = await hashPassword(newPassword);
   await prisma.user.update({ where: { id: userId }, data: { passwordHash } });
   await logoutAllDevices(userId);
+}
+
+/**
+ * Details shown to a guardian before they decide.
+ *
+ * Deliberately minimal: the guardian is a third party who has not authenticated,
+ * so this exposes only the member's display name and the fact that consent is
+ * pending. No email address, date of birth or age band is returned — enough to
+ * recognise the request, not enough to identify the child further.
+ */
+export async function describeGuardianConsent(
+  token: string,
+): Promise<{ displayName: string; status: "pending" | "granted" | "expired" }> {
+  const tokenHash = sha256(token);
+  const profile = await prisma.userProfile.findFirst({
+    where: { guardianConsentToken: tokenHash },
+    select: {
+      displayName: true,
+      guardianConsentGivenAt: true,
+      guardianConsentExpires: true,
+    },
+  });
+
+  if (!profile) {
+    throw badRequest("This consent link is invalid. Ask the member to send a new one.");
+  }
+  if (profile.guardianConsentGivenAt) {
+    return { displayName: profile.displayName, status: "granted" };
+  }
+  if (!profile.guardianConsentExpires || profile.guardianConsentExpires < new Date()) {
+    return { displayName: profile.displayName, status: "expired" };
+  }
+  return { displayName: profile.displayName, status: "pending" };
+}
+
+/**
+ * Records guardian consent.
+ *
+ * This is the only place `guardianConsentGivenAt` is ever written, so the value
+ * always corresponds to a guardian opening an emailed link. Registration used to
+ * copy a client-supplied flag here, which let a minor assert their own consent.
+ *
+ * The token is cleared on success, making the link single-use: a guardian cannot
+ * later revoke by revisiting, and a leaked link cannot be replayed.
+ */
+export async function grantGuardianConsent(
+  token: string,
+  ip?: string,
+): Promise<{ displayName: string }> {
+  const tokenHash = sha256(token);
+  const profile = await prisma.userProfile.findFirst({
+    where: { guardianConsentToken: tokenHash },
+    select: {
+      id: true,
+      userId: true,
+      displayName: true,
+      guardianConsentGivenAt: true,
+      guardianConsentExpires: true,
+    },
+  });
+
+  if (!profile) {
+    throw badRequest("This consent link is invalid. Ask the member to send a new one.");
+  }
+  if (profile.guardianConsentGivenAt) {
+    return { displayName: profile.displayName };
+  }
+  if (!profile.guardianConsentExpires || profile.guardianConsentExpires < new Date()) {
+    throw badRequest("This consent link has expired. Ask the member to send a new one.");
+  }
+
+  const now = new Date();
+  await prisma.$transaction([
+    prisma.userProfile.update({
+      where: { id: profile.id },
+      data: {
+        guardianConsentGivenAt: now,
+        guardianConsentToken: null,
+        guardianConsentExpires: null,
+      },
+    }),
+    /*
+     * Flip the pending consent record rather than inserting a second row: the
+     * registration-time row is the record that consent was requested, and this
+     * updates its outcome. Audit history is separate and append-only.
+     */
+    prisma.consentRecord.updateMany({
+      where: { userId: profile.userId, kind: "guardian" },
+      data: { granted: true, ipHash: hashIdentifier(ip) },
+    }),
+  ]);
+
+  await recordAudit({
+    actorId: profile.userId,
+    action: "auth.guardian_consent_granted",
+    entityType: "UserProfile",
+    entityId: profile.id,
+    metadata: { via: "guardian-link" },
+    ipHash: hashIdentifier(ip),
+  });
+
+  return { displayName: profile.displayName };
+}
+
+/**
+ * Re-issues a guardian consent email for the signed-in member.
+ *
+ * Needed because the token expires and the email may be lost or filtered. Without
+ * this, a minor whose guardian never received the link would be locked out of
+ * posting permanently with no way to recover.
+ */
+export async function resendGuardianConsent(userId: string): Promise<void> {
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    include: { profile: true },
+  });
+  if (!user || !user.profile) throw unauthorized();
+  if (!user.profile.isMinor) return;
+  if (user.profile.guardianConsentGivenAt) throw conflict("Guardian consent has already been recorded.");
+  if (!user.profile.guardianEmail) {
+    throw badRequest("There is no guardian email on this account.");
+  }
+
+  const token = randomToken(32);
+  await prisma.userProfile.update({
+    where: { id: user.profile.id },
+    data: {
+      guardianConsentToken: sha256(token),
+      guardianConsentExpires: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+    },
+  });
+
+  /*
+   * A delivery failure must not surface as a 500 here.
+   *
+   * The token is already stored, so the request has partially succeeded; the
+   * caller needs to know the email did not go out rather than receive a generic
+   * server error. Providers also reject some recipient domains outright (Resend
+   * refuses example.com), which is a caller-fixable condition, not a crash.
+   */
+  try {
+    await mailer.sendGuardianConsent(
+      user.profile.guardianEmail,
+      user.profile.displayName,
+      token,
+    );
+  } catch (err) {
+    logger.error(
+      { err, userId },
+      "[auth] guardian consent email failed to send on resend",
+    );
+    throw new AppError(
+      502,
+      "EMAIL_DELIVERY_FAILED",
+      "We couldn't send the consent email. Please check the guardian address, or contact us.",
+    );
+  }
 }

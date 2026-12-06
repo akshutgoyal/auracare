@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/api.dart';
 import '../../core/providers.dart';
 import '../../core/support_mode.dart';
 import '../../core/theme.dart';
@@ -81,6 +82,49 @@ class HomeScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: AuraSpace.lg),
+
+            /*
+             * Pending guardian consent.
+             *
+             * Shown because posting is blocked server-side until a guardian
+             * approves, and without an explanation the member just sees every
+             * post attempt fail. Offers a resend since the email may have been
+             * filtered or expired after seven days.
+             */
+            if (user?.guardianPending ?? false) ...[
+              AuraCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.family_restroom_rounded,
+                          size: 20,
+                          color: AuraColors.accentForeground,
+                        ),
+                        const SizedBox(width: AuraSpace.sm),
+                        Expanded(
+                          child: Text(
+                            'Waiting for your guardian',
+                            style: AuraText.h3,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: AuraSpace.sm),
+                    Text(
+                      'A parent or guardian needs to approve this account before you can post. '
+                      'You can still read your circles and use your journal.',
+                      style: AuraText.small,
+                    ),
+                    const SizedBox(height: AuraSpace.md),
+                    const _ResendConsentButton(),
+                  ],
+                ),
+              ),
+              const SizedBox(height: AuraSpace.lg),
+            ],
 
             // AuraCheck hero
             Container(
@@ -549,6 +593,54 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           );
         },
       ),
+    );
+  }
+}
+
+/// Resends the guardian consent email, with its own loading state.
+///
+/// Split out so the home screen stays a [ConsumerWidget]; only this control needs
+/// local state.
+class _ResendConsentButton extends ConsumerStatefulWidget {
+  const _ResendConsentButton();
+
+  @override
+  ConsumerState<_ResendConsentButton> createState() =>
+      _ResendConsentButtonState();
+}
+
+class _ResendConsentButtonState extends ConsumerState<_ResendConsentButton> {
+  bool _busy = false;
+
+  Future<void> _resend() async {
+    setState(() => _busy = true);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ref.read(apiClientProvider).resendGuardianConsent();
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Consent email sent again.')),
+      );
+    } on ApiException catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text(error.message)));
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Could not send the email. Try again later.'),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AuraButton(
+      label: 'Resend the consent email',
+      variant: AuraButtonVariant.secondary,
+      expand: false,
+      isLoading: _busy,
+      onPressed: _resend,
     );
   }
 }

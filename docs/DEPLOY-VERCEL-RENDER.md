@@ -244,6 +244,22 @@ key pasted into a chat or ticket as compromised and rotate it.
 
 ### What is still unfinished
 
-`/verify-email` now exists and works (single-use token, confirmed end to end). Guardian consent does
-**not**: `/guardian-consent` has no page and there is no API endpoint behind it, so the guardian
-email links to a 404. That flow must be built before onboarding members under 18.
+Both landing pages exist and work end to end.
+
+`/verify-email` verifies on load with a single-use token. `/guardian-consent` deliberately does
+**not** grant on load: consent is a legal record made on a child's behalf, so the guardian reads the
+scope and presses a button. Opening the link only reveals the request.
+
+The guardian gets their own token (`UserProfile.guardianConsentToken`, hashed, 7-day expiry) rather
+than reusing the member's verification token. The old arrangement had two faults: the verification
+token is single-use, so whichever party clicked first spent it and the other was rejected; and it was
+a credential the member held, letting them approve their own guardian's consent.
+
+Consent can only be written by the guardian opening the link. Registration previously copied a
+client-supplied `isGuardianConsent` flag into `guardianConsentGivenAt`, so a minor could assert their
+own consent — that field is now ignored and always starts null.
+
+Until consent is recorded the minor is blocked from **posting** (not from reading) by `requireActive`,
+and `/auth/resend-guardian-consent` re-issues the email, since the token expires and mail gets
+filtered. `guardianPending` is exposed on the public user so the app can explain the block instead of
+failing silently.

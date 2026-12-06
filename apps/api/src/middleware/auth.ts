@@ -12,6 +12,8 @@ export interface AuthUser {
   emailVerified: boolean;
   ageBand: AgeBand;
   isMinor: boolean;
+  /** True when a minor's guardian has not yet given consent. */
+  guardianPending: boolean;
   displayName: string;
   avatarUrl: string | null;
 }
@@ -67,6 +69,15 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
       emailVerified: Boolean(user.emailVerifiedAt),
       ageBand: user.profile.ageBand as AgeBand,
       isMinor: user.profile.isMinor,
+      /*
+       * An under-18 account whose guardian has not consented is limited to the
+       * signed-in-but-inactive surfaces (viewing their own account, asking for
+       * the consent email to be resent). Without this the guardian step was
+       * advisory: the member got full participation immediately and the
+       * guardian's decision changed nothing.
+       */
+      guardianPending:
+        user.profile.isMinor && user.profile.guardianConsentGivenAt === null,
       displayName: user.profile.displayName,
       avatarUrl: user.profile.avatarUrl,
     };
@@ -92,6 +103,8 @@ export async function optionalAuth(req: Request, _res: Response, next: NextFunct
         emailVerified: Boolean(user.emailVerifiedAt),
         ageBand: user.profile.ageBand as AgeBand,
         isMinor: user.profile.isMinor,
+        guardianPending:
+          user.profile.isMinor && user.profile.guardianConsentGivenAt === null,
         displayName: user.profile.displayName,
         avatarUrl: user.profile.avatarUrl,
       };
@@ -114,11 +127,25 @@ export const requireAdmin = requireRole("super_admin");
 export const requireModerator = requireRole("moderator", "super_admin");
 export const requireSpecialist = requireRole("specialist", "super_admin");
 
-/** Restricted or suspended accounts cannot create content. */
+/**
+ * Restricted or suspended accounts cannot create content, and neither can a
+ * minor whose guardian has not consented.
+ *
+ * The guardian check lives here rather than in a separate guard because this
+ * middleware already fronts every content-creating route, so folding it in means
+ * a new route cannot accidentally ship without the consent requirement.
+ */
 export function requireActive(req: Request, _res: Response, next: NextFunction) {
   if (!req.user) return next(unauthorized());
   if (req.user.accountStatus !== "active") {
     return next(forbidden("Your account is currently restricted from posting. You can still report content."));
+  }
+  if (req.user.guardianPending) {
+    return next(
+      forbidden(
+        "A parent or guardian needs to approve this account before you can post. Check your email for the consent link, or ask us to resend it.",
+      ),
+    );
   }
   return next();
 }
@@ -127,6 +154,26 @@ export function requireVerifiedEmail(req: Request, _res: Response, next: NextFun
   if (!req.user) return next(unauthorized());
   if (!req.user.emailVerified) {
     return next(forbidden("Please verify your email address to continue."));
+  }
+  return next();
+}
+
+/**
+ * Blocks a minor whose guardian has not consented.
+ *
+ * Applied to participation rather than to the whole account: the member can
+ * still sign in, see their own profile and resend the guardian email, but cannot
+ * post or comment in communities until the guardian acts. Reading is allowed so
+ * the account is not a blank screen they cannot explain.
+ */
+export function requireGuardianConsent(req: Request, _res: Response, next: NextFunction) {
+  if (!req.user) return next(unauthorized());
+  if (req.user.guardianPending) {
+    return next(
+      forbidden(
+        "A parent or guardian needs to approve this account before you can post. Check your email for the consent link, or ask us to resend it.",
+      ),
+    );
   }
   return next();
 }

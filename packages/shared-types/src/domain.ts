@@ -25,6 +25,13 @@ export interface PublicUser {
   emailVerified: boolean;
   ageBand: AgeBand;
   avatarUrl: string | null;
+  /**
+   * True when a member under 18 is waiting for a guardian to approve the account.
+   *
+   * Surfaced so the UI can explain why posting is blocked rather than showing a
+   * generic error. The guardian's email address is never included.
+   */
+  guardianPending?: boolean;
   createdAt: string;
 }
 

@@ -194,6 +194,33 @@ export const api = {
       body: { token },
     }),
 
+  /**
+   * Guardian consent, opened from the emailed link.
+   *
+   * Unauthenticated by design: the guardian has no AuraCare account and the token
+   * in the URL is what authorises the action.
+   */
+  guardianConsentStatus: (token: string) =>
+    apiRequest<{
+      success: true;
+      data: { displayName: string; status: "pending" | "granted" | "expired" };
+    }>(`/api/auth/guardian-consent?token=${encodeURIComponent(token)}`),
+
+  grantGuardianConsent: (token: string) =>
+    apiRequest<{
+      success: true;
+      data: { displayName: string; message: string };
+    }>("/api/auth/guardian-consent", {
+      method: "POST",
+      body: { token },
+    }),
+
+  resendGuardianConsent: () =>
+    apiRequest<{ success: true; data: { message: string } }>(
+      "/api/auth/resend-guardian-consent",
+      { method: "POST" },
+    ),
+
   plans: () =>
     apiRequest<{
       success: true;

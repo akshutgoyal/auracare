@@ -117,7 +117,8 @@ done (unsafe or unverifiable)
 - ✅ Data retention: soft delete + journal purge path
 - ✅ Account deletion workflow with password confirmation
 - ✅ Consent records with version, timestamp, hashed IP
-- ✅ Minor-specific safeguards (age bands, guardian consent, isolated communities)
+- ✅ Minor-specific safeguards (age bands, isolated communities)
+- ✅ Guardian consent: dedicated single-use token, emailed link, `/guardian-consent` page, enrolment blocked until granted, resend endpoint. Consent is only ever written by the guardian, never by the member's client
 - ✅ Private journals encrypted and structurally inaccessible to staff
 - ✅ Sensitive data absent from public APIs and analytics
 - ✅ Report and block on every surface

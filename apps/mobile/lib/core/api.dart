@@ -343,6 +343,14 @@ class ApiClient {
     await tokens.clear();
   }
 
+  /// Asks the server to email a fresh guardian-consent link.
+  ///
+  /// Only meaningful for a minor whose consent is still outstanding; the server
+  /// refuses when there is nothing to resend.
+  Future<void> resendGuardianConsent() async {
+    await _send('POST', '/api/auth/resend-guardian-consent', body: const {});
+  }
+
   Future<String> forgotPassword(String email) async {
     final map = await _send(
       'POST',
@@ -683,6 +691,7 @@ class AppUser {
     required this.ageBand,
     required this.emailVerified,
     this.avatarUrl,
+    this.guardianPending = false,
   });
 
   final String id;
@@ -693,6 +702,9 @@ class AppUser {
   final bool emailVerified;
   final String? avatarUrl;
 
+  /// A minor is waiting for a guardian to approve the account.
+  final bool guardianPending;
+
   factory AppUser.fromJson(Map<String, dynamic> json) => AppUser(
     id: json['id'] as String,
     email: json['email'] as String,
@@ -701,6 +713,7 @@ class AppUser {
     ageBand: json['ageBand'] as String,
     emailVerified: json['emailVerified'] as bool? ?? false,
     avatarUrl: json['avatarUrl'] as String?,
+    guardianPending: json['guardianPending'] as bool? ?? false,
   );
 }
 
