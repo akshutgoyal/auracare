@@ -1,12 +1,13 @@
 # Render blueprint for AuraCare.
 #
-# Three services: the API, the public website, and the admin panel.
+# ONE service: the API. The public website and admin panel deploy to Vercel.
 #
-# The API is mounted as a subpath of the website host (aura-care.onrender.com/api)
-# by a Next.js rewrite, so the browser sees a single origin. That keeps the
-# refresh cookie on `SameSite=Lax` — which is both safer and immune to the
-# cross-site cookie behaviour of *.onrender.com. The API is also exposed on its
-# own hostname for the mobile app and for admin.
+# That split is forced by the Free tier's hour budget (see below) and it changes
+# the cookie shape: the website no longer proxies /api/* same-origin from a
+# Render host, so the browser and the API are on different sites. Hence
+# COOKIE_SAME_SITE=none below. `onrender.com` is also on the public suffix list,
+# so a cookie scoped to it is rejected outright — COOKIE_DOMAIN stays empty and
+# the cookie binds to the API hostname.
 #
 # Secrets are NOT defined here. Set them in the Render dashboard
 # (Environment → Add from .env, or Secret Files). Values marked
