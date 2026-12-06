@@ -65,7 +65,7 @@ Supabase 17 project. Enable:
 Apply migrations as a release step — never `migrate dev` in production:
 
 ```bash
-pnpm --filter @auracare/database deploy   # prisma migrate deploy
+pnpm run --filter @auracare/database deploy   # prisma migrate deploy
 ```
 
 Do **not** run the seed script in production; it exists to populate demonstration data.

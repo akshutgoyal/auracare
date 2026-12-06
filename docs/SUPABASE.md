@@ -92,7 +92,7 @@ export DATABASE_URL="<pooled or direct, per 1.5>"
 export DIRECT_URL="<direct, port 5432>"
 
 # 2. Apply the schema
-pnpm --filter @auracare/database deploy
+pnpm run --filter @auracare/database deploy
 
 # 3. Copy data. Both steps run from a host that can reach the database.
 pg_dump --no-owner --no-privileges --data-only --inserts \

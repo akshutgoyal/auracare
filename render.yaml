@@ -69,15 +69,15 @@ services:
     # Migrations run before the process starts, then exec so Render can signal
     # the process directly. Never seed: that writes demonstration data.
     startCommand: |
-      pnpm --filter @auracare/database deploy &&
+      pnpm run --filter @auracare/database deploy &&
       node apps/api/dist/server.js
     healthCheckPath: /health
     autoDeploy: true
     envVars:
       - key: NODE_ENV
         value: production
-      - key: PORT
-        value: 4000
+      # PORT is deliberately absent: Render injects it, and pinning it to 4000
+      # makes the service bind somewhere other than where Render routes traffic.
       # Cloudflare is not in front of Render, so one hop (Render's proxy).
       - key: TRUST_PROXY_HOPS
         value: 1

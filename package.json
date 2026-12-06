@@ -15,7 +15,7 @@
     "dev:mobile": "cd apps/mobile && flutter run",
     "db:generate": "pnpm --filter @auracare/database generate",
     "db:migrate": "pnpm --filter @auracare/database migrate",
-    "db:deploy": "pnpm --filter @auracare/database deploy",
+    "db:deploy": "pnpm run --filter @auracare/database deploy",
     "db:seed": "pnpm --filter @auracare/database seed",
     "db:reset": "pnpm --filter @auracare/database reset",
     "test": "pnpm --filter @auracare/api test",
