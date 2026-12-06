@@ -24,7 +24,6 @@ class _CheckInScreenState extends ConsumerState<CheckInScreen> {
   int? _energy;
   String? _error;
   bool _busy = false;
-  bool _justSaved = false;
 
   @override
   void dispose() {
@@ -54,7 +53,11 @@ class _CheckInScreenState extends ConsumerState<CheckInScreen> {
       ref.invalidate(checkInHistoryProvider);
       ref.invalidate(checkInTrendProvider);
       ref.invalidate(dashboardProvider);
-      if (mounted) setState(() => _justSaved = true);
+      // No local "just saved" flag: the refreshed status is the single source of
+      // truth. A sticky flag had survived tab switches for the whole session (the
+      // screen lives in an IndexedStack), so after checking in once the form was
+      // permanently replaced by "already checked in" — even on a later day when
+      // the server reported dailyCompleted: false.
     } on ApiException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } finally {
@@ -68,7 +71,7 @@ class _CheckInScreenState extends ConsumerState<CheckInScreen> {
     final trend = ref.watch(checkInTrendProvider);
     final history = ref.watch(checkInHistoryProvider);
 
-    final completed = _justSaved || (status.value?.dailyCompleted ?? false);
+    final completed = status.value?.dailyCompleted ?? false;
 
     return Scaffold(
       backgroundColor: AuraColors.background,

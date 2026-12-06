@@ -428,11 +428,53 @@ class _NotificationBell extends StatelessWidget {
 }
 
 /// Notifications list, reachable from the home header.
-class NotificationsScreen extends ConsumerWidget {
+class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<NotificationsScreen> createState() =>
+      _NotificationsScreenState();
+}
+
+class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
+  /// Guards against repeating the write when the provider rebuilds.
+  bool _marked = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Mark on open. Previously nothing ever called markNotificationRead, so
+    // unread styling and the bell badge were write-once and never cleared.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _markUnreadAsRead());
+  }
+
+  Future<void> _markUnreadAsRead() async {
+    if (_marked) return;
+    final items = ref.read(notificationsProvider).value;
+    if (items == null || items.isEmpty) return;
+    final unread = items.where((n) => !n.isRead).toList(growable: false);
+    if (unread.isEmpty) {
+      _marked = true;
+      return;
+    }
+    _marked = true;
+    try {
+      final api = ref.read(apiClientProvider);
+      for (final notification in unread) {
+        await api.markNotificationRead(notification.id);
+      }
+      if (!mounted) return;
+      ref.invalidate(notificationsProvider);
+      ref.invalidate(dashboardProvider);
+    } catch (_) {
+      // Leave the badge as-is; the list still renders. Retrying on next open is
+      // better than blocking the screen on a cosmetic write.
+      _marked = false;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final notifications = ref.watch(notificationsProvider);
 
     return Scaffold(

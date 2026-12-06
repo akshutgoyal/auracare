@@ -22,12 +22,36 @@ final profileProvider = FutureProvider<ProfileData>((ref) async {
   return ref.watch(apiClientProvider).profile();
 });
 
+/// Whether this deployment accepts avatar uploads.
+///
+/// Exposed so the upload affordance can be hidden entirely when the server has
+/// no media account configured, rather than offering a control whose only
+/// possible outcome is a failure message.
+final avatarUploadCapabilityProvider = FutureProvider<bool>((ref) async {
+  try {
+    return await ref.watch(apiClientProvider).avatarUploadEnabled();
+  } catch (_) {
+    return false;
+  }
+});
+
 final communitiesProvider = FutureProvider<List<Community>>((ref) async {
   return ref.watch(apiClientProvider).communities();
 });
 
 final feedProvider = FutureProvider<FeedPage>((ref) async {
   return ref.watch(apiClientProvider).feed();
+});
+
+/// Feed scoped to a single circle.
+///
+/// The API already accepted `communityId`, but every screen used the global
+/// [feedProvider], so "Open feed" inside a circle showed posts from all circles.
+final communityFeedProvider = FutureProvider.family<FeedPage, String>((
+  ref,
+  communityId,
+) async {
+  return ref.watch(apiClientProvider).feed(communityId: communityId);
 });
 
 final checkInStatusProvider = FutureProvider<CheckInStatus>((ref) async {
@@ -135,6 +159,14 @@ class AuthController extends Notifier<AuthState> {
     } on ApiException {
       await tokens.clear();
       state = const AuthState(isLoading: false);
+    } catch (_) {
+      /*
+       * Any other failure must still end the loading state. `isLoading` drives
+       * the boot splash, so letting an unexpected error escape here left the app
+       * stuck on it permanently — no message, no retry, no way past it.
+       */
+      await tokens.clear();
+      state = const AuthState(isLoading: false);
     }
   }
 
@@ -182,6 +214,21 @@ class AuthController extends Notifier<AuthState> {
     }
   }
 
+  /// Re-reads the signed-in member.
+  ///
+  /// `AuthState` caches fields that also appear in API responses (avatarUrl most
+  /// visibly). Screens fall back to the cached copy, so after a mutation the
+  /// cached user has to be refreshed or the UI keeps showing the old value.
+  Future<void> refreshUser() async {
+    try {
+      final user = await ref.read(apiClientProvider).me();
+      state = state.copyWith(user: user);
+    } catch (_) {
+      // A refresh failure is not fatal: the existing user stays rendered and the
+      // caller has already shown its own success or error message.
+    }
+  }
+
   Future<void> signOut() async {
     await ref.read(apiClientProvider).logout();
     state = const AuthState(isLoading: false);
@@ -204,6 +251,15 @@ class AuthController extends Notifier<AuthState> {
     ref.invalidate(specialistsProvider);
     ref.invalidate(appointmentsProvider);
     ref.invalidate(notificationsProvider);
+    /*
+     * The post and comment caches are families keyed by post id and are not
+     * auto-disposed, so they survived sign-out. After switching accounts on the
+     * same device, opening a previously viewed post could render the previous
+     * member's cached body and comments without a network read.
+     */
+    ref.invalidate(postProvider);
+    ref.invalidate(commentsProvider);
+    ref.invalidate(communityFeedProvider);
   }
 }
 

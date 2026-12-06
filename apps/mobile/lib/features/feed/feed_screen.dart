@@ -10,18 +10,28 @@ import '../../widgets/aura_widgets.dart';
 import '../compose/compose_screen.dart';
 import '../post/post_screen.dart';
 
-/// Full community feed, opened from home or circles.
+/// Full community feed, opened from home or from a specific circle.
 class FeedScreen extends ConsumerWidget {
-  const FeedScreen({super.key});
+  const FeedScreen({super.key, this.communityId, this.communityName});
+
+  /// When set, the feed is limited to this circle.
+  final String? communityId;
+
+  /// Shown in the app bar so a scoped feed is not mistaken for the main one.
+  final String? communityName;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final feed = ref.watch(feedProvider);
+    final scoped = communityId;
+    final provider = scoped == null
+        ? feedProvider
+        : communityFeedProvider(scoped);
+    final feed = ref.watch(provider);
 
     return Scaffold(
       backgroundColor: AuraColors.background,
       appBar: AppBar(
-        title: const Text('Your feed'),
+        title: Text(communityName ?? 'Your feed'),
         actions: [
           IconButton(
             tooltip: 'Share something',
@@ -35,8 +45,8 @@ class FeedScreen extends ConsumerWidget {
       body: RefreshIndicator(
         color: AuraColors.accentForeground,
         onRefresh: () async {
-          ref.invalidate(feedProvider);
-          await ref.read(feedProvider.future);
+          ref.invalidate(provider);
+          await ref.read(provider.future);
         },
         child: feed.when(
           loading: () => const Padding(

@@ -43,8 +43,27 @@ class _ComposeScreenState extends ConsumerState<ComposeScreen> {
     super.dispose();
   }
 
+  /// The circle to publish to.
+  ///
+  /// Resolved against the member's current memberships rather than trusted from
+  /// `_communityId`, which was assigned during `build` and never revalidated: a
+  /// member who left a circle while a draft was open still had it selected, and
+  /// publishing then failed on the server with an obscure error.
+  String? get _effectiveCommunityId {
+    final joined = ref
+        .read(communitiesProvider)
+        .value
+        ?.where((c) => c.isMember);
+    if (joined == null || joined.isEmpty) return null;
+    final ids = joined.map((c) => c.id).toSet();
+    if (_communityId != null && ids.contains(_communityId)) return _communityId;
+    return joined.first.id;
+  }
+
+  bool get _hasCommunity => _effectiveCommunityId != null;
+
   bool get _canPublish =>
-      _communityId != null &&
+      _hasCommunity &&
       _title.text.trim().length >= 3 &&
       _body.text.trim().length >= 10 &&
       _preference != null;
@@ -58,7 +77,7 @@ class _ComposeScreenState extends ConsumerState<ComposeScreen> {
       await ref
           .read(apiClientProvider)
           .createPost(
-            communityId: _communityId!,
+            communityId: _effectiveCommunityId!,
             title: _title.text,
             body: _body.text,
             supportPreference: _preference!.value,
@@ -78,10 +97,6 @@ class _ComposeScreenState extends ConsumerState<ComposeScreen> {
   Widget build(BuildContext context) {
     final communities = ref.watch(communitiesProvider);
     final joined = communities.value?.where((c) => c.isMember).toList() ?? [];
-
-    if (_communityId == null && joined.isNotEmpty) {
-      _communityId = joined.first.id;
-    }
 
     return Scaffold(
       backgroundColor: AuraColors.background,

@@ -24,7 +24,23 @@ class _PostScreenState extends ConsumerState<PostScreen> {
   bool _showReports = false;
 
   @override
+  void initState() {
+    super.initState();
+    /*
+     * "Post reply" is enabled based on `_reply.text`, read during build, so the
+     * screen must rebuild as the member types. Without this the button stayed
+     * disabled and replies could not be posted at all.
+     */
+    _reply.addListener(_refresh);
+  }
+
+  void _refresh() {
+    if (mounted) setState(() {});
+  }
+
+  @override
   void dispose() {
+    _reply.removeListener(_refresh);
     _reply.dispose();
     super.dispose();
   }
@@ -33,6 +49,10 @@ class _PostScreenState extends ConsumerState<PostScreen> {
     try {
       await ref.read(apiClientProvider).appreciate(widget.postId);
       ref.invalidate(postProvider(widget.postId));
+      // The feed carries its own likeCount/commentCount, so it has to be
+      // refreshed too or returning to the feed shows stale numbers.
+      ref.invalidate(feedProvider);
+      ref.invalidate(dashboardProvider);
     } on ApiException catch (error) {
       if (mounted) setState(() => _error = error.message);
     }
@@ -48,6 +68,9 @@ class _PostScreenState extends ConsumerState<PostScreen> {
       _reply.clear();
       ref.invalidate(commentsProvider(widget.postId));
       ref.invalidate(postProvider(widget.postId));
+      // Same reason as _appreciate: the feed's comment count is cached.
+      ref.invalidate(feedProvider);
+      ref.invalidate(dashboardProvider);
     } on ApiException catch (error) {
       if (mounted) setState(() => _error = error.message);
     } finally {

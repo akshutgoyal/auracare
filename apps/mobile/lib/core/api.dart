@@ -16,8 +16,12 @@ class ApiException implements Exception {
   final int status;
   final Object? details;
 
-  /// True when the account is restricted or suspended — the UI shows guidance
-  /// rather than a generic failure.
+  /// True when the account is restricted or suspended.
+  ///
+  /// The server's own message for these codes is already written as guidance
+  /// ("This account has been suspended. Contact support for help."), so screens
+  /// surface `message` directly and do not need a separate branch. Kept for
+  /// callers that need to distinguish this from a generic failure.
   bool get isAccessBlocked =>
       code == 'ACCOUNT_SUSPENDED' || code == 'ACCOUNT_RESTRICTED';
 
@@ -192,10 +196,19 @@ class ApiClient {
     }
 
     if (response.statusCode == 204) return const {};
-    if (response.body.isEmpty) return const {};
 
-    final decoded = jsonDecode(response.body);
-    final map = decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
+    /*
+     * Decode defensively.
+     *
+     * A proxy can return HTML on a 502, and an empty body can carry any status.
+     * Previously an empty body was treated as success regardless of status, and
+     * `jsonDecode` sat outside the error wrapper, so a non-JSON reply threw a
+     * raw FormatException. Callers only catch ApiException, so those errors
+     * escaped: session restore left the app on the splash screen forever and
+     * the sign-in button span indefinitely. Both cases now surface as a normal
+     * ApiException.
+     */
+    final map = _decodeBody(response.body);
 
     if (response.statusCode >= 200 &&
         response.statusCode < 300 &&
@@ -205,11 +218,26 @@ class ApiClient {
 
     final error = map['error'] as Map<String, dynamic>?;
     throw ApiException(
-      error?['message'] as String? ?? 'Something went wrong. Please try again.',
+      error?['message'] as String? ??
+          (map.isEmpty
+              ? 'We couldn\'t read the response from AuraCare. Please try again.'
+              : 'Something went wrong. Please try again.'),
       error?['code'] as String? ?? 'INTERNAL_ERROR',
       response.statusCode,
       details: error?['details'],
     );
+  }
+
+  /// Parses a JSON object body, returning an empty map when that is not possible
+  /// so the status code decides success or failure rather than the body shape.
+  static Map<String, dynamic> _decodeBody(String body) {
+    if (body.isEmpty) return const {};
+    try {
+      final decoded = jsonDecode(body);
+      return decoded is Map<String, dynamic> ? decoded : const {};
+    } on FormatException {
+      return const {};
+    }
   }
 
   Future<bool> _tryRefresh() async {
@@ -227,15 +255,27 @@ class ApiClient {
       );
       if (response.statusCode != 200) return false;
 
-      final map = jsonDecode(response.body) as Map<String, dynamic>;
+      /*
+       * Parse defensively. A cast failure here was caught by the blanket catch
+       * below and reported as "refresh impossible", which clears the tokens and
+       * signs the member out with "Your session has expired" even when the
+       * refresh token was still valid — a transient bad response became a forced
+       * logout. Only a genuine 200 with a well-formed payload is treated as a
+       * successful refresh; anything else is simply not a refresh.
+       */
+      final map = _decodeBody(response.body);
       if (map['success'] != true) return false;
 
-      final data = map['data'] as Map<String, dynamic>;
-      final newTokens = data['tokens'] as Map<String, dynamic>;
-      await tokens.save(
-        access: newTokens['accessToken'] as String,
-        refresh: newTokens['refreshToken'] as String,
-      );
+      final data = map['data'];
+      if (data is! Map<String, dynamic>) return false;
+      final newTokens = data['tokens'];
+      if (newTokens is! Map<String, dynamic>) return false;
+
+      final access = newTokens['accessToken'];
+      final refreshNext = newTokens['refreshToken'];
+      if (access is! String || refreshNext is! String) return false;
+
+      await tokens.save(access: access, refresh: refreshNext);
       return true;
     } catch (_) {
       return false;
@@ -413,8 +453,8 @@ class ApiClient {
 
     if (response.statusCode == 204) return const {};
 
-    final decoded = jsonDecode(response.body);
-    final map = decoded is Map<String, dynamic> ? decoded : <String, dynamic>{};
+    // Same defensive decode as `_send`; see the note there.
+    final map = _decodeBody(response.body);
 
     if (response.statusCode >= 200 &&
         response.statusCode < 300 &&
@@ -424,7 +464,8 @@ class ApiClient {
 
     final error = map['error'] as Map<String, dynamic>?;
     throw ApiException(
-      error?['message'] as String? ?? 'Something went wrong. Please try again.',
+      error?['message'] as String? ??
+          'We couldn\'t read the response from AuraCare. Please try again.',
       error?['code'] as String? ?? 'INTERNAL_ERROR',
       response.statusCode,
       details: error?['details'],

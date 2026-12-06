@@ -248,13 +248,23 @@ ThemeData buildAuraTheme() {
         );
       }),
     ),
+    /*
+     * Content colour must contrast with `backgroundColor`.
+     *
+     * This previously used `mutedForeground` for both, so every snackbar
+     * rendered as a blank pill: the text was the same colour as the surface it
+     * sat on. That silently swallowed every user-facing error — report and
+     * block failures, upload failures, sign-out problems — making handled
+     * failures indistinguishable from nothing happening.
+     */
     snackBarTheme: SnackBarThemeData(
-      backgroundColor: AuraColors.mutedForeground,
+      backgroundColor: AuraColors.foreground,
       contentTextStyle: const TextStyle(
         fontFamily: 'Manrope',
         fontSize: 13,
-        color: AuraColors.mutedForeground,
+        color: AuraColors.background,
       ),
+      actionTextColor: AuraColors.lavender,
       behavior: SnackBarBehavior.floating,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AuraRadius.md),

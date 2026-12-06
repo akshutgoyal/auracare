@@ -201,15 +201,21 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     });
 
     final controller = ref.read(authProvider.notifier);
-    final success = await controller.signIn(_email.text, _password.text);
-
-    if (!mounted) return;
-    setState(() => _busy = false);
-
-    if (success) {
-      Navigator.of(context).popUntil((route) => route.isFirst);
-    } else {
-      setState(() => _error = ref.read(authProvider).error);
+    try {
+      final success = await controller.signIn(_email.text, _password.text);
+      if (!mounted) return;
+      if (success) {
+        Navigator.of(context).popUntil((route) => route.isFirst);
+      } else {
+        setState(() => _error = ref.read(authProvider).error);
+      }
+    } catch (_) {
+      // Never strand the button in its loading state.
+      if (mounted) {
+        setState(() => _error = 'Sign-in failed. Please try again.');
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -304,7 +310,20 @@ class _ForgotPasswordScreenState extends ConsumerState<ForgotPasswordScreen> {
   bool _sent = false;
 
   @override
+  void initState() {
+    super.initState();
+    // "Send reset link" is enabled from `_email.text`, read during build;
+    // without a listener the button never leaves its initial disabled state.
+    _email.addListener(_refresh);
+  }
+
+  void _refresh() {
+    if (mounted) setState(() {});
+  }
+
+  @override
   void dispose() {
+    _email.removeListener(_refresh);
     _email.dispose();
     super.dispose();
   }
@@ -434,24 +453,52 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
     super.dispose();
   }
 
-  /// Guardian consent is required under 18; the server enforces the same rule.
-  bool get _isMinor {
+  /// Age in whole years from the entered date of birth, or null if that cannot
+  /// be parsed.
+  int? get _age {
     final parsed = DateTime.tryParse(_dob.text.trim());
-    if (parsed == null) return false;
+    if (parsed == null) return null;
     final now = DateTime.now();
     var age = now.year - parsed.year;
     if (now.month < parsed.month ||
         (now.month == parsed.month && now.day < parsed.day)) {
       age--;
     }
-    return age < 18 && age >= 13;
+    return age;
+  }
+
+  /// Guardian consent is required under 18; the server enforces the same rule.
+  bool get _isMinor {
+    final age = _age;
+    return age != null && age >= 13 && age < 18;
+  }
+
+  /// Whether the entered date of birth is usable.
+  ///
+  /// A date in the future or an age under 13 must block submission. Previously
+  /// `_isMinor` returned false for under-13s, so they fell through as adults:
+  /// the guardian field never appeared and submission was enabled, silently
+  /// skipping the consent step the screen itself says is mandatory.
+  bool get _dobAcceptable {
+    final age = _age;
+    return age != null && age >= 13 && age < 120;
+  }
+
+  /// Message explaining why the date of birth blocks submission, if it does.
+  String? get _dobError {
+    final age = _age;
+    if (_dob.text.trim().isEmpty) return null;
+    if (age == null) return 'Enter your date of birth as YYYY-MM-DD.';
+    if (age < 13) return 'AuraCare is for people aged 13 and over.';
+    if (age >= 120) return 'Please check that date of birth.';
+    return null;
   }
 
   bool get _canSubmit =>
       _displayName.text.trim().length >= 2 &&
       _email.text.contains('@') &&
       _password.text.length >= 10 &&
-      DateTime.tryParse(_dob.text.trim()) != null &&
+      _dobAcceptable &&
       _acceptedTerms &&
       _acceptedPrivacy &&
       (!_isMinor || _guardian.text.contains('@'));
@@ -462,25 +509,32 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
       _error = null;
     });
 
-    final success = await ref
-        .read(authProvider.notifier)
-        .register(
-          email: _email.text,
-          password: _password.text,
-          displayName: _displayName.text,
-          dateOfBirth: _dob.text.trim(),
-          acceptedTerms: _acceptedTerms,
-          acceptedPrivacy: _acceptedPrivacy,
-          guardianEmail: _isMinor ? _guardian.text : null,
+    try {
+      final success = await ref
+          .read(authProvider.notifier)
+          .register(
+            email: _email.text,
+            password: _password.text,
+            displayName: _displayName.text,
+            dateOfBirth: _dob.text.trim(),
+            acceptedTerms: _acceptedTerms,
+            acceptedPrivacy: _acceptedPrivacy,
+            guardianEmail: _isMinor ? _guardian.text : null,
+          );
+      if (!mounted) return;
+      if (success) {
+        Navigator.of(context).popUntil((route) => route.isFirst);
+      } else {
+        setState(() => _error = ref.read(authProvider).error);
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(
+          () => _error = 'Could not create the account. Please try again.',
         );
-
-    if (!mounted) return;
-    setState(() => _busy = false);
-
-    if (success) {
-      Navigator.of(context).popUntil((route) => route.isFirst);
-    } else {
-      setState(() => _error = ref.read(authProvider).error);
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
   }
 
@@ -543,6 +597,9 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
               label: 'Date of birth',
               hint: 'Format: YYYY-MM-DD. Used only to place you in an age-appropriate community.',
               required: true,
+              // Inline error so a disabled submit button always has a visible
+              // reason instead of looking unresponsive.
+              error: _dobError,
               child: AuraInput(
                 controller: _dob,
                 placeholder: '2004-06-15',

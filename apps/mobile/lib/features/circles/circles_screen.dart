@@ -223,7 +223,10 @@ class _CommunityCard extends StatelessWidget {
                         variant: AuraButtonVariant.secondary,
                         onPressed: () => Navigator.of(context).push(
                           MaterialPageRoute<void>(
-                            builder: (_) => const FeedScreen(),
+                            builder: (_) => FeedScreen(
+                              communityId: community.id,
+                              communityName: community.name,
+                            ),
                           ),
                         ),
                       )

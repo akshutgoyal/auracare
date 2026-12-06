@@ -49,6 +49,9 @@ class ProfileScreen extends ConsumerWidget {
           );
 
       ref.invalidate(profileProvider);
+      // AuthState also caches avatarUrl and is used as a fallback below, so it
+      // must be refreshed too or the two views disagree.
+      await ref.read(authProvider.notifier).refreshUser();
       messenger.showSnackBar(const SnackBar(content: Text('Photo updated.')));
     } on ApiException catch (error) {
       messenger.showSnackBar(SnackBar(content: Text(error.message)));
@@ -64,9 +67,20 @@ class ProfileScreen extends ConsumerWidget {
     try {
       await ref.read(apiClientProvider).removeAvatar();
       ref.invalidate(profileProvider);
+      /*
+       * Refresh AuthState as well. The avatar falls back to `user.avatarUrl`,
+       * which is only written at sign-in, so without this a removed photo kept
+       * rendering from the stale cached user and looked as though removal had
+       * silently failed.
+       */
+      await ref.read(authProvider.notifier).refreshUser();
       messenger.showSnackBar(const SnackBar(content: Text('Photo removed.')));
     } on ApiException catch (error) {
       messenger.showSnackBar(SnackBar(content: Text(error.message)));
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Could not remove that photo.')),
+      );
     }
   }
 
@@ -103,6 +117,10 @@ class ProfileScreen extends ConsumerWidget {
     );
 
     if (confirmed == true) {
+      // The dialog is async: a session expiry can rebuild the app to the welcome
+      // screen and dispose this widget, making `ref` invalid ("Cannot use ref
+      // after the widget was disposed").
+      if (!context.mounted) return;
       await ref.read(authProvider.notifier).signOut();
     }
   }
@@ -116,6 +134,8 @@ class ProfileScreen extends ConsumerWidget {
     final notifications = ref.watch(notificationsProvider);
     final appointments = ref.watch(appointmentsProvider);
     final specialists = ref.watch(specialistsProvider);
+    // Hidden until known to be available, so no dead control is shown.
+    final canUpload = ref.watch(avatarUploadCapabilityProvider).value ?? false;
 
     final user = auth.user;
     final data = profile.value;
@@ -148,49 +168,59 @@ class ProfileScreen extends ConsumerWidget {
               child: Row(
                 children: [
                   GestureDetector(
-                    onTap: () => _changeAvatar(context, ref),
-                    onLongPress: () async {
-                      if (!context.mounted) return;
-                      final confirm = await showDialog<bool>(
-                        context: context,
-                        builder: (context) => AlertDialog(
-                          backgroundColor: AuraColors.card,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(AuraRadius.lg),
-                          ),
-                          title: const Text(
-                            'Remove photo?',
-                            style: TextStyle(
-                              fontFamily: 'Manrope',
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          content: const Text(
-                            'Your initials will be shown instead.',
-                            style: TextStyle(
-                              fontFamily: 'Manrope',
-                              fontSize: 13,
-                            ),
-                          ),
-                          actions: [
-                            TextButton(
-                              onPressed: () => Navigator.of(context).pop(false),
-                              child: const Text('Keep'),
-                            ),
-                            TextButton(
-                              onPressed: () => Navigator.of(context).pop(true),
-                              child: const Text(
-                                'Remove',
-                                style: TextStyle(color: AuraColors.destructive),
+                    // Without an upload capability the tap would only ever
+                    // produce a failure, so the gesture is disabled entirely.
+                    onTap: canUpload ? () => _changeAvatar(context, ref) : null,
+                    onLongPress: !canUpload
+                        ? null
+                        : () async {
+                            if (!context.mounted) return;
+                            final confirm = await showDialog<bool>(
+                              context: context,
+                              builder: (context) => AlertDialog(
+                                backgroundColor: AuraColors.card,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(
+                                    AuraRadius.lg,
+                                  ),
+                                ),
+                                title: const Text(
+                                  'Remove photo?',
+                                  style: TextStyle(
+                                    fontFamily: 'Manrope',
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                content: const Text(
+                                  'Your initials will be shown instead.',
+                                  style: TextStyle(
+                                    fontFamily: 'Manrope',
+                                    fontSize: 13,
+                                  ),
+                                ),
+                                actions: [
+                                  TextButton(
+                                    onPressed: () =>
+                                        Navigator.of(context).pop(false),
+                                    child: const Text('Keep'),
+                                  ),
+                                  TextButton(
+                                    onPressed: () =>
+                                        Navigator.of(context).pop(true),
+                                    child: const Text(
+                                      'Remove',
+                                      style: TextStyle(
+                                        color: AuraColors.destructive,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
-                            ),
-                          ],
-                        ),
-                      );
-                      if (confirm == true && context.mounted) {
-                        await _removeAvatar(context, ref);
-                      }
-                    },
+                            );
+                            if (confirm == true && context.mounted) {
+                              await _removeAvatar(context, ref);
+                            }
+                          },
                     child: Stack(
                       children: [
                         AuraAvatar(
