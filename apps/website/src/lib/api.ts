@@ -158,6 +158,50 @@ export interface SessionUser {
   createdAt: string;
 }
 
+export interface AppointmentSummary {
+  id: string;
+  specialistId: string;
+  specialistName: string;
+  status: string;
+  mode: string;
+  feeInr: number | null;
+  paymentStatus: string;
+  notes: string | null;
+  /** Null until the specialist publishes it; the Join button depends on this. */
+  meetingUrl: string | null;
+  /** Null until a conversation exists for this booking. */
+  threadId: string | null;
+  startsAt: string;
+  endsAt: string;
+  isDemonstration: boolean;
+  createdAt: string;
+}
+
+export interface ThreadSummary {
+  id: string;
+  appointmentId: string;
+  counterpartName: string;
+  iAmMember: boolean;
+  appointmentStatus: string;
+  sessionAt: string;
+  closesAt: string;
+  closed: boolean;
+  lastMessageAt: string | null;
+  unread: number;
+  createdAt: string;
+}
+
+export interface ChatMessage {
+  id: string;
+  body: string;
+  senderId: string;
+  senderRole: string;
+  senderName: string;
+  mine: boolean;
+  readAt: string | null;
+  createdAt: string;
+}
+
 export interface AuthResponse {
   success: true;
   data: {
@@ -347,6 +391,47 @@ export const api = {
     apiRequest<{ success: true; data: { id: string; message: string } }>("/api/content/contact", {
       method: "POST",
       body,
+    }),
+
+  // ── Appointments & conversations ───────────────────────────
+  /*
+   * `meetingUrl` is null until the specialist publishes it, and `threadId` is null
+   * until a conversation exists for the booking. Both are nullable by design, so
+   * the UI must handle their absence rather than assume a session is joinable.
+   */
+  appointments: (token: string) =>
+    apiRequest<{
+      success: true;
+      data: AppointmentSummary[];
+    }>("/api/appointments/me", { token }),
+
+  threads: (token: string) =>
+    apiRequest<{ success: true; data: ThreadSummary[] }>("/api/threads", { token }),
+
+  openThread: (token: string, appointmentId: string) =>
+    apiRequest<{ success: true; data: ThreadSummary }>("/api/threads", {
+      method: "POST",
+      token,
+      body: { appointmentId },
+    }),
+
+  threadMessages: (token: string, threadId: string, after?: string) =>
+    apiRequest<{ success: true; data: ChatMessage[] }>(
+      `/api/threads/${threadId}/messages${after ? `?after=${encodeURIComponent(after)}` : ""}`,
+      { token },
+    ),
+
+  sendThreadMessage: (token: string, threadId: string, body: string) =>
+    apiRequest<{ success: true; data: ChatMessage }>(`/api/threads/${threadId}/messages`, {
+      method: "POST",
+      token,
+      body: { body },
+    }),
+
+  markThreadRead: (token: string, threadId: string) =>
+    apiRequest<{ success: true; data: { marked: number } }>(`/api/threads/${threadId}/read`, {
+      method: "POST",
+      token,
     }),
 
   dashboard: (token: string) =>

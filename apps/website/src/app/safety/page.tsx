@@ -180,8 +180,14 @@ export default async function SafetyPage() {
                   text: "Members under 18 require a guardian email at registration, and guardian consent is recorded.",
                 },
                 {
+                  /*
+                   * This used to claim "there is no direct messaging on AuraCare".
+                   * That is no longer true now that a member and their specialist
+                   * can talk, so it must say what the actual rule is rather than
+                   * describe a safer product than the one that exists.
+                   */
                   title: "No unknown-adult contact",
-                  text: "There is no direct messaging on AuraCare, and specialist sessions are limited to verified professionals.",
+                  text: "AuraCare has no open messaging: you cannot be messaged by an adult you have not chosen. Conversations exist only inside a confirmed session with a credential-verified specialist, close automatically after the follow-up window, and are visible to our safeguarding team.",
                 },
                 {
                   title: "Smaller, closer moderation",

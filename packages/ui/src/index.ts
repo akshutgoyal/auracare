@@ -23,3 +23,10 @@ export { Alert } from "./alert";
 
 export { StatCard, ChartCard, DataTable, TableRow, FilterTabs, Meter } from "./data";
 export { Modal, ConfirmDialog } from "./modal";
+export {
+  MessageBubble,
+  ChatComposer,
+  ThreadHeader,
+  useStickToBottom,
+} from "./chat";
+export type { ChatMessageView } from "./chat";

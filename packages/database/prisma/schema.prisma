@@ -216,6 +216,8 @@ model User {
   blocksReceived     UserBlock[]     @relation("Blocked")
   specialistProfile  Specialist?
   appointments       Appointment[]   @relation("AppointmentUser")
+  specialistThreads  SpecialistThread[]  @relation("ThreadMember")
+  specialistMessages SpecialistMessage[]
   workshopRegistrations WorkshopRegistration[]
   auditLogs          AuditLog[]
   contentPages       WebsitePage[]   @relation("ContentAuthor")
@@ -652,6 +654,7 @@ model Specialist {
   credentials  SpecialistCredential[]
   availability SpecialistAvailability[]
   appointments Appointment[]
+  threads      SpecialistThread[]
 
   @@index([status])
   @@index([isDemo])
@@ -699,6 +702,15 @@ model Appointment {
   feeInr         Int?
   paymentStatus  PaymentStatus     @default(not_required)
   notes          String?
+  /**
+   * Where the session actually happens.
+   *
+   * Null until the specialist publishes it; without this a confirmed appointment
+   * has no way for either party to meet. Validated as https on the server so a
+   * `javascript:` or plain-http URL can never be rendered as a link.
+   */
+  meetingUrl     String?
+  meetingUrlSetAt DateTime?
   cancelledAt    DateTime?
   cancellationReason String?
   createdAt      DateTime          @default(now())
@@ -708,6 +720,7 @@ model Appointment {
   user         User                   @relation("AppointmentUser", fields: [userId], references: [id], onDelete: Cascade)
   availability SpecialistAvailability @relation(fields: [availabilityId], references: [id], onDelete: Cascade)
   reminders    AppointmentReminder[]
+  thread       SpecialistThread?
 
   @@index([userId, createdAt])
   @@index([specialistId, createdAt])
@@ -725,6 +738,58 @@ model AppointmentReminder {
   user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([remindAt, sentAt])
+}
+
+/**
+ * A conversation between a member and their specialist, scoped to one booking.
+ *
+ * Scoping is the safeguard, not a technical convenience: a thread cannot exist
+ * without an appointment behind it, so a specialist can only message someone
+ * they are already treating. There is deliberately no way to open a thread for
+ * an arbitrary member.
+ *
+ * Unlike journals, these messages are readable by moderators (`thread.admin_viewed`
+ * is audited). The UI must state that plainly rather than implying confidentiality.
+ */
+model SpecialistThread {
+  id            String    @id @default(uuid()) @db.Uuid
+  appointmentId String    @unique @db.Uuid
+  memberId      String    @db.Uuid
+  specialistId  String    @db.Uuid
+  /**
+   * Messages are rejected after this instant.
+   *
+   * Stored rather than derived so it is enforceable and auditable in one place.
+   * Set at creation and pushed out when the session is completed, giving a
+   * follow-up window that does not last forever.
+   */
+  closesAt      DateTime
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  lastMessageAt DateTime?
+
+  appointment Appointment         @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  member      User                @relation("ThreadMember", fields: [memberId], references: [id], onDelete: Cascade)
+  specialist  Specialist          @relation(fields: [specialistId], references: [id], onDelete: Cascade)
+  messages    SpecialistMessage[]
+
+  @@index([memberId, lastMessageAt])
+  @@index([specialistId, lastMessageAt])
+}
+
+model SpecialistMessage {
+  id         String   @id @default(uuid()) @db.Uuid
+  threadId   String   @db.Uuid
+  senderId   String   @db.Uuid
+  senderRole Role
+  body       String
+  readAt     DateTime?
+  createdAt  DateTime @default(now())
+
+  thread SpecialistThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  sender User             @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@index([threadId, createdAt])
 }
 
 // ─────────────────────────────────────────────

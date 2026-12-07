@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { prisma } from "@auracare/database";
-import { createBookingSchema } from "@auracare/validation";
+import { createBookingSchema, meetingLinkSchema } from "@auracare/validation";
 import { authenticate, requireActive, requireSpecialist } from "../middleware/auth.js";
 import { validate } from "../middleware/validate.js";
 import { asyncHandler } from "../middleware/error.js";
@@ -12,6 +12,15 @@ export const appointmentsRouter: Router = Router();
 
 appointmentsRouter.use(authenticate);
 
+/**
+ * How long a member and specialist may keep talking after a session.
+ *
+ * Fourteen days is long enough to ask a follow-up question and short enough that
+ * a chatbot-style open channel to a minor never exists. Mirrored in
+ * `threads.routes.ts`, which is the only other place a thread is created.
+ */
+export const FOLLOW_UP_DAYS = 14;
+
 function serialize(a: {
   id: string;
   specialistId: string;
@@ -22,10 +31,12 @@ function serialize(a: {
   feeInr: number | null;
   paymentStatus: string;
   notes: string | null;
+  meetingUrl: string | null;
   createdAt: Date;
   specialist: { displayName: string; isDemo: boolean };
   user: { profile: { displayName: string } | null };
   availability: { startsAt: Date; endsAt: Date };
+  thread?: { id: string } | null;
 }) {
   return {
     id: a.id,
@@ -41,6 +52,13 @@ function serialize(a: {
     feeInr: a.feeInr,
     paymentStatus: a.paymentStatus,
     notes: a.notes,
+    /**
+     * Only exposed once the specialist has published it. Both parties need this
+     * to actually attend; it is not sensitive, unlike contact details.
+     */
+    meetingUrl: a.meetingUrl,
+    /** Lets the UI link straight to the conversation for this booking. */
+    threadId: a.thread?.id ?? null,
     isDemonstration: a.specialist.isDemo,
     createdAt: a.createdAt.toISOString(),
   };
@@ -60,6 +78,7 @@ appointmentsRouter.get(
         specialist: { select: { displayName: true, isDemo: true } },
         user: { include: { profile: true } },
         availability: true,
+        thread: { select: { id: true } },
       },
       orderBy: { createdAt: "desc" },
     });
@@ -84,6 +103,7 @@ appointmentsRouter.get(
         specialist: { select: { displayName: true, isDemo: true } },
         user: { include: { profile: true } },
         availability: true,
+        thread: { select: { id: true } },
       },
       orderBy: { createdAt: "desc" },
     });
@@ -263,6 +283,7 @@ appointmentsRouter.post(
         specialist: { select: { displayName: true, isDemo: true } },
         user: { include: { profile: true } },
         availability: true,
+        thread: { select: { id: true } },
       },
     });
 
@@ -305,7 +326,21 @@ appointmentsRouter.post(
         specialist: { select: { displayName: true, isDemo: true } },
         user: { include: { profile: true } },
         availability: true,
+        thread: { select: { id: true } },
       },
+    });
+    /**
+     * Completion starts the follow-up window rather than ending access.
+     *
+     * A thread is created with a provisional close date based on the slot; the
+     * question people actually have ("what did you mean by…") usually arrives
+     * after the session. Pushing `closesAt` out from the completion moment gives
+     * a bounded follow-up period instead of either cutting them off mid-thought
+     * or leaving the channel open indefinitely.
+     */
+    await prisma.specialistThread.updateMany({
+      where: { appointmentId: appointment.id },
+      data: { closesAt: new Date(Date.now() + FOLLOW_UP_DAYS * 864e5) },
     });
     await recordAudit({
       actorId: req.user!.id,
@@ -313,6 +348,62 @@ appointmentsRouter.post(
       entityType: "Appointment",
       entityId: appointment.id,
     });
+    return ok(res, serialize(updated));
+  }),
+);
+
+/**
+ * Publish the link for a confirmed session.
+ *
+ * Restricted to the owning specialist (or a super admin) for the same reason
+ * confirm/complete are: an appointment id alone must never be enough to steer a
+ * member somewhere. The member is notified because otherwise the link exists
+ * silently and they have no reason to go looking for it.
+ */
+appointmentsRouter.patch(
+  "/:id/meeting-link",
+  requireSpecialist,
+  validate(meetingLinkSchema),
+  asyncHandler(async (req, res) => {
+    const appointment = await prisma.appointment.findUnique({
+      where: { id: req.params.id },
+      include: { specialist: true },
+    });
+    if (!appointment) throw notFound();
+    if (appointment.specialist.userId !== req.user!.id && req.user!.role !== "super_admin") {
+      throw forbidden("You can only manage your own appointments.");
+    }
+    if (["cancelled_by_user", "cancelled_by_specialist"].includes(appointment.status)) {
+      throw badRequest("This appointment was cancelled.");
+    }
+
+    const updated = await prisma.appointment.update({
+      where: { id: appointment.id },
+      data: { meetingUrl: req.body.meetingUrl, meetingUrlSetAt: new Date() },
+      include: {
+        specialist: { select: { displayName: true, isDemo: true } },
+        user: { include: { profile: true } },
+        availability: true,
+        thread: { select: { id: true } },
+      },
+    });
+
+    await prisma.notification.create({
+      data: {
+        userId: appointment.userId,
+        type: "appointment_reminder",
+        title: "Your session link is ready",
+        body: `${appointment.specialist.displayName} added a link for your session. Open your appointments to join.`,
+      },
+    });
+
+    await recordAudit({
+      actorId: req.user!.id,
+      action: "appointment.meeting_link_set",
+      entityType: "Appointment",
+      entityId: appointment.id,
+    });
+
     return ok(res, serialize(updated));
   }),
 );

@@ -72,6 +72,17 @@ const NAV_GROUPS: NavGroup[] = [
         icon: ShieldAlert,
         roles: ["super_admin", "moderator"],
       },
+      {
+        /*
+         * Specialist↔member chat is readable by the safeguarding team. Listed
+         * under Community because that is where a moderator would look when
+         * investigating a report about a specialist.
+         */
+        href: "/admin/conversations",
+        label: "Conversations",
+        icon: MessagesSquare,
+        roles: ["super_admin", "moderator"],
+      },
       { href: "/admin/points", label: "AuraPoints", icon: Award, roles: ["super_admin"] },
     ],
   },
@@ -94,6 +105,12 @@ const NAV_GROUPS: NavGroup[] = [
         href: "/admin/specialist-profile",
         label: "My profile",
         icon: Stethoscope,
+        roles: ["specialist"],
+      },
+      {
+        href: "/admin/messages",
+        label: "Messages",
+        icon: MessagesSquare,
         roles: ["specialist"],
       },
     ],

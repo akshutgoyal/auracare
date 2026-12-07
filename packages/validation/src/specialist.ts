@@ -42,3 +42,38 @@ export const verifySpecialistSchema = z.object({
   decision: z.enum(["approved", "rejected"]),
   notes: z.string().trim().max(1000).optional(),
 });
+
+/**
+ * Where the session happens.
+ *
+ * Restricted to https on purpose. A `javascript:` URL would execute in the
+ * member's browser when clicked, and plain http would silently downgrade a
+ * session that may involve a minor. Both are refused at the boundary rather
+ * than sanitised later, so nothing unsafe is ever stored.
+ */
+export const meetingLinkSchema = z.object({
+  meetingUrl: z
+    .string()
+    .trim()
+    .min(8, "Enter a meeting link")
+    .max(2000, "That link is too long")
+    .refine((v) => {
+      try {
+        return new URL(v).protocol === "https:";
+      } catch {
+        return false;
+      }
+    }, "Use a full https:// meeting link"),
+});
+
+export const sendThreadMessageSchema = z.object({
+  body: z
+    .string()
+    .trim()
+    .min(1, "Write a message first")
+    .max(2000, "Messages are limited to 2000 characters"),
+});
+
+export const openThreadSchema = z.object({
+  appointmentId: z.string().uuid(),
+});

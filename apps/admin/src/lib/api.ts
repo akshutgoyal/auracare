@@ -507,10 +507,108 @@ export const api = {
           feeInr: number | null;
           paymentStatus: string;
           notes: string | null;
+          meetingUrl: string | null;
+          threadId: string | null;
           createdAt: string;
         }[]
       >
     >("/api/appointments/specialist/me", { token }),
+
+  setMeetingLink: (token: string, id: string, meetingUrl: string) =>
+    apiRequest<Envelope<{ id: string; meetingUrl: string | null }>>(
+      `/api/appointments/${id}/meeting-link`,
+      { method: "PATCH", token, body: { meetingUrl } },
+    ),
+
+  threads: (token: string) =>
+    apiRequest<
+      Envelope<
+        {
+          id: string;
+          appointmentId: string;
+          counterpartName: string;
+          iAmMember: boolean;
+          appointmentStatus: string;
+          sessionAt: string;
+          closesAt: string;
+          closed: boolean;
+          lastMessageAt: string | null;
+          unread: number;
+          createdAt: string;
+        }[]
+      >
+    >("/api/threads", { token }),
+
+  threadMessages: (token: string, threadId: string, after?: string) =>
+    apiRequest<
+      Envelope<
+        {
+          id: string;
+          body: string;
+          senderId: string;
+          senderRole: string;
+          senderName: string;
+          mine: boolean;
+          readAt: string | null;
+          createdAt: string;
+        }[]
+      >
+    >(
+      `/api/threads/${threadId}/messages${after ? `?after=${encodeURIComponent(after)}` : ""}`,
+      { token },
+    ),
+
+  sendThreadMessage: (token: string, threadId: string, body: string) =>
+    apiRequest<Envelope<{ id: string; createdAt: string }>>(`/api/threads/${threadId}/messages`, {
+      method: "POST",
+      token,
+      body: { body },
+    }),
+
+  markThreadRead: (token: string, threadId: string) =>
+    apiRequest<Envelope<{ marked: number }>>(`/api/threads/${threadId}/read`, {
+      method: "POST",
+      token,
+    }),
+
+  openThread: (token: string, appointmentId: string) =>
+    apiRequest<Envelope<{ id: string }>>("/api/threads", {
+      method: "POST",
+      token,
+      body: { appointmentId },
+    }),
+
+  adminThreads: (token: string) =>
+    apiRequest<
+      Envelope<
+        {
+          id: string;
+          memberName: string;
+          specialistName: string;
+          lastMessageAt: string | null;
+          closesAt: string;
+          appointmentStatus: string;
+        }[]
+      >
+    >("/api/threads/admin", { token }),
+
+  adminTranscript: (token: string, threadId: string) =>
+    apiRequest<
+      Envelope<{
+        id: string;
+        memberName: string;
+        specialistName: string;
+        opensAt: string;
+        closesAt: string;
+        messages: {
+          id: string;
+          body: string;
+          senderName: string;
+          senderRole: string;
+          createdAt: string;
+        }[];
+      }>
+    >(`/api/threads/admin/${threadId}`, { token }),
 
   confirmAppointment: (token: string, id: string) =>
     apiRequest<Envelope<{ id: string; status: string }>>(`/api/appointments/${id}/confirm`, {

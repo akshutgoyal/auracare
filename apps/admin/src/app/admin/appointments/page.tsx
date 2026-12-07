@@ -5,7 +5,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Badge, Button, Card, STATUS_LABEL, Skeleton, formatDateTime } from "@auracare/ui";
 import { api, ApiClientError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { CalendarClock, CheckCircle2, Plus } from "lucide-react";
+import { CalendarClock, CheckCircle2, Link2, MessageCircle, Plus } from "lucide-react";
+import Link from "next/link";
 
 const STATUS_TONE: Record<string, "warning" | "success" | "neutral" | "danger"> = {
   requested: "warning",
@@ -23,6 +24,8 @@ export default function AppointmentsPage() {
   const [error, setError] = React.useState<string | null>(null);
   const [slotStart, setSlotStart] = React.useState("");
   const [slotDuration, setSlotDuration] = React.useState("45");
+  const [linkForId, setLinkForId] = React.useState<string | null>(null);
+  const [linkValue, setLinkValue] = React.useState("");
 
   const appointments = useQuery({
     queryKey: ["admin-appointments", isSpecialist],
@@ -46,6 +49,19 @@ export default function AppointmentsPage() {
     mutationFn: (id: string) => api.completeAppointment(token!, id),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["admin-appointments"] }),
     onError: (err) => setError(err instanceof ApiClientError ? err.message : "Failed"),
+  });
+
+  const setLink = useMutation({
+    mutationFn: ({ id, url }: { id: string; url: string }) =>
+      api.setMeetingLink(token!, id, url),
+    onSuccess: () => {
+      setLinkForId(null);
+      setLinkValue("");
+      setError(null);
+      void queryClient.invalidateQueries({ queryKey: ["admin-appointments"] });
+    },
+    onError: (err) =>
+      setError(err instanceof ApiClientError ? err.message : "Could not save the link."),
   });
 
   const addSlot = useMutation({
@@ -164,7 +180,8 @@ export default function AppointmentsPage() {
             ))}
 
           {upcoming.map((a) => (
-            <div key={a.id} className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+            <div key={a.id}>
+              <div className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <div className="flex items-center gap-2">
                   <Badge tone={STATUS_TONE[a.status] ?? "neutral"}>{STATUS_LABEL[a.status] ?? a.status}</Badge>
@@ -180,19 +197,82 @@ export default function AppointmentsPage() {
                 {a.notes && <p className="mt-1 text-xs italic text-muted-foreground">“{a.notes}”</p>}
               </div>
 
-              {isSpecialist && a.status === "requested" && (
-                <Button size="sm" loading={confirm.isPending} onClick={() => confirm.mutate(a.id)}>
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                  Confirm
-                </Button>
-              )}
-              {isSpecialist && a.status === "confirmed" && (
-                <Button variant="secondary" size="sm" loading={complete.isPending} onClick={() => complete.mutate(a.id)}>
-                  Mark complete
-                </Button>
-              )}
-            </div>
-          ))}
+              <div className="flex shrink-0 flex-wrap items-center gap-2">
+                {isSpecialist && a.status === "requested" && (
+                  <Button size="sm" loading={confirm.isPending} onClick={() => confirm.mutate(a.id)}>
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    Confirm
+                  </Button>
+                )}
+                {isSpecialist && a.status === "confirmed" && (
+                  <Button variant="secondary" size="sm" loading={complete.isPending} onClick={() => complete.mutate(a.id)}>
+                    Mark complete
+                  </Button>
+                )}
+
+                {/*
+                  The link is what makes a confirmed session attendable. It is
+                  offered as soon as the booking is confirmed, because specialists
+                  usually have a standing room rather than a per-session one.
+                */}
+                {isSpecialist && ["confirmed", "completed"].includes(a.status) && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => {
+                      setError(null);
+                      setLinkForId(linkForId === a.id ? null : a.id);
+                      setLinkValue(a.meetingUrl ?? "");
+                    }}
+                  >
+                    <Link2 className="h-3.5 w-3.5" />
+                    {a.meetingUrl ? "Change link" : "Add link"}
+                  </Button>
+                )}
+
+                {isSpecialist && a.threadId && (
+                  <Button variant="secondary" size="sm" asChild>
+                    <Link href={`/admin/messages/${a.threadId}`}>
+                      <MessageCircle className="h-3.5 w-3.5" />
+                      Messages
+                    </Link>
+                  </Button>
+                )}
+              </div>
+              </div>
+
+            {/* Inline editor, collapsed by default so the list stays scannable. */}
+            {linkForId === a.id && (
+              <div className="border-t border-border bg-secondary/20 px-5 py-3">
+                <label htmlFor={`link-${a.id}`} className="aura-label">
+                  Meeting link for {a.userName}
+                </label>
+                <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+                  <input
+                    id={`link-${a.id}`}
+                    type="url"
+                    inputMode="url"
+                    value={linkValue}
+                    onChange={(e) => setLinkValue(e.target.value)}
+                    placeholder="https://meet.google.com/abc-defg-hij"
+                    className="aura-input flex-1"
+                  />
+                  <Button
+                    size="sm"
+                    disabled={!linkValue.trim()}
+                    loading={setLink.isPending}
+                    onClick={() => setLink.mutate({ id: a.id, url: linkValue.trim() })}
+                  >
+                    Save link
+                  </Button>
+                </div>
+                <p className="mt-1.5 text-[11px] leading-relaxed text-muted-foreground">
+                  Must be an https link. The member sees it on their sessions page and is notified.
+                </p>
+              </div>
+            )}
+          </div>
+        ))}
 
           {upcoming.length === 0 && !appointments.isLoading && (
             <div className="px-5 py-12 text-center">

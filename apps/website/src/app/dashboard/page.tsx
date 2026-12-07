@@ -137,6 +137,18 @@ export default function DashboardPage() {
 
           <div className="flex flex-wrap items-center gap-2">
             <Button asChild variant="secondary" size="sm">
+              <Link href="/dashboard/appointments">
+                <CalendarClock className="size-4" />
+                Sessions
+              </Link>
+            </Button>
+            <Button asChild variant="secondary" size="sm">
+              <Link href="/dashboard/messages">
+                <MessageCircle className="size-4" />
+                Messages
+              </Link>
+            </Button>
+            <Button asChild variant="secondary" size="sm">
               <Link href="/dashboard/workshops">
                 <CalendarDays className="size-4" />
                 Workshops
