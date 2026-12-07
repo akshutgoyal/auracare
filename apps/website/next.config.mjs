@@ -20,6 +20,14 @@ const nextConfig = {
   transpilePackages: ["@auracare/config", "@auracare/shared-types", "@auracare/validation"],
   images: {
     remotePatterns: [{ protocol: "https", hostname: "**" }],
+    /*
+     * The largest image on the site is a 1280px-wide hero rendered in a column
+     * about 480px wide, so Next's default 2048/3840 variants are pure waste:
+     * they inflate the build's optimiser work and can never be selected. The
+     * widening steps keep a 2x variant for retina without the pointless tail.
+     */
+    deviceSizes: [360, 420, 640, 768, 828, 1024, 1280, 1600],
+    imageSizes: [160, 256, 384, 480, 640, 900],
   },
   async rewrites() {
     if (!proxyTarget) return [];

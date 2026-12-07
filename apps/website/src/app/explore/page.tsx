@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -185,6 +186,22 @@ export default function ExplorePage() {
                     <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
                       {mod.lead}
                     </p>
+
+                    {/* The reflection illustration belongs to AuraCheck: it shows the
+                        private, unhurried moment the module is meant to protect. */}
+                    {mod.id === "auracheck" ? (
+                      <div className="mt-6 overflow-hidden rounded-card border-[5px] border-card shadow-card">
+                        <Image
+                          src="/images/reflection.jpg"
+                          alt="Illustration of a young person writing in a journal by a window, with a cat asleep beside them"
+                          width={1024}
+                          height={1024}
+                          loading="lazy"
+                          sizes="(min-width: 1024px) 26rem, 90vw"
+                          className="aspect-square w-full object-cover"
+                        />
+                      </div>
+                    ) : null}
                   </div>
 
                   {/* Detail column */}

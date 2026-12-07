@@ -1,8 +1,9 @@
+import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
-  Check,
   Compass,
+  Ear,
   Heart,
   Layers,
   Lock,
@@ -17,7 +18,6 @@ import {
   AuraBlob,
   AuraEyebrow,
   AuraIconTile,
-  Badge,
   Button,
   Card,
   Reveal,
@@ -190,82 +190,42 @@ export default async function HomePage() {
             </p>
           </div>
 
-          {/* Preview stack */}
-          <div className="relative mx-auto w-full max-w-[26rem] lg:mx-0">
-            <div className="relative overflow-hidden rounded-hero border border-white/70 bg-card shadow-card">
-              <div
-                aria-hidden
-                className="absolute inset-0 bg-aura-soft opacity-90"
+          {/* Hero illustration with the Support Mode idea floating over it */}
+          <div className="relative mx-auto w-full max-w-[30rem] lg:mx-0">
+            <div className="relative overflow-hidden rounded-hero border-[6px] border-card shadow-card">
+              <Image
+                src="/images/hero-circle.jpg"
+                alt="Illustration of a group of young people sitting together in a circle, listening to one another"
+                width={1280}
+                height={1024}
+                /* Above the fold on every viewport, so it must not lazy-load. */
+                priority
+                sizes="(min-width: 1024px) 30rem, (min-width: 640px) 28rem, 90vw"
+                className="aspect-[5/4] w-full object-cover"
               />
-              <div className="relative p-5">
-                <div className="flex items-start justify-between gap-3">
-                  <AuraEyebrow>Support mode</AuraEyebrow>
-                  <Badge tone="sky">Demo preview</Badge>
-                </div>
-                <p className="mt-4 font-display text-lg font-semibold leading-snug text-foreground">
-                  “That sounds really heavy. Thank you for sharing it here — you are not alone in
-                  feeling this way.”
-                </p>
-                <p className="mt-3 text-xs font-medium text-muted-foreground">
-                  An example of a peer reply
-                </p>
+            </div>
 
-                <div className="mt-5 space-y-2.5">
-                  {[
-                    { label: "Just listen", note: "Sometimes you simply want someone to hear you", active: true },
-                    { label: "Practical suggestions", note: "Thoughtful ideas and perspectives from peers" },
-                    { label: "Helpful resources", note: "Relevant information and trusted support services" },
-                  ].map((o) => (
-                    <div
-                      key={o.label}
-                      className={`flex items-start gap-3 rounded-lg border p-3 transition-colors ${
-                        o.active
-                          ? "border-primary/40 bg-lavender-soft/70"
-                          : "border-border/70 bg-card/70"
-                      }`}
-                    >
-                      <span
-                        className={`mt-0.5 flex size-5 items-center justify-center rounded-full ${
-                          o.active ? "bg-aura-primary text-primary-foreground" : "border border-border"
-                        }`}
-                        aria-hidden
-                      >
-                        {o.active ? <Check className="size-3" strokeWidth={3} /> : null}
-                      </span>
-                      <div className="min-w-0">
-                        <p className="text-xs font-semibold text-foreground">{o.label}</p>
-                        <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
-                          {o.note}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
+            {/* Floating idea card: the product's central promise, not decoration. */}
+            <div className="aura-glass absolute -bottom-6 -left-2 flex max-w-[16rem] items-start gap-3 p-3.5 shadow-card sm:-left-6">
+              <span
+                className="flex size-9 shrink-0 items-center justify-center rounded-full bg-lavender-soft text-accent-foreground"
+                aria-hidden
+              >
+                <Ear className="size-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="aura-label-sm">Support Mode · Just listen</p>
+                <p className="mt-1 text-[11.5px] leading-relaxed text-muted-foreground">
+                  &ldquo;Thank you for sharing. You&apos;re not alone.&rdquo;
+                </p>
               </div>
             </div>
 
-            <div className="aura-glass relative -mt-6 ml-4 p-4 shadow-card sm:-ml-6">
-              <div className="flex items-center justify-between gap-2">
-                <p className="aura-label-sm">Today&apos;s check-in</p>
-                <Sparkles className="size-3.5 text-primary" aria-hidden />
-              </div>
-              <div className="mt-3 flex items-center justify-between gap-1">
-                {["Low", "Uneasy", "Okay", "Good", "Great"].map((m, i) => (
-                  <div key={m} className="flex flex-1 flex-col items-center gap-1.5">
-                    <span
-                      className={`size-2.5 rounded-full ${i === 2 ? "bg-aura-primary" : "bg-muted"}`}
-                      aria-hidden
-                    />
-                    <span
-                      className={`text-[10px] ${
-                        i === 2 ? "font-semibold text-foreground" : "text-muted-foreground"
-                      }`}
-                    >
-                      {m}
-                    </span>
-                  </div>
-                ))}
-              </div>
+            <div className="aura-glass absolute -right-2 -top-4 flex items-center gap-2 rounded-full px-3.5 py-2 shadow-card sm:-right-4">
+              <Star className="size-4 fill-lavender text-primary" aria-hidden />
+              <span className="text-[11px] font-semibold text-foreground">
+                +5 AuraPoints for kindness
+              </span>
             </div>
           </div>
         </div>

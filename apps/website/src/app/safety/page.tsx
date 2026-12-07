@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { AuraBlob, AuraIconTile, Button, Card } from "@auracare/ui";
 import { PageHero } from "@/components/page-hero";
@@ -162,7 +163,13 @@ export default async function SafetyPage() {
                 Protection for younger members
               </h2>
             </div>
-            <div className="mt-6 grid gap-5 sm:grid-cols-2">
+            {/*
+              Side-by-side rather than floated: the four points below are a
+              2-column grid, and a float fought it for width and left the image
+              visually orphaned on the right.
+            */}
+            <div className="mt-6 grid items-start gap-6 lg:grid-cols-[1fr_16rem] lg:gap-8">
+            <div className="grid gap-5 sm:grid-cols-2">
               {[
                 {
                   title: "Separate spaces",
@@ -189,6 +196,23 @@ export default async function SafetyPage() {
                 </div>
               ))}
             </div>
+
+              {/* A quiet, private image rather than anything institutional: the
+                  section is about a young person's safety, so the picture means
+                  "your space, not watched", not security iconography. */}
+              <div className="overflow-hidden rounded-card border-[5px] border-card shadow-card">
+                <Image
+                  src="/images/reflection-900.jpg"
+                  alt="Illustration of a young person writing privately in a journal by a window"
+                  width={900}
+                  height={900}
+                  loading="lazy"
+                  sizes="(min-width: 1024px) 16rem, 90vw"
+                  className="aspect-square w-full object-cover"
+                />
+              </div>
+            </div>
+
             <p className="mt-6 text-xs leading-relaxed text-muted-foreground">
               AuraCare does not currently offer accounts to children under 13.
             </p>

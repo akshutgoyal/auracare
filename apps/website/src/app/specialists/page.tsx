@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { AuraBlob, Badge, Button, Card, EmptyState, Reveal, SectionHeading } from "@auracare/ui";
 import { PageHero } from "@/components/page-hero";
@@ -51,6 +52,46 @@ export default async function SpecialistsPage() {
             <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{bookingNotice}</p>
           </div>
         </div>
+        </Reveal>
+      </section>
+
+      {/*
+        Why professional support is separate from peer support. Framed as a band
+        rather than a card grid so the page has one human moment before the
+        directory, which is otherwise entirely text and badges.
+      */}
+      <section className="aura-section pb-10">
+        <Reveal>
+          <div className="grid items-center gap-7 overflow-hidden rounded-card border border-border bg-card p-5 shadow-card sm:p-7 md:grid-cols-2 md:gap-10">
+            <div className="order-2 md:order-1">
+              <p className="aura-label-sm text-primary">Peer support, then professional care</p>
+              <h2 className="mt-2 font-display text-[1.4rem] font-semibold leading-tight tracking-tight text-foreground sm:text-[1.6rem]">
+                Sometimes a circle is enough. Sometimes you need more.
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                AuraCircles are for everyday pressure and being heard by people who understand.
+                Specialist sessions are for when you want a trained professional — a different
+                kind of help, offered by a different kind of person.
+              </p>
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                Specialist booking is part of AuraPlus. Profiles are only bookable once credentials
+                are verified; until then they are clearly labelled as demonstration profiles.
+              </p>
+            </div>
+            <div className="order-1 overflow-hidden rounded-card border-[5px] border-card shadow-card md:order-2">
+              <Image
+                src="/images/hero-circle.jpg"
+                alt="Illustration of young people sitting together and listening to one another"
+                width={1280}
+                height={1024}
+                loading="lazy"
+                /* Cropped tighter than the home hero so it reads as a different
+                   moment rather than a repeat of the same panel. */
+                sizes="(min-width: 768px) 24rem, 90vw"
+                className="aspect-[4/3] w-full object-cover object-[60%_45%]"
+              />
+            </div>
+          </div>
         </Reveal>
       </section>
 

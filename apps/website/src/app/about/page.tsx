@@ -53,12 +53,19 @@ const narratives = [
   },
 ];
 
+/**
+ * The founding team, in role order.
+ *
+ * `role` is the short designation people actually use, and `title` is the formal
+ * expansion. They are kept apart so the card can lead with the designation
+ * without the full title wrapping awkwardly on a narrow grid column.
+ */
 const team = [
-  { name: "Sneha", role: "Team AuraCare", initial: "S" },
-  { name: "Sakshi", role: "Team AuraCare", initial: "S" },
-  { name: "Sundram", role: "Team AuraCare", initial: "S" },
-  { name: "Nidhi", role: "Team AuraCare", initial: "N" },
-  { name: "Manroop", role: "Team AuraCare", initial: "M" },
+  { name: "Sneha", designation: "CEO", title: "Chief Executive Officer", initial: "S" },
+  { name: "Sakshi", designation: "CFO", title: "Chief Finance Officer", initial: "S" },
+  { name: "Manroop", designation: "CMO", title: "Chief Marketing Officer", initial: "M" },
+  { name: "Nidhi", designation: "COO", title: "Chief Operating Officer", initial: "N" },
+  { name: "Sundram", designation: "CRSO & HR", title: "Human Resources Lead", initial: "S" },
 ];
 
 const tones = [
@@ -189,7 +196,12 @@ export default function AboutPage() {
                   <p className="mt-4 font-display text-sm font-semibold text-foreground">
                     {person.name}
                   </p>
-                  <p className="mt-0.5 text-[11px] text-muted-foreground">{person.role}</p>
+                  <p className="mt-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-primary">
+                    {person.designation}
+                  </p>
+                  <p className="mt-0.5 text-[11px] leading-snug text-muted-foreground">
+                    {person.title}
+                  </p>
                 </div>
               </Reveal>
             ))}
