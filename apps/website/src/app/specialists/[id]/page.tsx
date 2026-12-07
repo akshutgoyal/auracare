@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Badge, Button } from "@auracare/ui";
+import { Badge } from "@auracare/ui";
 import { api } from "@/lib/api";
+import { BookingPanel } from "./booking-panel";
 import { ArrowLeft, CalendarClock, GraduationCap, Languages, ShieldAlert } from "lucide-react";
 
 export const dynamic = "force-dynamic";
@@ -132,28 +133,37 @@ export default async function SpecialistDetailPage({ params }: { params: Promise
               <CalendarClock className="h-4 w-4 text-primary" />
               Availability
             </h2>
-            <ul className="mt-4 space-y-2">
-              {specialist.availability.map((slot) => (
-                <li
-                  key={slot.id}
-                  className="flex items-center justify-between rounded-md bg-lavender-soft/60 px-4 py-2.5 text-sm"
-                >
-                  <span className="text-muted-foreground/80">
-                    {new Date(slot.startsAt).toLocaleString("en-IN", {
-                      weekday: "short",
-                      day: "numeric",
-                      month: "short",
-                      hour: "numeric",
-                      minute: "2-digit",
-                    })}
-                  </span>
-                  <span className="text-xs text-muted-foreground">{slot.mode}</span>
-                </li>
-              ))}
-              {specialist.availability.length === 0 && (
-                <li className="text-sm text-muted-foreground">No published availability right now.</li>
-              )}
-            </ul>
+            {/*
+              When booking is open the BookingPanel below owns slot selection, so the
+              list here would duplicate it. It is only shown as information when the
+              member cannot book yet.
+            */}
+            {!specialist.bookingsEnabled && (
+              <ul className="mt-4 space-y-2">
+                {specialist.availability.map((slot) => (
+                  <li
+                    key={slot.id}
+                    className="flex items-center justify-between rounded-md bg-lavender-soft/60 px-4 py-2.5 text-sm"
+                  >
+                    <span className="text-muted-foreground/80">
+                      {new Date(slot.startsAt).toLocaleString("en-IN", {
+                        weekday: "short",
+                        day: "numeric",
+                        month: "short",
+                        hour: "numeric",
+                        minute: "2-digit",
+                      })}
+                    </span>
+                    <span className="text-xs text-muted-foreground">{slot.mode}</span>
+                  </li>
+                ))}
+                {specialist.availability.length === 0 && (
+                  <li className="text-sm text-muted-foreground">
+                    No published availability right now.
+                  </li>
+                )}
+              </ul>
+            )}
 
             <div className="mt-5 border-t border-border pt-4">
               <p className="text-xs text-muted-foreground">Session fee</p>
@@ -164,16 +174,16 @@ export default async function SpecialistDetailPage({ params }: { params: Promise
               </p>
             </div>
 
-            <Button className="mt-5 w-full" disabled={!specialist.bookingsEnabled || specialist.isDemo}>
-              {specialist.isDemo
-                ? "Demonstration profile"
-                : specialist.bookingsEnabled
-                  ? "Request a session"
-                  : "Booking not open yet"}
-            </Button>
-            <p className="mt-3 text-center text-xs leading-5 text-muted-foreground">
-              Specialist booking access is included with AuraPlus once sessions open.
-            </p>
+            <div className="mt-5">
+              <BookingPanel
+                specialistId={specialist.id}
+                specialistName={specialist.displayName}
+                feeInr={specialist.sessionFeeInr}
+                isDemo={specialist.isDemo}
+                bookingsEnabled={specialist.bookingsEnabled}
+                availability={specialist.availability}
+              />
+            </div>
           </div>
         </aside>
       </div>

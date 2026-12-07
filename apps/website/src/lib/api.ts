@@ -405,6 +405,23 @@ export const api = {
       data: AppointmentSummary[];
     }>("/api/appointments/me", { token }),
 
+  /**
+   * Request a session.
+   *
+   * The server enforces the three real preconditions — verified specialist, AuraPlus
+   * membership, and an unbooked future slot — so the UI treats any failure as
+   * authoritative rather than trying to pre-validate them all.
+   */
+  bookAppointment: (
+    token: string,
+    input: { specialistId: string; availabilityId: string; notes?: string },
+  ) =>
+    apiRequest<{ success: true; data: AppointmentSummary }>("/api/appointments", {
+      method: "POST",
+      token,
+      body: input,
+    }),
+
   threads: (token: string) =>
     apiRequest<{ success: true; data: ThreadSummary[] }>("/api/threads", { token }),
 

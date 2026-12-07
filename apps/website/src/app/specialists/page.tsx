@@ -22,8 +22,7 @@ export default async function SpecialistsPage() {
 
   const specialists = data?.items ?? [];
   const bookingNotice =
-    data?.bookingNotice ??
-    "Specialist sessions are not yet open. Profiles are demonstration examples until credential-verified professionals are onboarded.";
+    data?.bookingNotice ?? "Booking status is unavailable right now. Please refresh shortly.";
   const bookingsEnabled = data?.bookingsEnabled ?? false;
 
   return (
@@ -47,7 +46,7 @@ export default async function SpecialistsPage() {
           <ShieldAlert className="mt-0.5 size-5 shrink-0 text-secondary-foreground" />
           <div>
             <p className="text-sm font-semibold text-foreground">
-              {bookingsEnabled ? "Booking is available" : "Appointments are not open yet"}
+              {bookingsEnabled ? "Booking is open" : "Appointments are not open yet"}
             </p>
             <p className="mt-1 text-sm leading-relaxed text-muted-foreground">{bookingNotice}</p>
           </div>
@@ -98,7 +97,9 @@ export default async function SpecialistsPage() {
       <section className="aura-section pb-16">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="aura-label-sm">Demonstration directory</p>
+            <p className="aura-label-sm">
+              {bookingsEnabled ? "Available for sessions" : "Directory"}
+            </p>
             <h2 className="mt-1 font-display text-2xl font-semibold text-foreground">
               Meet the professionals
             </h2>

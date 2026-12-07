@@ -16,8 +16,39 @@ import { seniorAdminOnly } from "./admin.helpers.js";
 
 export const specialistsRouter: Router = Router();
 
-const BOOKING_NOTE =
-  "Specialist sessions are not yet open. Profiles are demonstration examples, and real bookings unlock only after credential-verified professionals are onboarded.";
+/**
+ * Whether any verified, non-demo specialist currently has an open future slot.
+ *
+ * This replaces a literal `false` that was returned by two endpoints. The booking
+ * endpoint worked the whole time, so the flag was not describing reality — it just
+ * left the website's button permanently disabled. Deriving it means there is no
+ * separate switch to forget to flip.
+ */
+async function hasBookableSessions(): Promise<boolean> {
+  const slot = await prisma.specialistAvailability.findFirst({
+    where: {
+      isBooked: false,
+      startsAt: { gt: new Date() },
+      specialist: { status: "verified", isDemo: false },
+    },
+    select: { id: true },
+  });
+  return slot !== null;
+}
+
+/**
+ * The notice shown to members. "Open" and "coming soon" are genuinely different
+ * states, and the page previously claimed the latter unconditionally.
+ */
+function bookingMessage(enabled: boolean, hasVerified: boolean): string {
+  if (enabled) {
+    return "Booking is open. Sessions are included with AuraPlus, and you can message your specialist before and after the session.";
+  }
+  if (hasVerified) {
+    return "Our specialists are verified but have not published open times yet. Check back shortly.";
+  }
+  return "Specialist sessions are not open yet. Profiles shown here are demonstration examples until credential-verified professionals are onboarded.";
+}
 
 function publicSpecialist(s: {
   id: string;
@@ -67,7 +98,7 @@ specialistsRouter.get(
         : {}),
     };
 
-    const [total, rows] = await Promise.all([
+    const [total, rows, enabled, verifiedCount] = await Promise.all([
       prisma.specialist.count({ where }),
       prisma.specialist.findMany({
         where,
@@ -75,6 +106,8 @@ specialistsRouter.get(
         skip: (query.page - 1) * query.pageSize,
         take: query.pageSize,
       }),
+      hasBookableSessions(),
+      prisma.specialist.count({ where: { status: "verified", isDemo: false } }),
     ]);
 
     const now = new Date();
@@ -90,8 +123,8 @@ specialistsRouter.get(
 
     return ok(res, {
       ...paginated(withAvailability, total, query.page, query.pageSize),
-      bookingNotice: BOOKING_NOTE,
-      bookingsEnabled: false,
+      bookingNotice: bookingMessage(enabled, verifiedCount > 0),
+      bookingsEnabled: enabled,
     });
   }),
 );
@@ -328,6 +361,10 @@ specialistsRouter.get(
       throw notFound("That specialist profile is not available.");
     }
 
+    // The availability list below is already filtered to future slots, but that
+    // includes ones already booked by someone else.
+    const openSlots = specialist.availability.filter((a) => !a.isBooked).length;
+
     return ok(res, {
       ...publicSpecialist(specialist),
       bio: specialist.bio,
@@ -345,8 +382,20 @@ specialistsRouter.get(
         isBooked: a.isBooked,
         mode: a.mode,
       })),
-      bookingNotice: BOOKING_NOTE,
-      bookingsEnabled: false,
+      /*
+       * Per-specialist, not global: this profile is bookable only if it is a real
+       * verified specialist with an open slot. Demo profiles stay unbookable even
+       * while other verified specialists are taking bookings.
+       */
+      bookingNotice: specialist.isDemo
+        ? "This is a demonstration profile. It cannot be booked."
+        : specialist.status !== "verified"
+          ? "This specialist's credentials are still being reviewed, so booking is not open yet."
+          : openSlots > 0
+            ? "Booking is open. Sessions are included with AuraPlus."
+            : "This specialist has no open times published right now.",
+      bookingsEnabled:
+        !specialist.isDemo && specialist.status === "verified" && openSlots > 0,
     });
   }),
 );
