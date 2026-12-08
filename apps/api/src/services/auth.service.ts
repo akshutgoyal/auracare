@@ -126,33 +126,44 @@ export async function register(input: RegisterInput): Promise<AuthSession> {
   });
 
   /**
-   * Email is best-effort here on purpose.
+   * Both emails are best-effort, and independently so.
    *
    * The account is already committed at this point. Letting a delivery failure
    * propagate would return a 500 for a registration that actually succeeded,
    * and a retry would then be rejected as a duplicate email — the member would
    * have an account they cannot verify and no way to discover why.
    *
-   * The account is unusable until verified, and `/auth/resend-verification`
-   * exists to recover from exactly this, so the correct behaviour is to log
-   * loudly and complete the registration.
+   * The two sends are separate try blocks on purpose. They were previously
+   * nested, so a failure sending the member their own verification email also
+   * skipped the guardian consent email entirely — the one message that unblocks
+   * a minor's account. One provider hiccup then left both parties with nothing.
    */
   try {
     await mailer.sendEmailVerification(user.email, emailVerifyToken, input.displayName);
-    if (isMinor && input.guardianEmail) {
-      if (guardianConsentToken) {
-        await mailer.sendGuardianConsent(
-          input.guardianEmail,
-          input.displayName,
-          guardianConsentToken,
-        );
-      }
-    }
   } catch (err) {
     logger.error(
-      { err, userId: user.id },
+      { err, userId: user.id, configuredFrom: mailer.senderAddress() },
       "[auth] verification email failed; account created, member can request a resend",
     );
+  }
+
+  if (isMinor && input.guardianEmail && guardianConsentToken) {
+    try {
+      await mailer.sendGuardianConsent(
+        input.guardianEmail,
+        input.displayName,
+        guardianConsentToken,
+      );
+    } catch (err) {
+      /*
+       * The guardian token is already stored, so `/auth/resend-guardian-consent`
+       * recovers from this without the member losing their account.
+       */
+      logger.error(
+        { err, userId: user.id, configuredFrom: mailer.senderAddress() },
+        "[auth] guardian consent email failed at registration; member can request a resend",
+      );
+    }
   }
 
   await recordAudit({
@@ -465,10 +476,33 @@ export async function resendVerification(userId: string): Promise<void> {
 
   const token = randomToken(32);
   await prisma.user.update({
-    where: { id: userId },
+    where: { id: user.id },
     data: { emailVerifyToken: sha256(token), emailVerifyExpires: new Date(Date.now() + 24 * 60 * 60 * 1000) },
   });
-  await mailer.sendEmailVerification(user.email, token, user.profile?.displayName ?? "there");
+
+  /*
+   * A delivery failure is a 502, not a 500.
+   *
+   * The token is already stored, so the request partly succeeded; the member
+   * needs to know the email did not go out and to try again, rather than see a
+   * generic server error that reads like the whole request was malformed.
+   *
+   * Unlike forgot-password this endpoint is authenticated, so naming the cause
+   * cannot enumerate accounts — the caller already knows their own address.
+   */
+  try {
+    await mailer.sendEmailVerification(user.email, token, user.profile?.displayName ?? "there");
+  } catch (err) {
+    logger.error(
+      { err, userId, configuredFrom: mailer.senderAddress() },
+      "[auth] resend verification email failed",
+    );
+    throw new AppError(
+      502,
+      "EMAIL_DELIVERY_FAILED",
+      "We could not send the verification email just now. Please try again in a moment.",
+    );
+  }
 }
 
 export async function changePassword(userId: string, currentPassword: string, newPassword: string) {

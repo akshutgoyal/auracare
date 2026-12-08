@@ -162,6 +162,81 @@ describe("Authentication", () => {
     expect(original).toBeTruthy();
   });
 
+  it("still registers when both verification emails fail", async () => {
+    /*
+     * Register commits the account before sending mail, so a provider outage
+     * must not turn a successful signup into a 500 — a retry would then be
+     * rejected as a duplicate email and the member would be stuck.
+     */
+    const mailerModule = await import("../src/lib/mailer.js");
+    const verifySpy = vi
+      .spyOn(mailerModule.mailer, "sendEmailVerification")
+      .mockRejectedValue(new Error("provider down"));
+    const consentSpy = vi
+      .spyOn(mailerModule.mailer, "sendGuardianConsent")
+      .mockRejectedValue(new Error("provider down"));
+
+    // Age 14, so a guardian email is required and the consent path runs.
+    const res = await registerUser("mailfail-teen@test.dev", 14);
+
+    // The account exists and the caller is signed in despite no mail going out.
+    expect(res.status).toBe(201);
+    expect(res.body.data.user.guardianPending).toBe(true);
+
+    verifySpy.mockRestore();
+    consentSpy.mockRestore();
+  });
+
+  it("sends the guardian email even when the member's own email fails", async () => {
+    /*
+     * These two sends used to share one try block, so a failure on the member's
+     * verification email skipped the guardian consent email too — leaving a minor
+     * blocked with nobody able to approve them.
+     */
+    const mailerModule = await import("../src/lib/mailer.js");
+    const verifySpy = vi
+      .spyOn(mailerModule.mailer, "sendEmailVerification")
+      .mockRejectedValue(new Error("member address rejected"));
+    const consentSpy = vi
+      .spyOn(mailerModule.mailer, "sendGuardianConsent")
+      .mockResolvedValue(undefined);
+
+    const res = await registerUser("guardianstill-teen@test.dev", 15);
+
+    expect(res.status).toBe(201);
+    expect(consentSpy).toHaveBeenCalled();
+
+    verifySpy.mockRestore();
+    consentSpy.mockRestore();
+  });
+
+  it("reports resend-verification delivery failure as 502, not 500", async () => {
+    /*
+     * Authenticated, so naming the cause cannot enumerate accounts. A 500 here
+     * reads as a broken request rather than an outage, and gives the member no
+     * reason to retry.
+     */
+    const login = await request(app)
+      .post("/api/auth/login")
+      .send({ email: "adult1@test.dev", password: PASSWORD });
+    const token = login.body.data.tokens.accessToken;
+
+    const mailerModule = await import("../src/lib/mailer.js");
+    const spy = vi
+      .spyOn(mailerModule.mailer, "sendEmailVerification")
+      .mockRejectedValue(new Error("provider rejected the recipient"));
+
+    const res = await request(app)
+      .post("/api/auth/resend-verification")
+      .set("Authorization", `Bearer ${token}`)
+      .send({});
+
+    expect(res.status).toBe(502);
+    expect(res.body.error.code).toBe("EMAIL_DELIVERY_FAILED");
+
+    spy.mockRestore();
+  });
+
   it("logs in, rejects wrong passwords, and never leaks account existence", async () => {
     const ok = await request(app)
       .post("/api/auth/login")
