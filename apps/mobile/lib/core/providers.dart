@@ -86,6 +86,28 @@ final appointmentsProvider = FutureProvider<List<Appointment>>((ref) async {
   return ref.watch(apiClientProvider).appointments();
 });
 
+/// A single specialist profile, including the caller's free-session allowance.
+final specialistProvider = FutureProvider.family<SpecialistDetail, String>((
+  ref,
+  id,
+) async {
+  return ref.watch(apiClientProvider).specialist(id);
+});
+
+final threadsProvider = FutureProvider<List<ThreadSummary>>((ref) async {
+  return ref.watch(apiClientProvider).threads();
+});
+
+/// Messages for one conversation.
+///
+/// [after] is part of the key so a poll for new messages does not replace the
+/// cached history — the screen appends instead of refetching everything.
+final threadMessagesProvider = FutureProvider.family<List<ChatMessage>, String>(
+  (ref, threadId) async {
+    return ref.watch(apiClientProvider).threadMessages(threadId);
+  },
+);
+
 final notificationsProvider = FutureProvider<List<AppNotification>>((
   ref,
 ) async {
@@ -113,7 +135,6 @@ class AuthState {
   final String? error;
 
   bool get isSignedIn => user != null;
-  bool get isStaff => user?.role == 'moderator' || user?.role == 'super_admin';
 
   AuthState copyWith({
     AppUser? user,
@@ -260,6 +281,9 @@ class AuthController extends Notifier<AuthState> {
     ref.invalidate(postProvider);
     ref.invalidate(commentsProvider);
     ref.invalidate(communityFeedProvider);
+    ref.invalidate(specialistProvider);
+    ref.invalidate(threadsProvider);
+    ref.invalidate(threadMessagesProvider);
   }
 }
 

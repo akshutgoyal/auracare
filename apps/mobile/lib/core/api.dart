@@ -663,6 +663,91 @@ class ApiClient {
         .toList(growable: false);
   }
 
+  Future<SpecialistDetail> specialist(String id) async {
+    final map = await _send('GET', '/api/specialists/$id');
+    return SpecialistDetail.fromJson(map['data'] as Map<String, dynamic>);
+  }
+
+  Future<Appointment> bookAppointment({
+    required String specialistId,
+    required String availabilityId,
+    String? notes,
+  }) async {
+    final map = await _send(
+      'POST',
+      '/api/appointments',
+      body: {
+        'specialistId': specialistId,
+        'availabilityId': availabilityId,
+        if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
+      },
+    );
+    return Appointment.fromJson(map['data'] as Map<String, dynamic>);
+  }
+
+  Future<void> cancelAppointment(String id, {String? reason}) => _send(
+    'POST',
+    '/api/appointments/$id/cancel',
+    body: {if (reason != null && reason.isNotEmpty) 'reason': reason},
+  );
+
+  // ── Conversations ───────────────────────────────────────────
+
+  Future<List<ThreadSummary>> threads() async {
+    final map = await _send('GET', '/api/threads');
+    return (map['data'] as List<dynamic>)
+        .map((e) => ThreadSummary.fromJson(e as Map<String, dynamic>))
+        .toList(growable: false);
+  }
+
+  Future<ThreadSummary> openThread(String appointmentId) async {
+    final map = await _send(
+      'POST',
+      '/api/threads',
+      body: {'appointmentId': appointmentId},
+    );
+    return ThreadSummary.fromJson(map['data'] as Map<String, dynamic>);
+  }
+
+  /// Messages, optionally only those newer than [after].
+  ///
+  /// The cursor matters: the thread screen polls, and without it every poll would
+  /// resend the entire history.
+  Future<List<ChatMessage>> threadMessages(
+    String threadId, {
+    DateTime? after,
+  }) async {
+    final query = after == null
+        ? ''
+        : '?after=${Uri.encodeComponent(after.toUtc().toIso8601String())}';
+    final map = await _send('GET', '/api/threads/$threadId/messages$query');
+    return (map['data'] as List<dynamic>)
+        .map((e) => ChatMessage.fromJson(e as Map<String, dynamic>))
+        .toList(growable: false);
+  }
+
+  Future<ChatMessage> sendThreadMessage(String threadId, String body) async {
+    final map = await _send(
+      'POST',
+      '/api/threads/$threadId/messages',
+      body: {'body': body},
+    );
+    return ChatMessage.fromJson(map['data'] as Map<String, dynamic>);
+  }
+
+  Future<void> markThreadRead(String threadId) =>
+      _send('POST', '/api/threads/$threadId/read', body: const {});
+
+  /// Emails the guardian a read-only session link. Under-18 accounts only.
+  Future<String> requestGuardianAccess() async {
+    final map = await _send(
+      'POST',
+      '/api/guardian/access-link',
+      body: const {},
+    );
+    return (map['data'] as Map<String, dynamic>)['message'] as String;
+  }
+
   // ── Notifications ───────────────────────────────────────────
 
   Future<List<AppNotification>> notifications() async {
@@ -704,6 +789,11 @@ class AppUser {
 
   /// A minor is waiting for a guardian to approve the account.
   final bool guardianPending;
+
+  /// Under-18 accounts have a guardian on record and the visibility controls that
+  /// go with it. Derived from the band rather than a server flag so the UI does not
+  /// depend on a field an older client might not receive.
+  bool get isMinor => ageBand == 'teen_13_15' || ageBand == 'teen_16_17';
 
   factory AppUser.fromJson(Map<String, dynamic> json) => AppUser(
     id: json['id'] as String,
@@ -1247,6 +1337,12 @@ class Appointment {
     required this.mode,
     required this.startsAt,
     required this.isDemonstration,
+    this.meetingUrl,
+    this.threadId,
+    this.feeInr,
+    this.isFreeSession = false,
+    this.notes,
+    this.specialistId,
   });
 
   final String id;
@@ -1256,6 +1352,20 @@ class Appointment {
   final DateTime startsAt;
   final bool isDemonstration;
 
+  /// Where the session happens. Null until the specialist publishes it.
+  final String? meetingUrl;
+
+  /// Null until a conversation exists for this booking.
+  final String? threadId;
+
+  final int? feeInr;
+  final bool isFreeSession;
+  final String? notes;
+  final String? specialistId;
+
+  /// Sessions can only be joined and messaged once confirmed.
+  bool get isActive => status == 'confirmed' || status == 'completed';
+
   factory Appointment.fromJson(Map<String, dynamic> json) => Appointment(
     id: json['id'] as String,
     specialistName: json['specialistName'] as String? ?? '',
@@ -1263,6 +1373,163 @@ class Appointment {
     mode: json['mode'] as String? ?? 'video',
     startsAt: DateTime.parse(json['startsAt'] as String),
     isDemonstration: json['isDemonstration'] as bool? ?? false,
+    meetingUrl: json['meetingUrl'] as String?,
+    threadId: json['threadId'] as String?,
+    feeInr: json['feeInr'] as int?,
+    isFreeSession: json['isFreeSession'] as bool? ?? false,
+    notes: json['notes'] as String?,
+    specialistId: json['specialistId'] as String?,
+  );
+}
+
+class SpecialistDetail {
+  const SpecialistDetail({
+    required this.id,
+    required this.displayName,
+    required this.headline,
+    required this.bio,
+    required this.expertise,
+    required this.languages,
+    required this.isDemo,
+    required this.status,
+    required this.availability,
+    required this.bookingsEnabled,
+    required this.bookingNotice,
+    this.sessionFeeInr,
+    this.yearsExperience,
+    this.freeSessionsRemaining,
+  });
+
+  final String id;
+  final String displayName;
+  final String headline;
+  final String bio;
+  final List<String> expertise;
+  final List<String> languages;
+  final bool isDemo;
+  final String status;
+  final List<AvailabilitySlot> availability;
+  final bool bookingsEnabled;
+  final String bookingNotice;
+  final int? sessionFeeInr;
+  final int? yearsExperience;
+
+  /// The signed-in member's remaining free sessions. Null when anonymous.
+  final int? freeSessionsRemaining;
+
+  factory SpecialistDetail.fromJson(Map<String, dynamic> json) =>
+      SpecialistDetail(
+        id: json['id'] as String,
+        displayName: json['displayName'] as String,
+        headline: json['headline'] as String? ?? '',
+        bio: json['bio'] as String? ?? '',
+        expertise: (json['expertise'] as List<dynamic>? ?? const [])
+            .map((e) => e as String)
+            .toList(growable: false),
+        languages: (json['languages'] as List<dynamic>? ?? const [])
+            .map((e) => e as String)
+            .toList(growable: false),
+        isDemo: json['isDemo'] as bool? ?? false,
+        status: json['status'] as String? ?? 'demo',
+        availability: (json['availability'] as List<dynamic>? ?? const [])
+            .map((e) => AvailabilitySlot.fromJson(e as Map<String, dynamic>))
+            .toList(growable: false),
+        bookingsEnabled: json['bookingsEnabled'] as bool? ?? false,
+        bookingNotice: json['bookingNotice'] as String? ?? '',
+        sessionFeeInr: json['sessionFeeInr'] as int?,
+        yearsExperience: json['yearsExperience'] as int?,
+        freeSessionsRemaining: json['freeSessionsRemaining'] as int?,
+      );
+}
+
+class AvailabilitySlot {
+  const AvailabilitySlot({
+    required this.id,
+    required this.startsAt,
+    required this.isBooked,
+    required this.mode,
+  });
+
+  final String id;
+  final DateTime startsAt;
+  final bool isBooked;
+  final String mode;
+
+  factory AvailabilitySlot.fromJson(Map<String, dynamic> json) =>
+      AvailabilitySlot(
+        id: json['id'] as String,
+        startsAt: DateTime.parse(json['startsAt'] as String),
+        isBooked: json['isBooked'] as bool? ?? false,
+        mode: json['mode'] as String? ?? 'video',
+      );
+}
+
+class ThreadSummary {
+  const ThreadSummary({
+    required this.id,
+    required this.counterpartName,
+    required this.closed,
+    required this.closesAt,
+    required this.sessionAt,
+    this.lastMessageAt,
+    this.unread = 0,
+  });
+
+  final String id;
+  final String counterpartName;
+  final bool closed;
+  final DateTime closesAt;
+  final DateTime sessionAt;
+  final DateTime? lastMessageAt;
+  final int unread;
+
+  factory ThreadSummary.fromJson(Map<String, dynamic> json) => ThreadSummary(
+    id: json['id'] as String,
+    counterpartName: json['counterpartName'] as String? ?? 'Specialist',
+    closed: json['closed'] as bool? ?? false,
+    closesAt: DateTime.parse(json['closesAt'] as String),
+    sessionAt: DateTime.parse(json['sessionAt'] as String),
+    lastMessageAt: json['lastMessageAt'] == null
+        ? null
+        : DateTime.parse(json['lastMessageAt'] as String),
+    unread: json['unread'] as int? ?? 0,
+  );
+}
+
+class ChatMessage {
+  const ChatMessage({
+    required this.id,
+    required this.body,
+    required this.senderName,
+    required this.mine,
+    required this.createdAt,
+    this.pending = false,
+  });
+
+  final String id;
+  final String body;
+  final String senderName;
+  final bool mine;
+  final DateTime createdAt;
+
+  /// True for a message shown optimistically before the server confirmed it.
+  final bool pending;
+
+  ChatMessage copyWith({bool? pending}) => ChatMessage(
+    id: id,
+    body: body,
+    senderName: senderName,
+    mine: mine,
+    createdAt: createdAt,
+    pending: pending ?? this.pending,
+  );
+
+  factory ChatMessage.fromJson(Map<String, dynamic> json) => ChatMessage(
+    id: json['id'] as String,
+    body: json['body'] as String? ?? '',
+    senderName: json['senderName'] as String? ?? '',
+    mine: json['mine'] as bool? ?? false,
+    createdAt: DateTime.parse(json['createdAt'] as String),
   );
 }
 

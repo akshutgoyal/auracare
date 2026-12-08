@@ -702,7 +702,9 @@ model SpecialistAvailability {
   createdAt    DateTime    @default(now())
 
   specialist   Specialist    @relation(fields: [specialistId], references: [id], onDelete: Cascade)
-  appointment  Appointment?
+  // One-to-many: a slot is reused after a cancellation, so several appointments
+  // (one active plus cancelled history) can reference it over time.
+  appointments Appointment[]
 
   @@index([specialistId, startsAt])
   @@index([isBooked])
@@ -712,7 +714,9 @@ model Appointment {
   id             String            @id @default(uuid()) @db.Uuid
   specialistId   String            @db.Uuid
   userId         String            @db.Uuid
-  availabilityId String            @unique @db.Uuid
+  // Not unique: a cancelled booking keeps its row for history, so a slot can be
+  // booked again. Current occupancy is tracked by SpecialistAvailability.isBooked.
+  availabilityId String            @db.Uuid
   status         AppointmentStatus @default(requested)
   mode           SessionMode       @default(video)
   feeInr         Int?

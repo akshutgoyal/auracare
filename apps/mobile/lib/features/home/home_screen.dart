@@ -7,8 +7,10 @@ import '../../core/providers.dart';
 import '../../core/support_mode.dart';
 import '../../core/theme.dart';
 import '../../widgets/aura_widgets.dart';
+import '../appointments/appointments_screen.dart';
 import '../feed/feed_screen.dart';
 import '../post/post_screen.dart';
+import '../specialists/specialists_screen.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -270,6 +272,71 @@ class HomeScreen extends ConsumerWidget {
                 );
               },
               orElse: () => const SizedBox.shrink(),
+            ),
+            const SizedBox(height: AuraSpace.md),
+
+            /*
+             * Specialist support gets a permanent entry point rather than living
+             * only inside the profile tab. It is the paid feature members most
+             * often look for, and burying it three taps deep hid the free-session
+             * offer entirely.
+             */
+            AuraCard(
+              child: InkWell(
+                borderRadius: BorderRadius.circular(AuraRadius.md),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (_) => const SpecialistsScreen(),
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: const BoxDecoration(
+                        color: AuraColors.lavenderSoft,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.support_agent_rounded,
+                        size: 20,
+                        color: AuraColors.accentForeground,
+                      ),
+                    ),
+                    const SizedBox(width: AuraSpace.md),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Talk to a specialist', style: AuraText.h3),
+                          Text(
+                            'Your first sessions are free, and you can message '
+                            'before and after.',
+                            style: AuraText.tiny,
+                          ),
+                        ],
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => const AppointmentsScreen(),
+                        ),
+                      ),
+                      child: const Text(
+                        'My sessions',
+                        style: TextStyle(
+                          fontFamily: 'Manrope',
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: AuraColors.accentForeground,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
             const SizedBox(height: AuraSpace.xl),
 

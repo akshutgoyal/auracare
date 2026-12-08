@@ -115,6 +115,8 @@ beforeAll(async () => {
   await createActor("freemember", "user");
   await createActor("paidmember", "user");
   await createActor("teenguardian", "user", true);
+  await createActor("cancelmember", "user");
+  await createActor("completemember", "user");
   await createActor("docs", "specialist");
 });
 
@@ -175,6 +177,82 @@ describe("free first sessions", () => {
       .send({ specialistId, availabilityId: slot.id })
       .expect(403);
     expect(denied.body.error.message).toMatch(/free sessions/i);
+  });
+
+  it("releases the slot and the allowance when a booking is cancelled", async () => {
+    const token = await signIn("cancelmember");
+    const specialistId = actors["docs"]!.specialistId;
+    const slot = await addSlot("docs");
+
+    const booked = await request(app)
+      .post("/api/appointments")
+      .set("Authorization", `Bearer ${token}`)
+      .send({ specialistId, availabilityId: slot.id })
+      .expect(201);
+    expect(booked.body.data.isFreeSession).toBe(true);
+
+    const used = await request(app)
+      .get(`/api/specialists/${specialistId}`)
+      .set("Authorization", `Bearer ${token}`)
+      .expect(200);
+    expect(used.body.data.freeSessionsRemaining).toBe(2);
+
+    await request(app)
+      .post(`/api/appointments/${booked.body.data.id}/cancel`)
+      .set("Authorization", `Bearer ${token}`)
+      .send({ reason: "changed my mind" })
+      .expect(200);
+
+    /*
+     * Regression: availabilityId used to be UNIQUE on Appointment, so cancelling
+     * cleared isBooked but left the row attached to the slot. The slot showed as
+     * available and every attempt to book it failed with a conflict.
+     */
+    const rebooked = await request(app)
+      .post("/api/appointments")
+      .set("Authorization", `Bearer ${token}`)
+      .send({ specialistId, availabilityId: slot.id })
+      .expect(201);
+    expect(rebooked.body.data.status).toBe("requested");
+
+    const restored = await request(app)
+      .get(`/api/specialists/${specialistId}`)
+      .set("Authorization", `Bearer ${token}`)
+      .expect(200);
+    expect(restored.body.data.freeSessionsRemaining).toBe(2);
+  });
+
+  it("frees the slot once a session is completed", async () => {
+    const memberToken = await signIn("completemember");
+    const specialistToken = await signIn("docs");
+    const specialistId = actors["docs"]!.specialistId;
+    const slot = await addSlot("docs");
+
+    const booked = await request(app)
+      .post("/api/appointments")
+      .set("Authorization", `Bearer ${memberToken}`)
+      .send({ specialistId, availabilityId: slot.id })
+      .expect(201);
+
+    await request(app)
+      .post(`/api/appointments/${booked.body.data.id}/confirm`)
+      .set("Authorization", `Bearer ${specialistToken}`)
+      .send({})
+      .expect(200);
+
+    await request(app)
+      .post(`/api/appointments/${booked.body.data.id}/complete`)
+      .set("Authorization", `Bearer ${specialistToken}`)
+      .send({})
+      .expect(200);
+
+    // The slot must not remain permanently blocked by a session that is over.
+    const reopened = await addSlot("docs");
+    const other = await request(app)
+      .post("/api/appointments")
+      .set("Authorization", `Bearer ${memberToken}`)
+      .send({ specialistId, availabilityId: reopened.id });
+    expect(other.status).toBe(201);
   });
 
   it("allows further bookings once AuraPlus is active", async () => {

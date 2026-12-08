@@ -348,15 +348,27 @@ appointmentsRouter.post(
     if (appointment.specialist.userId !== req.user!.id && req.user!.role !== "super_admin") {
       throw forbidden("You can only manage your own appointments.");
     }
-    const updated = await prisma.appointment.update({
-      where: { id: appointment.id },
-      data: { status: "completed" },
-      include: {
-        specialist: { select: { displayName: true, isDemo: true } },
-        user: { include: { profile: true } },
-        availability: true,
-        thread: { select: { id: true } },
-      },
+    const updated = await prisma.$transaction(async (tx) => {
+      /*
+       * A completed session releases its slot: the time has passed, and leaving
+       * isBooked true would keep it listed as unbookable forever. The appointment
+       * row keeps pointing at the slot for history now that the relation is
+       * one-to-many.
+       */
+      await tx.specialistAvailability.update({
+        where: { id: appointment.availabilityId },
+        data: { isBooked: false },
+      });
+      return tx.appointment.update({
+        where: { id: appointment.id },
+        data: { status: "completed" },
+        include: {
+          specialist: { select: { displayName: true, isDemo: true } },
+          user: { include: { profile: true } },
+          availability: true,
+          thread: { select: { id: true } },
+        },
+      });
     });
     /**
      * Completion starts the follow-up window rather than ending access.

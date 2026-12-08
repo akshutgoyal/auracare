@@ -9,6 +9,7 @@ import '../../core/providers.dart';
 import '../../core/support_mode.dart';
 import '../../core/theme.dart';
 import '../../widgets/aura_widgets.dart';
+import '../appointments/appointments_screen.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -429,10 +430,10 @@ class ProfileScreen extends ConsumerWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const AuraSectionTitle(title: 'Your appointments'),
+                  const AuraSectionTitle(title: 'Your sessions'),
                   const SizedBox(height: AuraSpace.sm),
-                  if (appointments.value?.isNotEmpty ?? false)
-                    for (final appointment in appointments.value!)
+                  if (appointments.value?.isNotEmpty ?? false) ...[
+                    for (final appointment in appointments.value!.take(3))
                       Padding(
                         padding: const EdgeInsets.only(bottom: AuraSpace.sm),
                         child: Row(
@@ -449,8 +450,8 @@ class ProfileScreen extends ConsumerWidget {
                                     ),
                                   ),
                                   Text(
-                                    DateFormat('d MMM · HH:mm')
-                                        .format(appointment.startsAt),
+                                    DateFormat('d MMM · h:mm a')
+                                        .format(appointment.startsAt.toLocal()),
                                     style: AuraText.tiny,
                                   ),
                                 ],
@@ -462,9 +463,29 @@ class ProfileScreen extends ConsumerWidget {
                             ),
                           ],
                         ),
-                      )
-                  else
-                    Text('No appointments booked.', style: AuraText.small),
+                      ),
+                    const SizedBox(height: AuraSpace.xs),
+                  ] else
+                    Text(
+                      'No sessions booked. Your first sessions are free.',
+                      style: AuraText.small,
+                    ),
+                  const SizedBox(height: AuraSpace.sm),
+                  /*
+                   * The rows above are a summary. Everything actionable — join the
+                   * call, message the specialist, book another — lives on the
+                   * sessions screen, because a profile card cannot carry it.
+                   */
+                  AuraButton(
+                    label: 'Open sessions',
+                    icon: Icons.calendar_month_outlined,
+                    variant: AuraButtonVariant.secondary,
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const AppointmentsScreen(),
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -519,6 +540,27 @@ class ProfileScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: AuraSpace.sm),
                   Text(kEmergencyDisclaimer, style: AuraText.tiny),
+                  if (user?.isMinor ?? false) ...[
+                    const SizedBox(height: AuraSpace.md),
+                    const Divider(height: 1),
+                    const SizedBox(height: AuraSpace.md),
+                    Text(
+                      'Guardian access',
+                      style: AuraText.small.copyWith(
+                        color: AuraColors.foreground,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: AuraSpace.xs),
+                    Text(
+                      'Your guardian can be emailed a private link showing which '
+                      'sessions you have booked. They cannot read your journal or '
+                      'your messages.',
+                      style: AuraText.tiny,
+                    ),
+                    const SizedBox(height: AuraSpace.sm),
+                    const _GuardianAccessButton(),
+                  ],
                 ],
               ),
             ),
@@ -538,6 +580,49 @@ class ProfileScreen extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Emails the guardian a read-only session link.
+///
+/// Deliberately a button rather than something automatic: the member decides when
+/// a guardian is given visibility, and the response says plainly what was shared.
+class _GuardianAccessButton extends ConsumerStatefulWidget {
+  const _GuardianAccessButton();
+
+  @override
+  ConsumerState<_GuardianAccessButton> createState() =>
+      _GuardianAccessButtonState();
+}
+
+class _GuardianAccessButtonState extends ConsumerState<_GuardianAccessButton> {
+  bool _busy = false;
+
+  Future<void> _send() async {
+    setState(() => _busy = true);
+    try {
+      final message = await ref.read(apiClientProvider).requestGuardianAccess();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(message)));
+    } on ApiException catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.message)));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AuraButton(
+      label: 'Email my guardian a link',
+      icon: Icons.mail_outline_rounded,
+      variant: AuraButtonVariant.secondary,
+      isLoading: _busy,
+      onPressed: _send,
     );
   }
 }
