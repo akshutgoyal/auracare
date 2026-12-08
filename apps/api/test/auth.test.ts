@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { describe, it, expect, beforeAll, afterAll, vi } from "vitest";
 import request from "supertest";
 import type { Express } from "express";
 
@@ -130,6 +130,36 @@ describe("Authentication", () => {
       acceptedPrivacy: true,
     });
     expect(weak.status).toBe(400);
+  });
+
+  it("answers forgot-password identically when delivery fails", async () => {
+    /*
+     * Regression for an account-enumeration leak.
+     *
+     * The reset endpoint promises the same response whether or not an address is
+     * registered. When the mailer threw, a real account produced a 500 while an
+     * unknown one produced the generic 200 — a working oracle for discovering who
+     * has an account. Delivery failures are now logged and swallowed.
+     */
+    const mailerModule = await import("../src/lib/mailer.js");
+    const original = mailerModule.mailer.sendPasswordReset.bind(mailerModule.mailer);
+    const spy = vi
+      .spyOn(mailerModule.mailer, "sendPasswordReset")
+      .mockRejectedValue(new Error("provider rejected the recipient"));
+
+    const realAccount = await request(app)
+      .post("/api/auth/forgot-password")
+      .send({ email: "adult1@test.dev" });
+    const unknownAccount = await request(app)
+      .post("/api/auth/forgot-password")
+      .send({ email: "nobody@test.dev" });
+
+    expect(realAccount.status).toBe(200);
+    expect(unknownAccount.status).toBe(200);
+    expect(realAccount.body.data.message).toBe(unknownAccount.body.data.message);
+
+    spy.mockRestore();
+    expect(original).toBeTruthy();
   });
 
   it("logs in, rejects wrong passwords, and never leaks account existence", async () => {

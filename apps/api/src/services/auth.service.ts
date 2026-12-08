@@ -384,7 +384,29 @@ export async function requestPasswordReset(email: string): Promise<void> {
       expiresAt: new Date(Date.now() + 60 * 60 * 1000),
     },
   });
-  await mailer.sendPasswordReset(user.email, token, user.profile?.displayName ?? "there");
+
+  try {
+    await mailer.sendPasswordReset(user.email, token, user.profile?.displayName ?? "there");
+  } catch (error) {
+    /*
+     * A failed send must not change the response.
+     *
+     * This endpoint deliberately answers identically whether or not the account
+     * exists, so an attacker cannot use it to discover who has an AuraCare
+     * account. Letting a delivery failure surface as 500 or 502 breaks that
+     * guarantee outright: an unknown address returns the generic success and a
+     * real one returns an error, which is a working account oracle on a platform
+     * that holds mental-health accounts for minors.
+     *
+     * The token is already persisted, so the link is valid if the message does
+     * eventually arrive. The failure is logged for operators and swallowed for
+     * the caller.
+     */
+    logger.error(
+      { err: error, configuredFrom: mailer.senderAddress() },
+      "[auth] password reset email failed to send",
+    );
+  }
 }
 
 export async function resetPassword(token: string, newPassword: string): Promise<void> {

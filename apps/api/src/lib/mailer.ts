@@ -116,6 +116,17 @@ function para(text: string): string {
 }
 
 export const mailer = {
+  /**
+   * The configured sending address.
+   *
+   * Exposed so a failed delivery can log which sender was attempted — the shared
+   * onboarding@resend.dev sender accepts only the Resend account owner and 403s
+   * everyone else, which is otherwise indistinguishable from an outage.
+   */
+  senderAddress(): string {
+    return fromAddress();
+  },
+
   async sendEmailVerification(to: string, token: string, displayName: string) {
     const link = `${webOrigin()}/verify-email?token=${encodeURIComponent(token)}`;
     await deliver({
