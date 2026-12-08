@@ -7,6 +7,7 @@ import { asyncHandler } from "../middleware/error.js";
 import { ok, created, paginated } from "../lib/http.js";
 import { badRequest, conflict, forbidden, notFound } from "../lib/errors.js";
 import { recordAudit } from "../lib/auditLog.js";
+import { env } from "../config/env.js";
 
 export const appointmentsRouter: Router = Router();
 
@@ -30,6 +31,7 @@ function serialize(a: {
   mode: string;
   feeInr: number | null;
   paymentStatus: string;
+  isFreeSession: boolean;
   notes: string | null;
   meetingUrl: string | null;
   createdAt: Date;
@@ -51,6 +53,7 @@ function serialize(a: {
     mode: a.mode,
     feeInr: a.feeInr,
     paymentStatus: a.paymentStatus,
+    isFreeSession: a.isFreeSession,
     notes: a.notes,
     /**
      * Only exposed once the specialist has published it. Both parties need this
@@ -132,9 +135,31 @@ appointmentsRouter.post(
       );
     }
 
-    const membership = await prisma.membership.findUnique({ where: { userId: req.user!.id } });
-    if (!membership || membership.tier !== "plus") {
-      throw forbidden("Specialist booking access is an AuraPlus feature.");
+    /*
+     * Free allowance first.
+     *
+     * The first few sessions are free to attract members, and that promise would be
+     * empty if they also had to buy AuraPlus to claim it. The allowance is counted
+     * from bookings that actually consumed a free slot, not from a mutable counter,
+     * so cancelling and rebooking cannot inflate it.
+     */
+    const freeUsed = await prisma.appointment.count({
+      where: {
+        userId: req.user!.id,
+        isFreeSession: true,
+        status: { notIn: ["cancelled_by_user", "cancelled_by_specialist"] },
+      },
+    });
+    const allowanceLeft = Math.max(0, env.FREE_SESSIONS_PER_MEMBER - freeUsed);
+    const isFreeSession = allowanceLeft > 0;
+
+    if (!isFreeSession) {
+      const membership = await prisma.membership.findUnique({ where: { userId: req.user!.id } });
+      if (!membership || membership.tier !== "plus") {
+        throw forbidden(
+          `You have used your ${env.FREE_SESSIONS_PER_MEMBER} free sessions. AuraPlus is required to book further sessions.`,
+        );
+      }
     }
 
     const slot = await prisma.specialistAvailability.findUnique({ where: { id: availabilityId } });
@@ -157,8 +182,12 @@ appointmentsRouter.post(
           availabilityId: slot.id,
           status: "requested",
           mode: slot.mode,
-          feeInr: specialist.sessionFeeInr,
-          paymentStatus: "pending",
+          // A free session carries no fee, so it is not left sitting as "pending"
+          // payment forever — that state means something is owed.
+          feeInr: isFreeSession ? 0 : specialist.sessionFeeInr,
+          paymentStatus: isFreeSession ? "not_required" : "pending",
+          isFreeSession,
+          freeSessionIndex: isFreeSession ? freeUsed + 1 : null,
           notes,
         },
         include: {

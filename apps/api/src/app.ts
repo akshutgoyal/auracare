@@ -29,6 +29,7 @@ import { adminRouter } from "./routes/admin.routes.js";
 import { contentRouter } from "./routes/content.routes.js";
 import { uploadsRouter } from "./routes/uploads.routes.js";
 import { threadsRouter } from "./routes/threads.routes.js";
+import { guardianRouter } from "./routes/guardian.routes.js";
 
 export function createApp() {
   const app = express();
@@ -174,6 +175,7 @@ export function createApp() {
   app.use("/api/content", contentRouter);
   app.use("/api/uploads", uploadsRouter);
   app.use("/api/threads", threadsRouter);
+  app.use("/api/guardian", guardianRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

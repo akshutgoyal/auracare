@@ -12,6 +12,13 @@ const envSchema = z.object({
    */
   EXTRA_CORS_ORIGINS: z.string().optional(),
   API_BASE_URL: z.string().default("http://localhost:4000"),
+  /**
+   * How many specialist sessions a member gets free before any fee applies.
+   *
+   * Configurable rather than hardcoded because it is a commercial decision, not a
+   * technical one. Set to 0 to require payment on the first session.
+   */
+  FREE_SESSIONS_PER_MEMBER: z.coerce.number().int().min(0).max(50).default(3),
 
   JWT_ACCESS_SECRET: z.string().min(32, "JWT_ACCESS_SECRET must be at least 32 characters"),
   JWT_REFRESH_SECRET: z.string().min(32, "JWT_REFRESH_SECRET must be at least 32 characters"),

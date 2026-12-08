@@ -256,6 +256,22 @@ model UserProfile {
    */
   guardianConsentToken String?
   guardianConsentExpires DateTime?
+  /**
+   * Persistent, hashed token giving the guardian read-only visibility of their
+   * child's *sessions* — who, when, and whether it happened.
+   *
+   * Deliberately separate from `guardianConsentToken`, which is single-use and
+   * cleared on consent: a guardian needs to check in repeatedly, and re-mailing a
+   * consent link to do so would be confusing and would imply they had to consent
+   * again.
+   *
+   * Scope is session metadata only. Chat content and journals are never exposed
+   * through this token; a guardian can see that a conversation exists, not what
+   * was said.
+   */
+  guardianAccessToken String?
+  guardianAccessExpires DateTime?
+  guardianAccessLastSeenAt DateTime?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
@@ -711,6 +727,15 @@ model Appointment {
    */
   meetingUrl     String?
   meetingUrlSetAt DateTime?
+  /**
+   * Whether this booking consumed part of the member's free-session allowance.
+   *
+   * Stored rather than derived from a counter so the count is auditable: a member
+   * can see exactly which sessions were free, and a dispute cannot be settled by
+   * a mutable running total.
+   */
+  isFreeSession  Boolean           @default(false)
+  freeSessionIndex Int?
   cancelledAt    DateTime?
   cancellationReason String?
   createdAt      DateTime          @default(now())

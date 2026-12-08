@@ -354,7 +354,7 @@ export const api = {
       };
     }>("/api/specialists", { token }),
 
-  specialist: (id: string) =>
+  specialist: (id: string, token?: string | null) =>
     apiRequest<{
       success: true;
       data: {
@@ -384,8 +384,10 @@ export const api = {
         }[];
         bookingNotice: string;
         bookingsEnabled: boolean;
+        /** Null for anonymous visitors; drives the free-session pricing copy. */
+        freeSessionsRemaining: number | null;
       };
-    }>(`/api/specialists/${id}`),
+    }>(`/api/specialists/${id}`, token ? { token } : {}),
 
   contact: (body: unknown) =>
     apiRequest<{ success: true; data: { id: string; message: string } }>("/api/content/contact", {
@@ -420,6 +422,39 @@ export const api = {
       method: "POST",
       token,
       body: input,
+    }),
+
+  /**
+   * Guardian session visibility.
+   *
+   * Unauthenticated: the guardian has no AuraCare account and the token in the URL
+   * is what authorises the read.
+   */
+  guardianSessions: (token: string) =>
+    apiRequest<{
+      success: true;
+      data: {
+        memberName: string;
+        ageBand: string;
+        consentRecorded: boolean;
+        disclosure: string;
+        sessions: {
+          id: string;
+          status: string;
+          mode: string;
+          feeInr: number | null;
+          isFreeSession: boolean;
+          startsAt: string;
+          specialistName: string;
+          hasConversation: boolean;
+        }[];
+      };
+    }>(`/api/guardian/sessions?token=${encodeURIComponent(token)}`),
+
+  requestGuardianAccess: (token: string) =>
+    apiRequest<{ success: true; data: { message: string } }>("/api/guardian/access-link", {
+      method: "POST",
+      token,
     }),
 
   threads: (token: string) =>

@@ -12,6 +12,7 @@ import { asyncHandler } from "../middleware/error.js";
 import { ok, created, paginated } from "../lib/http.js";
 import { badRequest, forbidden, notFound } from "../lib/errors.js";
 import { recordAudit } from "../lib/auditLog.js";
+import { env } from "../config/env.js";
 import { seniorAdminOnly } from "./admin.helpers.js";
 
 export const specialistsRouter: Router = Router();
@@ -387,6 +388,24 @@ specialistsRouter.get(
        * verified specialist with an open slot. Demo profiles stay unbookable even
        * while other verified specialists are taking bookings.
        */
+      /*
+       * The member's remaining free allowance, so the profile can show the real
+       * price before the member commits. Null for anonymous visitors, who have no
+       * allowance yet.
+       */
+      freeSessionsRemaining: req.user
+        ? Math.max(
+            0,
+            env.FREE_SESSIONS_PER_MEMBER -
+              (await prisma.appointment.count({
+                where: {
+                  userId: req.user.id,
+                  isFreeSession: true,
+                  status: { notIn: ["cancelled_by_user", "cancelled_by_specialist"] },
+                },
+              })),
+          )
+        : null,
       bookingNotice: specialist.isDemo
         ? "This is a demonstration profile. It cannot be booked."
         : specialist.status !== "verified"

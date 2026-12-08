@@ -615,3 +615,52 @@ export async function resendGuardianConsent(userId: string): Promise<void> {
     );
   }
 }
+
+/**
+ * Issue a guardian's read-only session-visibility link.
+ *
+ * Kept separate from `resendGuardianConsent` because the two credentials do
+ * different things and have different lifetimes: consent is single-use and proves
+ * approval, while this link is recurring and only lets a guardian see whether
+ * sessions happened. Reusing one token for both would mean a guardian had to
+ * re-consent every time they wanted to check a schedule.
+ *
+ * The token is stored hashed and returned to nobody — it goes out by email only.
+ */
+export async function issueGuardianAccessLink(profileId: string): Promise<void> {
+  const profile = await prisma.userProfile.findUnique({
+    where: { id: profileId },
+    select: { id: true, displayName: true, guardianEmail: true, isMinor: true },
+  });
+  if (!profile) throw badRequest("No profile found for this account.");
+  if (!profile.isMinor || !profile.guardianEmail) {
+    throw badRequest("Guardian access applies only to members under 18.");
+  }
+
+  const token = randomToken(32);
+  await prisma.userProfile.update({
+    where: { id: profile.id },
+    data: {
+      guardianAccessToken: sha256(token),
+      guardianAccessExpires: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000),
+    },
+  });
+
+  /*
+   * A delivery failure must not become a 500.
+   *
+   * The token is already stored, so the request partly succeeded; the caller needs
+   * to know the email did not go out. Providers also reject some recipient domains
+   * outright (Resend refuses example.com), which is a caller-fixable condition.
+   */
+  try {
+    await mailer.sendGuardianAccess(profile.guardianEmail, profile.displayName, token);
+  } catch (err) {
+    logger.error({ err, profileId }, "[guardian] access link email failed to send");
+    throw new AppError(
+      502,
+      "EMAIL_DELIVERY_FAILED",
+      "We couldn't email the guardian link. Check the guardian address on your account, or contact us.",
+    );
+  }
+}

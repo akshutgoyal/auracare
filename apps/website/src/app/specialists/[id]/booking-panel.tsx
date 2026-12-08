@@ -3,7 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { Alert, Badge, Button } from "@auracare/ui";
 import { CalendarClock, Check } from "lucide-react";
 import { api, ApiClientError } from "@/lib/api";
@@ -41,6 +41,19 @@ export function BookingPanel({
   const [notes, setNotes] = React.useState("");
   const [error, setError] = React.useState<string | null>(null);
   const [booked, setBooked] = React.useState(false);
+
+  /*
+   * The profile page is server-rendered and its API call carries no token, so the
+   * free allowance has to be fetched here with the member's own session. Without
+   * this the panel showed the list fee to someone whose session would be free.
+   */
+  const allowance = useQuery({
+    queryKey: ["free-allowance", specialistId],
+    queryFn: () => api.specialist(specialistId, token),
+    enabled: Boolean(token),
+    staleTime: 30_000,
+  });
+  const freeSessionsRemaining = allowance.data?.data.freeSessionsRemaining ?? 0;
 
   const book = useMutation({
     mutationFn: () =>
@@ -121,6 +134,28 @@ export function BookingPanel({
 
   return (
     <div className="space-y-4">
+      {/*
+        Pricing lives here rather than in the server-rendered aside: only this
+        component knows the member's remaining allowance, and a list price shown
+        next to "this one is free" reads as a contradiction.
+      */}
+      <div className="border-t border-border pt-4">
+        <p className="text-xs text-muted-foreground">Session fee</p>
+        {freeSessionsRemaining > 0 ? (
+          <p className="text-lg font-semibold text-foreground">
+            Free
+            <span className="ml-2 text-xs font-normal text-muted-foreground">
+              then{" "}
+              {feeInr !== null ? `₹${feeInr.toLocaleString("en-IN")}` : "fee not published"}
+            </span>
+          </p>
+        ) : (
+          <p className="text-lg font-semibold text-foreground">
+            {feeInr !== null ? `₹${feeInr.toLocaleString("en-IN")}` : "Not published"}
+          </p>
+        )}
+      </div>
+
       <div>
         <p className="aura-label-sm">Choose a time</p>
         <div className="mt-2 space-y-1.5">
@@ -184,13 +219,20 @@ export function BookingPanel({
         onClick={() => book.mutate()}
       >
         {selected
-          ? `Request session${feeInr !== null ? ` · ₹${feeInr.toLocaleString("en-IN")}` : ""}`
-          : "Select a time to continue"}
+          ? freeSessionsRemaining > 0
+            ? `Book free session · ${freeSessionsRemaining} left`
+            : `Request session${feeInr !== null ? ` · ₹${feeInr.toLocaleString("en-IN")}` : ""}`
+          : freeSessionsRemaining > 0
+            ? "Select a time — this one is free"
+            : "Select a time to continue"}
       </Button>
 
       <p className="text-center text-xs leading-5 text-muted-foreground">
-        Sessions are included with AuraPlus. You can message{" "}
-        {specialistName.split(" ").slice(-1)[0]} before and after, and cancel free of charge.
+        {freeSessionsRemaining > 0
+          ? `Your first ${freeSessionsRemaining === 1 ? "session is" : `${freeSessionsRemaining} sessions are`} free — no membership needed. After that, sessions are included with AuraPlus.`
+          : "Sessions are included with AuraPlus."}{" "}
+        You can message {specialistName.split(" ").slice(-1)[0]} before and after, and cancel free
+        of charge.
       </p>
 
       {user && user.ageBand && user.ageBand !== "adult" && (

@@ -503,7 +503,12 @@ describe("Specialists and appointments", () => {
     expect(res.body.error.message).toMatch(/demonstration/i);
   });
 
-  it("requires AuraPlus for specialist booking", async () => {
+  it("allows a free first session without AuraPlus", async () => {
+    /*
+     * AuraPlus is no longer required to book at all: the first few sessions are
+     * free to attract members, and gating them behind a paid tier would make that
+     * promise meaningless. The allowance, not the membership, is what runs out.
+     */
     const slot = await prisma.specialistAvailability.create({
       data: {
         specialistId: ids["specialistProfile"]!,
@@ -514,11 +519,16 @@ describe("Specialists and appointments", () => {
     const freeUser = await prisma.user.findUniqueOrThrow({ where: { email: "mod@privacy.dev" } });
     await prisma.membership.update({ where: { userId: freeUser.id }, data: { tier: "free" } });
     const token = await signIn("mod@privacy.dev");
+
     const res = await request(app)
       .post("/api/appointments")
       .set("Authorization", `Bearer ${token}`)
       .send({ specialistId: ids["specialistProfile"], availabilityId: slot.id });
-    expect(res.status).toBe(403);
+
+    expect(res.status).toBe(201);
+    expect(res.body.data.isFreeSession).toBe(true);
+    expect(res.body.data.feeInr).toBe(0);
+
     await prisma.membership.update({ where: { userId: freeUser.id }, data: { tier: "plus" } });
   });
 

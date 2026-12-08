@@ -155,17 +155,50 @@ export const mailer = {
     await deliver({
       to,
       subject: `Guardian consent for ${displayName}'s AuraCare account`,
-      text: `Hello,\n\n${displayName} has asked to join AuraCare, a peer-support platform for young people.\n\nWe ask guardians to review and approve accounts for members under 18. AuraCare provides moderated, age-restricted communities, private reflection tools, and no direct messaging between members.\n\nReview and provide consent:\n${link}\n\nIf you have questions, please use our website contact form.\n\n— AuraCare`,
+      text: `Hello,\n\n${displayName} has asked to join AuraCare, a peer-support platform for young people.\n\nWe ask guardians to review and approve accounts for members under 18. AuraCare provides moderated, age-restricted communities and private reflection tools. There is no open messaging: a member can only talk to a credential-verified specialist, inside a booked session, and our safeguarding team can read those conversations.\n\nReview and provide consent:\n${link}\n\nOnce you have consented, we will email you a separate link that lets you see which specialist sessions have been booked. You will not be able to read the conversations or the journal.\n\nIf you have questions, please use our website contact form.\n\n— AuraCare`,
       html: layout(
         heading("Guardian consent needed") +
           para(
             `${displayName} has asked to join AuraCare, a peer-support platform for young people.`,
           ) +
           para(
-            "We ask guardians to review and approve accounts for members under 18. AuraCare provides moderated, age-restricted communities, private reflection tools, and no direct messaging between members.",
+            "We ask guardians to review and approve accounts for members under 18. AuraCare provides moderated, age-restricted communities and private reflection tools. There is no open messaging: a member can only talk to a credential-verified specialist, inside a booked session, and our safeguarding team can read those conversations.",
           ) +
           `<p style="margin:0 0 24px">${button(link, "Review and give consent")}</p>` +
+          para(
+            "Once you have consented, we will email you a separate link that lets you see which specialist sessions have been booked. You will not be able to read the conversations or the journal.",
+          ) +
           para("If you have questions, please use our website contact form."),
+      ),
+    });
+  },
+
+  /**
+   * Recurring, read-only session visibility for a guardian.
+   *
+   * States the boundary in the email itself, not only on the page behind the link:
+   * a guardian should know before clicking that this does not let them read
+   * messages or journals.
+   */
+  async sendGuardianAccess(to: string, displayName: string, token: string) {
+    const link = `${webOrigin()}/guardian?token=${encodeURIComponent(token)}`;
+    await deliver({
+      to,
+      subject: `Session updates for ${displayName}`,
+      text: `Hello,\n\nThis link lets you see which specialist sessions ${displayName} has booked, and whether they went ahead.\n\n${link}\n\nIt does not let you read messages between ${displayName} and their specialist, and it does not show their private journal. Those boundaries are deliberate: young people talk more honestly when a conversation with a clinician stays theirs. If you are worried about something, please contact us through the website and our safeguarding team will act on it.\n\nThe link is valid for 90 days.\n\n— AuraCare`,
+      html: layout(
+        heading("Session updates") +
+          para(
+            `This link lets you see which specialist sessions ${displayName} has booked, and whether they went ahead.`,
+          ) +
+          `<p style="margin:0 0 24px">${button(link, "View sessions")}</p>` +
+          para(
+            `It does not let you read messages between ${displayName} and their specialist, and it does not show their private journal. Those boundaries are deliberate: young people talk more honestly when a conversation with a clinician stays theirs.`,
+          ) +
+          para(
+            "If you are worried about something, please contact us through the website and our safeguarding team will act on it.",
+          ) +
+          para("The link is valid for 90 days."),
       ),
     });
   },

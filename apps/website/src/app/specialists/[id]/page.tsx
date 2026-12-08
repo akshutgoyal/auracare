@@ -165,15 +165,6 @@ export default async function SpecialistDetailPage({ params }: { params: Promise
               </ul>
             )}
 
-            <div className="mt-5 border-t border-border pt-4">
-              <p className="text-xs text-muted-foreground">Session fee</p>
-              <p className="text-lg font-semibold text-foreground">
-                {specialist.sessionFeeInr !== null
-                  ? `₹${specialist.sessionFeeInr.toLocaleString("en-IN")}`
-                  : "Not published"}
-              </p>
-            </div>
-
             <div className="mt-5">
               <BookingPanel
                 specialistId={specialist.id}

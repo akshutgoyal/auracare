@@ -16,6 +16,7 @@ import {
 import { CalendarClock, ExternalLink, MessageCircle } from "lucide-react";
 import { api, ApiClientError, type AppointmentSummary } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { GuardianAccessCard } from "./guardian-access";
 
 /**
  * The member's sessions.
@@ -213,6 +214,8 @@ export default function AppointmentsPage() {
           </div>
         </Card>
       )}
+
+      <GuardianAccessCard />
 
       {items.length === 0 && (
         <div className="mt-6">
