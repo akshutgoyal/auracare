@@ -240,8 +240,17 @@ async function main() {
   }
 
   // ── Users ──────────────────────────────────────────────────
+  /*
+   * The seeded super-admin address matches the live one. It previously read
+   * `admin@auracare.app`, which no longer exists in production — so a
+   * `FORCE_SEED=true` reset would have recreated a second super-admin under an
+   * address nobody was watching, with the shared demo password.
+   *
+   * Real staff accounts (Sneha) are deliberately not seeded: they are people, not
+   * demonstration data, and a reset must not conjure or delete them.
+   */
   const superAdmin = await createUser({
-    email: "admin@auracare.app",
+    email: "auracareonline@gmail.com",
     displayName: "AuraCare Admin",
     age: 34,
     role: "super_admin",
@@ -789,7 +798,7 @@ async function main() {
   };
   console.log("Demo data seeded:", counts);
   console.log(`Demo login password for all seeded accounts: ${DEMO_PASSWORD}`);
-  console.log("Accounts: admin@auracare.app, moderator@auracare.app, specialist@auracare.app, aria@example.com, diya@example.com");
+  console.log("Accounts: auracareonline@gmail.com, moderator@auracare.app, specialist@auracare.app, aria@example.com, diya@example.com");
 }
 
 main()
