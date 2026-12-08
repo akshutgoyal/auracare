@@ -761,6 +761,48 @@ class ApiClient {
 
   Future<void> markNotificationRead(String id) =>
       _send('POST', '/api/notifications/$id/read', body: const {});
+
+  Future<void> markAllNotificationsRead() =>
+      _send('POST', '/api/notifications/read-all', body: const {});
+
+  Future<void> deleteNotification(String id) =>
+      _send('DELETE', '/api/notifications/$id');
+
+  // ── Workshops ───────────────────────────────────────────────
+
+  Future<List<Workshop>> workshops() async {
+    final map = await _send('GET', '/api/workshops');
+    return (map['data'] as List<dynamic>)
+        .map((e) => Workshop.fromJson(e as Map<String, dynamic>))
+        .toList(growable: false);
+  }
+
+  Future<void> registerForWorkshop(String id) =>
+      _send('POST', '/api/workshops/$id/register', body: const {});
+
+  Future<void> leaveWorkshop(String id) =>
+      _send('DELETE', '/api/workshops/$id/register');
+
+  // ── Membership ──────────────────────────────────────────────
+
+  /// Cancels the AuraPlus renewal. Access continues to the end of the period.
+  Future<MembershipActionResult> cancelMembership() async {
+    final map = await _send(
+      'POST',
+      '/api/memberships/me/cancel',
+      body: const {},
+    );
+    return MembershipActionResult.fromJson(map['data'] as Map<String, dynamic>);
+  }
+
+  Future<MembershipActionResult> resumeMembership() async {
+    final map = await _send(
+      'POST',
+      '/api/memberships/me/resume',
+      body: const {},
+    );
+    return MembershipActionResult.fromJson(map['data'] as Map<String, dynamic>);
+  }
 }
 
 typedef VoidCallbackLike = void Function();
@@ -1531,6 +1573,70 @@ class ChatMessage {
     mine: json['mine'] as bool? ?? false,
     createdAt: DateTime.parse(json['createdAt'] as String),
   );
+}
+
+class Workshop {
+  const Workshop({
+    required this.id,
+    required this.title,
+    required this.description,
+    required this.hostName,
+    required this.startsAt,
+    required this.endsAt,
+    required this.capacity,
+    required this.attendeeCount,
+    required this.plusOnly,
+    required this.isRegistered,
+  });
+
+  final String id;
+  final String title;
+  final String description;
+  final String hostName;
+  final DateTime startsAt;
+  final DateTime endsAt;
+  final int capacity;
+  final int attendeeCount;
+
+  /// Plus-only workshops refuse registration for free members, so the button has
+  /// to explain why rather than simply failing when pressed.
+  final bool plusOnly;
+  final bool isRegistered;
+
+  int get placesLeft => (capacity - attendeeCount).clamp(0, capacity);
+  bool get isFull => placesLeft == 0;
+
+  factory Workshop.fromJson(Map<String, dynamic> json) => Workshop(
+    id: json['id'] as String,
+    title: json['title'] as String,
+    description: json['description'] as String? ?? '',
+    hostName: json['hostName'] as String? ?? '',
+    startsAt: DateTime.parse(json['startsAt'] as String),
+    endsAt: DateTime.parse(json['endsAt'] as String),
+    capacity: json['capacity'] as int? ?? 0,
+    attendeeCount: json['attendeeCount'] as int? ?? 0,
+    plusOnly: json['plusOnly'] as bool? ?? false,
+    isRegistered: json['isRegistered'] as bool? ?? false,
+  );
+}
+
+class MembershipActionResult {
+  const MembershipActionResult({
+    required this.message,
+    required this.cancelAtPeriodEnd,
+    this.currentPeriodEnd,
+  });
+
+  final String message;
+  final bool cancelAtPeriodEnd;
+  final String? currentPeriodEnd;
+
+  factory MembershipActionResult.fromJson(Map<String, dynamic> json) =>
+      MembershipActionResult(
+        message: json['message'] as String? ?? 'Done.',
+        cancelAtPeriodEnd: json['cancelAtPeriodEnd'] as bool? ?? false,
+        currentPeriodEnd: json['currentPeriodEnd'] as String?,
+      );
 }
 
 class AppNotification {

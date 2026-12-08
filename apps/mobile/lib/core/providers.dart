@@ -98,6 +98,10 @@ final threadsProvider = FutureProvider<List<ThreadSummary>>((ref) async {
   return ref.watch(apiClientProvider).threads();
 });
 
+final workshopsProvider = FutureProvider<List<Workshop>>((ref) async {
+  return ref.watch(apiClientProvider).workshops();
+});
+
 /// Messages for one conversation.
 ///
 /// [after] is part of the key so a poll for new messages does not replace the
@@ -283,6 +287,7 @@ class AuthController extends Notifier<AuthState> {
     ref.invalidate(communityFeedProvider);
     ref.invalidate(specialistProvider);
     ref.invalidate(threadsProvider);
+    ref.invalidate(workshopsProvider);
     ref.invalidate(threadMessagesProvider);
   }
 }

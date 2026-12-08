@@ -10,6 +10,9 @@ import '../../core/support_mode.dart';
 import '../../core/theme.dart';
 import '../../widgets/aura_widgets.dart';
 import '../appointments/appointments_screen.dart';
+import '../membership/membership_screen.dart';
+import '../notifications/notifications_screen.dart';
+import '../workshops/workshops_screen.dart';
 
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -425,6 +428,54 @@ class ProfileScreen extends ConsumerWidget {
             ),
             const SizedBox(height: AuraSpace.md),
 
+            /*
+             * The website has a dedicated page for each of these. Without them
+             * here, a member on the phone could not register for a workshop,
+             * see anything beyond five notifications, or stop a renewal.
+             */
+            AuraCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const AuraSectionTitle(title: 'Explore'),
+                  const SizedBox(height: AuraSpace.sm),
+                  _ShortcutRow(
+                    icon: Icons.event_outlined,
+                    label: 'Workshops',
+                    detail: 'Guided sessions with specialists',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const WorkshopsScreen(),
+                      ),
+                    ),
+                  ),
+                  const Divider(height: AuraSpace.lg),
+                  _ShortcutRow(
+                    icon: Icons.notifications_none_rounded,
+                    label: 'Notifications',
+                    detail: 'Everything AuraCare has sent you',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const NotificationsScreen(),
+                      ),
+                    ),
+                  ),
+                  const Divider(height: AuraSpace.lg),
+                  _ShortcutRow(
+                    icon: Icons.workspace_premium_outlined,
+                    label: 'Membership',
+                    detail: isPlus ? 'AuraCare Plus' : 'AuraCare Free',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const MembershipScreen(),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: AuraSpace.md),
+
             // Appointments
             AuraCard(
               child: Column(
@@ -623,6 +674,55 @@ class _GuardianAccessButtonState extends ConsumerState<_GuardianAccessButton> {
       variant: AuraButtonVariant.secondary,
       isLoading: _busy,
       onPressed: _send,
+    );
+  }
+}
+
+/// A single tappable row inside the profile shortcut card.
+class _ShortcutRow extends StatelessWidget {
+  const _ShortcutRow({
+    required this.icon,
+    required this.label,
+    required this.detail,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final String detail;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AuraRadius.sm),
+      child: Row(
+        children: [
+          Icon(icon, size: 18, color: AuraColors.accentForeground),
+          const SizedBox(width: AuraSpace.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: AuraText.small.copyWith(
+                    color: AuraColors.foreground,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                Text(detail, style: AuraText.tiny),
+              ],
+            ),
+          ),
+          const Icon(
+            Icons.chevron_right_rounded,
+            size: 18,
+            color: AuraColors.mutedForeground,
+          ),
+        ],
+      ),
     );
   }
 }
