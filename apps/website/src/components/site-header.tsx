@@ -1,9 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import * as React from "react";
-import { ArrowRight, Menu, X } from "lucide-react";
+import { ArrowRight, LogOut, Menu, X } from "lucide-react";
 import { PUBLIC_NAV } from "@auracare/config";
 import { AuraMark, Button, cn } from "@auracare/ui";
 import { useAuth } from "@/lib/auth";
@@ -21,9 +21,26 @@ function Logo() {
 
 export function SiteHeader() {
   const pathname = usePathname();
-  const { user, loading } = useAuth();
+  const router = useRouter();
+  const { user, loading, signOut } = useAuth();
   const [open, setOpen] = React.useState(false);
   const [scrolled, setScrolled] = React.useState(false);
+  const [signingOut, setSigningOut] = React.useState(false);
+
+  /*
+   * Signing out is asynchronous and must not leave the button looking inert while
+   * it runs: the local session clears even when the network call fails, so the
+   * only signal that something happened is this state.
+   */
+  const handleSignOut = React.useCallback(async () => {
+    setSigningOut(true);
+    try {
+      await signOut();
+      router.push("/");
+    } finally {
+      setSigningOut(false);
+    }
+  }, [router, signOut]);
 
   React.useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -87,9 +104,22 @@ export function SiteHeader() {
             {loading ? (
               <div className="h-10 w-36 animate-pulse rounded-full bg-muted" />
             ) : user ? (
-              <Button asChild size="sm">
-                <Link href="/dashboard">My dashboard</Link>
-              </Button>
+              <>
+                <Button asChild size="sm">
+                  <Link href="/dashboard">My dashboard</Link>
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="px-3"
+                  onClick={handleSignOut}
+                  disabled={signingOut}
+                  title="Log out"
+                  aria-label="Log out"
+                >
+                  <LogOut className="size-4" aria-hidden />
+                </Button>
+              </>
             ) : (
               <>
                 <Link href="/login" className="aura-nav-link px-2.5 text-[12.5px] xl:px-3.5 xl:text-[13px]">
@@ -137,9 +167,15 @@ export function SiteHeader() {
             ))}
             <div className="mt-3 flex flex-col gap-2 border-t border-border pt-3">
               {user ? (
-                <Button asChild>
-                  <Link href="/dashboard">My dashboard</Link>
-                </Button>
+                <>
+                  <Button asChild>
+                    <Link href="/dashboard">My dashboard</Link>
+                  </Button>
+                  <Button variant="ghost" onClick={handleSignOut} disabled={signingOut}>
+                    <LogOut className="size-4" aria-hidden />
+                    {signingOut ? "Logging out…" : "Log out"}
+                  </Button>
+                </>
               ) : (
                 <>
                   <Button asChild variant="secondary">

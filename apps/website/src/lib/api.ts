@@ -575,6 +575,18 @@ export const api = {
       };
     }>("/api/users/me/profile", { token }),
 
+  /*
+   * Deletion is password-confirmed server-side: a bearer token alone must not be
+   * enough to destroy an account, because it is exactly what a stolen session
+   * would carry.
+   */
+  deleteAccount: (password: string, reason: string | undefined, token: string | null) =>
+    apiRequest<{ success: true; data: { message: string } }>("/api/users/me", {
+      method: "DELETE",
+      body: { password, ...(reason ? { reason } : {}) },
+      token,
+    }),
+
   membership: (token: string) =>
     apiRequest<{
       success: true;

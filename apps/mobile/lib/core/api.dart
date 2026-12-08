@@ -343,6 +343,27 @@ class ApiClient {
     await tokens.clear();
   }
 
+  /// Permanently deletes the signed-in member's account.
+  ///
+  /// The server requires the password even though the request is already
+  /// authenticated: a bearer token is exactly what a stolen session carries, so it
+  /// must not be sufficient on its own. Every refresh token is revoked as part of
+  /// deletion, so the caller has to clear local credentials afterwards.
+  Future<String> deleteAccount({
+    required String password,
+    String? reason,
+  }) async {
+    final map = await _send(
+      'DELETE',
+      '/api/users/me',
+      body: {
+        'password': password,
+        if (reason != null && reason.trim().isNotEmpty) 'reason': reason.trim(),
+      },
+    );
+    return (map['data'] as Map<String, dynamic>)['message'] as String;
+  }
+
   /// Asks the server to email a fresh guardian-consent link.
   ///
   /// Only meaningful for a minor whose consent is still outstanding; the server

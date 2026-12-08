@@ -11,6 +11,7 @@ import '../../core/theme.dart';
 import '../../widgets/aura_widgets.dart';
 import '../appointments/appointments_screen.dart';
 import '../membership/membership_screen.dart';
+import 'delete_account_screen.dart';
 import '../notifications/notifications_screen.dart';
 import '../workshops/workshops_screen.dart';
 
@@ -621,6 +622,21 @@ class ProfileScreen extends ConsumerWidget {
               label: 'Sign out',
               variant: AuraButtonVariant.secondary,
               onPressed: () => _confirmSignOut(context, ref),
+            ),
+            const SizedBox(height: AuraSpace.sm),
+            TextButton(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const DeleteAccountScreen(),
+                ),
+              ),
+              child: Text(
+                'Delete my account',
+                style: AuraText.small.copyWith(
+                  color: AuraColors.mutedForeground,
+                  decoration: TextDecoration.underline,
+                ),
+              ),
             ),
             const SizedBox(height: AuraSpace.md),
             Text(

@@ -190,26 +190,59 @@ usersRouter.delete(
       throw badRequest("Password is incorrect.", [{ field: "password", message: "Incorrect password" }]);
     }
 
+    /*
+     * A specialist's public listing is a separate row joined to the account by a
+     * nullable `userId` that is `onDelete: SetNull`. Soft-deleting the user
+     * therefore leaves the Specialist row untouched and still `verified`, so the
+     * departed clinician keeps appearing in the directory as bookable — an
+     * outward-facing profile for someone who asked to be removed. Their open
+     * slots are withdrawn in the same transaction so no new booking can land.
+     */
+    const specialistProfile = await prisma.specialist.findUnique({
+      where: { userId: user.id },
+      select: { id: true },
+    });
+
+    const now = new Date();
+
     await prisma.$transaction([
       prisma.user.update({
         where: { id: user.id },
         data: {
-          deletedAt: new Date(),
-          deletionRequestedAt: new Date(),
+          deletedAt: now,
+          deletionRequestedAt: now,
           accountStatus: "deactivated",
           email: `deleted+${user.id}@auracare.invalid`,
           emailVerifyToken: null,
           emailVerifyExpires: null,
         },
       }),
+      // A pending guardian link must die with the account, or a guardian could
+      // approve an account that no longer exists.
+      prisma.userProfile.updateMany({
+        where: { userId: user.id },
+        data: { guardianConsentToken: null, guardianConsentExpires: null },
+      }),
       prisma.refreshToken.updateMany({
         where: { userId: user.id, revokedAt: null },
-        data: { revokedAt: new Date() },
+        data: { revokedAt: now },
       }),
       prisma.journalEntry.updateMany({
         where: { userId: user.id, deletedAt: null },
-        data: { deletedAt: new Date() },
+        data: { deletedAt: now },
       }),
+      // Withdraw the specialist from public view and stop taking new sessions.
+      ...(specialistProfile
+        ? [
+            prisma.specialist.update({
+              where: { id: specialistProfile.id },
+              data: { status: "suspended", suspendedAt: now },
+            }),
+            prisma.specialistAvailability.deleteMany({
+              where: { specialistId: specialistProfile.id, isBooked: false },
+            }),
+          ]
+        : []),
     ]);
 
     // The avatar lives in external object storage and is not covered by the
@@ -217,18 +250,55 @@ usersRouter.delete(
     // keep a former member's photograph publicly reachable after deletion.
     await deleteAvatar(user.id);
 
+    /*
+     * Sessions that were already confirmed cannot silently vanish: the member
+     * has arranged their week around one. They are cancelled so both sides see a
+     * clear outcome, and the freed slot is released for rebooking.
+     */
+    if (specialistProfile) {
+      const affected = await prisma.appointment.findMany({
+        where: {
+          specialistId: specialistProfile.id,
+          status: { in: ["requested", "confirmed"] },
+        },
+        select: { id: true, userId: true, availabilityId: true },
+      });
+
+      if (affected.length > 0) {
+        await prisma.$transaction([
+          prisma.appointment.updateMany({
+            where: { id: { in: affected.map((a) => a.id) } },
+            data: { status: "cancelled_by_specialist" },
+          }),
+          prisma.specialistAvailability.updateMany({
+            where: { id: { in: affected.map((a) => a.availabilityId) } },
+            data: { isBooked: false },
+          }),
+          prisma.notification.createMany({
+            data: affected.map((a) => ({
+              userId: a.userId,
+              type: "appointment_reminder" as const,
+              title: "Your session was cancelled",
+              body: "This specialist has closed their account, so your session will not take place. No charge was made — you can book with another specialist.",
+            })),
+          }),
+        ]);
+      }
+    }
+
     await recordAudit({
       actorId: user.id,
       action: "user.deletion_requested",
       entityType: "User",
       entityId: user.id,
-      metadata: { reason: req.body.reason ?? null },
+      metadata: { reason: req.body.reason ?? null, specialistProfile: Boolean(specialistProfile) },
       ipHash: hashIdentifier(req.ip),
     });
 
     return ok(res, {
-      message:
-        "Your account has been scheduled for deletion. Your journals will be permanently erased within 30 days.",
+      message: specialistProfile
+        ? "Your account and specialist listing have been scheduled for deletion. Any upcoming sessions have been cancelled and the members affected have been notified."
+        : "Your account has been scheduled for deletion. Your journals will be permanently erased within 30 days.",
     });
   }),
 );

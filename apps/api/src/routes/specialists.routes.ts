@@ -18,6 +18,22 @@ import { seniorAdminOnly } from "./admin.helpers.js";
 export const specialistsRouter: Router = Router();
 
 /**
+ * A linked account that has been deleted must remove the specialist from public
+ * view.
+ *
+ * `Specialist.userId` is nullable and `onDelete: SetNull`, so a specialist row can
+ * outlive its account. Anything that lists or books specialists therefore has to
+ * check the account is still live, not just the row's own `status` — otherwise a
+ * clinician who asked to be removed stays visibly bookable.
+ *
+ * A row with no linked account at all is a seeded demo profile and is kept:
+ * `isDemo` already stops it from being booked.
+ */
+const liveAccount = {
+  OR: [{ userId: null }, { user: { deletedAt: null } }],
+};
+
+/**
  * Whether any verified, non-demo specialist currently has an open future slot.
  *
  * This replaces a literal `false` that was returned by two endpoints. The booking
@@ -30,7 +46,7 @@ async function hasBookableSessions(): Promise<boolean> {
     where: {
       isBooked: false,
       startsAt: { gt: new Date() },
-      specialist: { status: "verified", isDemo: false },
+      specialist: { status: "verified", isDemo: false, ...liveAccount },
     },
     select: { id: true },
   });
@@ -86,17 +102,27 @@ specialistsRouter.get(
   optionalAuth,
   asyncHandler(async (req, res) => {
     const query = validateQuery(specialistQuerySchema, req.query);
+    /*
+     * `liveAccount` is itself an `OR`, so it cannot be spread alongside the search
+     * `OR` below — the later key would win and silently drop the other filter.
+     * They are joined with `AND` so both always apply.
+     */
     const where = {
       status: { in: ["demo", "verified"] as ("demo" | "verified")[] },
-      ...(query.expertise ? { expertise: { has: query.expertise } } : {}),
-      ...(query.q
-        ? {
-            OR: [
-              { displayName: { contains: query.q, mode: "insensitive" as const } },
-              { headline: { contains: query.q, mode: "insensitive" as const } },
-            ],
-          }
-        : {}),
+      AND: [
+        liveAccount,
+        ...(query.expertise ? [{ expertise: { has: query.expertise } }] : []),
+        ...(query.q
+          ? [
+              {
+                OR: [
+                  { displayName: { contains: query.q, mode: "insensitive" as const } },
+                  { headline: { contains: query.q, mode: "insensitive" as const } },
+                ],
+              },
+            ]
+          : []),
+      ],
     };
 
     const [total, rows, enabled, verifiedCount] = await Promise.all([
@@ -108,7 +134,7 @@ specialistsRouter.get(
         take: query.pageSize,
       }),
       hasBookableSessions(),
-      prisma.specialist.count({ where: { status: "verified", isDemo: false } }),
+      prisma.specialist.count({ where: { status: "verified", isDemo: false, ...liveAccount } }),
     ]);
 
     const now = new Date();
@@ -354,11 +380,20 @@ specialistsRouter.get(
       where: { id: req.params.id },
       include: {
         credentials: true,
+        user: { select: { deletedAt: true } },
         availability: { orderBy: { startsAt: "asc" }, where: { startsAt: { gt: new Date() } } },
       },
     });
     if (!specialist) throw notFound("That specialist profile could not be found.");
     if (!["demo", "verified"].includes(specialist.status) && req.user?.role !== "super_admin") {
+      throw notFound("That specialist profile is not available.");
+    }
+    /*
+     * Even with `status: verified`, a profile whose linked account has been deleted
+     * must not be bookable. Soft delete never touches this row, so without this
+     * check a departed specialist's page keeps rendering and accepting sessions.
+     */
+    if (specialist.user?.deletedAt && req.user?.role !== "super_admin") {
       throw notFound("That specialist profile is not available.");
     }
 

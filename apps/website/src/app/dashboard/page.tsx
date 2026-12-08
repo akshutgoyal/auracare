@@ -329,6 +329,19 @@ export default function DashboardPage() {
                 <Link href="/dashboard/journal">Open journal</Link>
               </Button>
             </Card>
+
+            <Card>
+              <h2 className="font-display text-base font-semibold text-foreground">
+                Privacy &amp; account
+              </h2>
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                Control your data and, if you ever need to, delete your account. You never
+                have to explain why.
+              </p>
+              <Button asChild variant="secondary" size="sm" className="mt-4 w-full">
+                <Link href="/dashboard/settings">Manage account</Link>
+              </Button>
+            </Card>
           </div>
         </div>
       </div>

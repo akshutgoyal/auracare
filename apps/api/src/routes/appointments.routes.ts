@@ -125,7 +125,10 @@ appointmentsRouter.post(
       notes?: string;
     };
 
-    const specialist = await prisma.specialist.findUnique({ where: { id: specialistId } });
+    const specialist = await prisma.specialist.findUnique({
+      where: { id: specialistId },
+      include: { user: { select: { deletedAt: true } } },
+    });
     if (!specialist) throw notFound("That specialist could not be found.");
 
     // Core safety gate: demonstration profiles are never bookable.
@@ -133,6 +136,15 @@ appointmentsRouter.post(
       throw forbidden(
         "This specialist profile is for demonstration only. Real bookings unlock after professionals complete credential verification.",
       );
+    }
+
+    /*
+     * A closed account outranks `status`. Deletion sets the listing to suspended,
+     * but this is checked independently so a profile suspended by any other route
+     * that left the account deleted cannot still take a booking.
+     */
+    if (specialist.user?.deletedAt) {
+      throw forbidden("This specialist is no longer accepting sessions.");
     }
 
     /*
